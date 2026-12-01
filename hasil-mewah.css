@@ -1,0 +1,459 @@
+/* ============================================================================
+   v43z99p — Logo timbul + siluet cahaya, header rapi, Hasil Ujian & Hasil Survei mewah
+   File TAMBAHAN (dimuat paling akhir). Hanya tampilan; fungsi, data, dan file lain tidak diubah.
+   Berpasangan dengan hasil-mewah.js (animasi ikon, konfeti, hitung naik).
+   ============================================================================ */
+
+@property --hm-a { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+
+/* ---------- warna per kategori (dipakai halaman Hasil Ujian & Hasil Survei) ---------- */
+#hasil-card, .sv-hasil { --hm-c: #16a34a; --hm-c2: #6ee7a0; --hm-d: #0b5a2a; }
+#hasil-card[data-kategori="istimewa"], .sv-hasil[data-hm-kat="istimewa"] { --hm-c: #7c3aed; --hm-c2: #c4a1ff; --hm-d: #4c1d95; }
+#hasil-card[data-kategori="baik"],     .sv-hasil[data-hm-kat="baik"]     { --hm-c: #16a34a; --hm-c2: #6ee7a0; --hm-d: #0b5a2a; }
+#hasil-card[data-kategori="memadai"],  .sv-hasil[data-hm-kat="memadai"]  { --hm-c: #d97706; --hm-c2: #fbbf24; --hm-d: #92400e; }
+#hasil-card[data-kategori="kurang"],   .sv-hasil[data-hm-kat="kurang"]   { --hm-c: #dc3545; --hm-c2: #fda4af; --hm-d: #9f1239; }
+
+/* ============================================================================
+   1) LOGO TUT WURI HANDAYANI & SEKOLAH — timbul, dengan cahaya yang menyapu (gaya leaderboard)
+   ============================================================================ */
+.anbk-brand:not(#_) { position: relative; }
+
+.anbk-brand > *:not(#_) { position: relative; z-index: 1; }
+
+/* logo halaman login/siswa/ujian: timbul dengan bayangan jatuh saja (tanpa pendar/halo emas) */
+.anbk-brand :is(.anbk-logo-tw, .anbk-logo-sch):not(#_) {
+  filter:
+    drop-shadow(0 1px 0 rgba(255,255,255,.3))
+    drop-shadow(0 3px 0 rgba(6,22,56,.45))
+    drop-shadow(0 8px 7px rgba(3,12,35,.5));
+  transition: transform .3s cubic-bezier(.2,.8,.3,1), filter .3s ease;
+}
+.anbk-brand :is(.anbk-logo-tw, .anbk-logo-sch):hover:not(#_) {
+  transform: translateY(-3px) scale(1.07);
+  filter:
+    drop-shadow(0 1px 0 rgba(255,255,255,.4))
+    drop-shadow(0 4px 0 rgba(6,22,56,.45))
+    drop-shadow(0 13px 10px rgba(3,12,35,.55));
+}
+
+/* portal guru: logo tetap seperti semula (pendar emas), ditambah sapuan cahaya di atasnya */
+.anbk-guru-band .agb-logo:not(#_) {
+  filter:
+    drop-shadow(0 -1px 0 rgba(255,255,255,.8))
+    drop-shadow(0 1px 0 rgba(255,255,255,.3))
+    drop-shadow(0 3px 0 rgba(6,22,56,.5))
+    drop-shadow(0 9px 8px rgba(3,12,35,.55))
+    drop-shadow(0 0 14px rgba(255,222,120,.75));
+  transition: transform .3s cubic-bezier(.2,.8,.3,1), filter .3s ease;
+}
+.anbk-guru-band .agb-logo:hover:not(#_) {
+  transform: translateY(-3px) scale(1.07);
+  filter:
+    drop-shadow(0 -1px 0 rgba(255,255,255,.95))
+    drop-shadow(0 1px 0 rgba(255,255,255,.4))
+    drop-shadow(0 4px 0 rgba(6,22,56,.5))
+    drop-shadow(0 14px 11px rgba(3,12,35,.6))
+    drop-shadow(0 0 22px rgba(255,222,120,.95));
+}
+
+/* cahaya menyapu logo (seperti kilau di podium leaderboard): hanya mengenai bentuk logo, bukan kotaknya */
+.logo-kilau:not(#_) { position: relative; display: block; flex: none; line-height: 0; }
+.logo-kilau:not(#_)::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: linear-gradient(105deg, rgba(255,255,255,0) 36%, rgba(255,255,255,.85) 50%, rgba(255,255,255,0) 64%) 130% 0 / 260% 100% no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  animation: lk-sapu 5.5s ease-in-out 1s infinite;
+}
+.logo-kilau.lk-tw:not(#_)::after  { -webkit-mask-image: url(icons/tutwuri.png); mask-image: url(icons/tutwuri.png); }
+.logo-kilau.lk-sch:not(#_)::after { -webkit-mask-image: url(icons/smpn2.png);   mask-image: url(icons/smpn2.png);   animation-delay: 1.45s; }
+@keyframes lk-sapu { 0%, 55% { background-position: 130% 0; } 100% { background-position: -40% 0; } }
+
+/* tulisan "Aplikasi TKA": rapi, berjarak, dengan garis emas tipis di bawahnya */
+.anbk-brand-t > span:not(#_), .anbk-guru-band .agb-teks > small:not(#_) {
+  align-self: flex-start; margin-top: .3rem; padding-bottom: .28rem;
+  font-weight: 600; letter-spacing: .14em; text-transform: uppercase; line-height: 1.15; color: #fff8dc;
+  background: linear-gradient(90deg, rgba(255,214,102,.95), rgba(255,214,102,0)) left bottom / 100% 1px no-repeat;
+}
+.anbk-brand-t > span:not(#_) { font-size: 11.5px; }
+.anbk-guru-band .agb-teks > small:not(#_) { font-size: 11.5px; }
+.anbk-guru-band .agb-teks > small .app-brand-nama:not(#_) { text-transform: none; letter-spacing: .02em; }
+@media (max-width: 640px) {
+  .anbk-brand-t > span:not(#_) { font-size: 10.5px; letter-spacing: .12em; }
+}
+
+/* saat siswa sedang mengerjakan soal, cahaya tidak bergerak */
+#ujian-screen .logo-kilau:not(#_)::after { animation: none; }
+
+/* ============================================================================
+   2) JARAK HEADER — tulisan tidak lagi tertutup/menyentuh kotak di bawahnya
+   ============================================================================ */
+@media (max-width: 640px) {
+  .anbk-legacy:not(#_) > .anbk-hero { height: 108px; }
+  .anbk-legacy:not(#_) > :not(.anbk-hero) { margin-top: -26px; }
+}
+@media (min-width: 641px) {
+  .anbk-legacy:not(#_) > :not(.anbk-hero) { margin-top: -34px; }
+}
+
+/* ============================================================================
+   3) PIRINGAN IKON (dipakai di Hasil Ujian & Hasil Survei) + animasi ekspresi
+   ============================================================================ */
+.hm-orb.hm-orb:not(#_) {
+  position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center;
+  width: 100px; height: 100px; margin: .4rem auto 1.7rem; border-radius: 50%; border: 4px solid #fff; font-size: 0;
+  background: radial-gradient(circle at 50% 28%, #ffffff, color-mix(in srgb, var(--hm-c2) 26%, #fff)) !important;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--hm-c2) 60%, #fff),
+    0 0 0 8px rgba(255,214,102,.38),
+    0 22px 30px -14px color-mix(in srgb, var(--hm-c) 75%, #000),
+    0 0 38px color-mix(in srgb, var(--hm-c2) 65%, transparent);
+  animation: hm-pop .8s cubic-bezier(.2,1.3,.35,1) both;
+}
+/* v43z110 — halo mewah di luar piringan (menggantikan sinar "jarum"): cincin emas tipis, kilau lembut yang
+   menyapu pelan, dan enam permata kecil yang mengorbit lambat. Berdenyut halus; mati bila "kurangi gerakan". */
+.hm-orb:not(#_)::before {
+  content: ""; position: absolute; z-index: -1; inset: -42px; border-radius: 50%; pointer-events: none;
+  background:
+    radial-gradient(circle at 84% 50%, #fff 0 1.6px, rgba(255,236,160,.95) 2.2px, rgba(255,214,102,0) 5px),
+    radial-gradient(circle at 66.8% 79.2%, #fff 0 1.1px, rgba(255,236,160,.85) 1.6px, rgba(255,214,102,0) 3.8px),
+    radial-gradient(circle at 33.2% 79.2%, #fff 0 1.6px, rgba(255,236,160,.95) 2.2px, rgba(255,214,102,0) 5px),
+    radial-gradient(circle at 16% 50%, #fff 0 1.1px, rgba(255,236,160,.85) 1.6px, rgba(255,214,102,0) 3.8px),
+    radial-gradient(circle at 33.2% 20.8%, #fff 0 1.6px, rgba(255,236,160,.95) 2.2px, rgba(255,214,102,0) 5px),
+    radial-gradient(circle at 66.8% 20.8%, #fff 0 1.1px, rgba(255,236,160,.85) 1.6px, rgba(255,214,102,0) 3.8px),
+    radial-gradient(circle closest-side, transparent 66%, rgba(255,214,102,.75) 67%, rgba(255,243,191,.35) 67.8%, transparent 69%),
+    conic-gradient(from 0deg, transparent 0deg, color-mix(in srgb, var(--hm-c2) 80%, transparent) 55deg, transparent 120deg, transparent 180deg, color-mix(in srgb, var(--hm-c2) 50%, transparent) 235deg, transparent 300deg);
+  -webkit-mask-image: radial-gradient(closest-side, transparent 52%, #000 62%, #000 70%, transparent 100%);
+          mask-image: radial-gradient(closest-side, transparent 52%, #000 62%, #000 70%, transparent 100%);
+  animation: hm-turn 30s linear infinite, hm-breath 4.6s ease-in-out infinite;
+}
+/* gelombang cahaya yang memancar */
+.hm-orb:not(#_)::after {
+  content: ""; position: absolute; inset: -6px; border-radius: 50%; pointer-events: none;
+  border: 2px solid color-mix(in srgb, var(--hm-c2) 80%, transparent);
+  animation: hm-ripple 2.6s ease-out infinite;
+}
+#hasil-icon-wrap.hm-has > i { display: none; }
+.hm-mood { width: 80%; height: 80%; display: block; overflow: visible; filter: drop-shadow(0 4px 4px rgba(40,25,0,.28)); }
+.hm-mood * { transform-box: fill-box; transform-origin: center; }
+.hm-eyes { animation: hm-blink 4.2s infinite; }
+
+.hm-m-baik .hm-body    { animation: hm-bounce 1.5s ease-in-out infinite; }
+.hm-m-memadai .hm-body { animation: hm-nod 2.6s ease-in-out infinite; }
+.hm-m-kurang .hm-body  { animation: hm-droop 3.4s ease-in-out infinite; }
+.hm-m-kurang .hm-tear  { animation: hm-tear 2.3s ease-in infinite; }
+.hm-m-kurang .hm-tear.b { animation-delay: 1.15s; }
+.hm-m-istimewa .hm-body { animation: hm-float 2.4s ease-in-out infinite; }
+.hm-m-istimewa .hm-tw  { animation: hm-twinkle 1.6s ease-in-out infinite; }
+.hm-m-istimewa .hm-tw.b { animation-delay: .4s; } .hm-m-istimewa .hm-tw.c { animation-delay: .8s; } .hm-m-istimewa .hm-tw.d { animation-delay: 1.2s; }
+.hm-m-istimewa .hm-shine { animation: hm-shine 2.8s ease-in-out infinite; }
+
+/* v43z109 — ekspresi bergantian (4 per kategori, tiap ekspresi tampil ~3,2 dtk; pergantian dengan efek "pop") */
+.hm-mood .hm-v { transform-origin: 50% 50%; opacity: 0; animation: hm-vcycle 12.8s ease-in-out infinite both; }
+.hm-mood .hm-v.v1 { animation-delay: 3.2s; } .hm-mood .hm-v.v2 { animation-delay: 6.4s; } .hm-mood .hm-v.v3 { animation-delay: 9.6s; }
+.hm-mood .hm-hb { animation: hm-heartbeat .9s ease-in-out infinite; }
+.hm-mood .hm-sweat { animation: hm-sweatk 2s ease-in infinite; }
+
+/* ============================================================================
+   4) HASIL UJIAN
+   ============================================================================ */
+#hasil-screen #hasil-card:not(#_) > * { position: relative; z-index: 1; }
+#hasil-screen #hasil-card:not(#_)::before {
+  content: ""; position: absolute; z-index: 0; left: 0; right: 0; top: 0; height: 320px; pointer-events: none;
+  background: radial-gradient(ellipse 72% 100% at 50% 0%, color-mix(in srgb, var(--hm-c) 22%, transparent), transparent 76%);
+}
+#hasil-screen #hasil-card:not(#_) { border-top: 0; padding-top: 1.7rem; }
+#hasil-screen #hasil-card:not(#_)::after { height: 4px; }
+
+/* lencana kategori */
+#hasil-screen #hasil-status.status-lulus:not(#_) {
+  position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: .7rem;
+  padding: .45rem 1.5rem; font-size: .86rem; font-weight: 800; letter-spacing: .26em; text-indent: .26em;
+  background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--hm-c) 13%, #fff)) !important;
+  color: color-mix(in srgb, var(--hm-c) 86%, #000) !important;
+  border: 1.5px solid color-mix(in srgb, var(--hm-c) 50%, #fff);
+  box-shadow: 0 12px 18px -12px var(--hm-c), inset 0 1px 0 #fff, 0 0 0 4px color-mix(in srgb, var(--hm-c2) 24%, transparent);
+}
+#hasil-screen #hasil-status.status-lulus:not(#_)::before, #hasil-screen #hasil-status.status-lulus:not(#_)::after {
+  content: ""; width: 7px; height: 7px; flex: none; transform: rotate(45deg); background: linear-gradient(135deg, #fff3b0, #d99a00); box-shadow: 0 0 6px rgba(255,200,60,.9);
+}
+
+/* cincin nilai */
+#hasil-screen .skor-ring:not(#_) { width: 204px; height: 204px; margin: .4rem auto 1.4rem; filter: drop-shadow(0 20px 22px color-mix(in srgb, var(--hm-c) 32%, transparent)); }
+#hasil-screen .skor-ring-bg:not(#_) { stroke: #eceff5; stroke-width: 8; }
+#hasil-screen .skor-ring.hm-on #hasil-skor-progress:not(#_) {
+  stroke: url(#hm-grad-h) !important; stroke-width: 8; transition: stroke-dashoffset 1.8s cubic-bezier(.22,.8,.2,1) !important;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--hm-c) 75%, transparent));
+}
+.hm-bezel { fill: none; stroke: url(#hm-gold-h); stroke-width: .9; stroke-dasharray: 1.1 3.3; transform-origin: 60px 60px; animation: hm-rot 48s linear infinite; }
+#hasil-screen .skor-ring-nilai:not(#_) {
+  inset: 11.5%; background: radial-gradient(circle at 50% 24%, #ffffff, #f3f6fb 70%);
+  box-shadow: inset 0 0 0 1.5px rgba(214,160,30,.55), inset 0 0 0 5px #fff, inset 0 0 0 6px rgba(214,160,30,.22), 0 14px 24px -14px rgba(10,30,70,.5);
+}
+#hasil-screen .hasil-card .nilai-besar:not(#_) {
+  font-size: 2.5rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hm-c2) 45%, #fff) -15%, var(--hm-c) 42%, var(--hm-d) 105%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent !important; text-shadow: none;
+  filter: drop-shadow(0 2px 0 rgba(255,255,255,.95)) drop-shadow(0 6px 7px color-mix(in srgb, var(--hm-c) 32%, transparent));
+}
+#hasil-screen .hasil-card .nilai-besar.hm-panjang:not(#_) { font-size: 2.1rem; }
+#hasil-screen .nilai-skala:not(#_) { margin-top: .3rem; font-size: .78rem; font-weight: 600; letter-spacing: .16em; color: #8a94a6; }
+
+/* pesan guru */
+#hasil-screen .hasil-instruksi:not(#_) {
+  position: relative; text-align: center; padding: 1.3rem 1.1rem 1rem; margin-bottom: 1.3rem;
+  background: linear-gradient(180deg, #fffaec, #fffefb); border: 1px solid rgba(214,160,30,.38);
+  box-shadow: inset 0 1px 0 #fff, 0 14px 22px -20px rgba(160,110,0,.7);
+}
+#hasil-screen .hasil-instruksi:not(#_)::before {
+  content: "\201C"; position: absolute; left: 50%; top: -.1rem; transform: translateX(-50%); z-index: 0;
+  font: 700 3.2rem/1 Georgia, 'Times New Roman', serif; color: rgba(214,160,30,.32); pointer-events: none;
+}
+#hasil-screen .hasil-instruksi:empty { display: none; }
+
+/* ============================================================================
+   5) TOMBOL — Hasil Ujian
+   ============================================================================ */
+#hasil-screen .hasil-card .hasil-btn-beranda:not(#_) {
+  position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: .75rem;
+  width: 100%; min-height: 54px; padding: .55rem 1.3rem .55rem .75rem; border-radius: 999px;
+  font: 700 .95rem/1.25 'Poppins', sans-serif; letter-spacing: .01em; text-align: center;
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+#hasil-screen .hasil-card .hasil-btn-beranda > i:not(#_) {
+  flex: 0 0 auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font-size: .95rem;
+}
+#hasil-screen .hasil-card .hasil-btn-beranda:hover:not(#_) { transform: translateY(-3px); filter: brightness(1.04); }
+#hasil-screen .hasil-card .hasil-btn-beranda:active:not(#_) { transform: translateY(1px); }
+#hasil-screen .hasil-card .hasil-btn-beranda:focus-visible:not(#_) { outline: 3px solid #ffd24d; outline-offset: 3px; }
+
+/* Kembali ke Beranda — emas berkilau */
+#hasil-screen .hasil-card .hasil-btn-beranda.accent:not(#_) {
+  color: #4a3000; border: 1px solid #ffeaa0;
+  background: linear-gradient(180deg, #fff6c2 0%, #ffd94f 42%, #f0a800 100%);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -3px 0 rgba(160,100,0,.32), 0 18px 24px -12px rgba(214,150,0,.95), 0 0 0 4px rgba(255,214,102,.22);
+}
+#hasil-screen .hasil-card .hasil-btn-beranda.accent > i:not(#_) {
+  color: #8a5a00; background: linear-gradient(145deg, #fff, #ffe9a3); box-shadow: inset 0 0 0 1px rgba(160,100,0,.25), 0 3px 6px rgba(120,80,0,.3);
+}
+#hasil-screen .hasil-card .hasil-btn-beranda.accent:not(#_)::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -70%; width: 40%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.8), transparent); transform: skewX(-18deg);
+  animation: hm-sheen 3.8s ease-in-out 1.4s infinite;
+}
+
+/* Lihat Perkembangan & Analisis Materi — biru tua dengan bingkai emas */
+#hasil-screen .hasil-card #btn-dashboard-saya.hasil-btn-beranda:not(#_) {
+  color: #fff; border: 1px solid rgba(255,214,102,.85);
+  background: linear-gradient(180deg, #15437f, #092550 90%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 -3px 0 rgba(0,0,0,.28), 0 18px 24px -14px rgba(7,28,61,.95), 0 0 0 4px rgba(11,47,95,.08);
+}
+#hasil-screen .hasil-card #btn-dashboard-saya.hasil-btn-beranda > i:not(#_) {
+  color: #0b2f5f; background: linear-gradient(145deg, #fff6c2, #f3bc1a 62%, #c98a00); box-shadow: 0 0 0 2px rgba(255,255,255,.7), 0 4px 8px rgba(0,0,0,.35);
+}
+
+/* Lihat Detail Jawaban — gading dengan bingkai emas */
+#hasil-screen .hasil-card #btn-detail-jawaban.hasil-btn-beranda:not(#_) {
+  color: #0b2f5f; border: 1.5px solid #d9a21b;
+  background: linear-gradient(180deg, #ffffff, #fbf3db);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -3px 0 rgba(200,150,20,.18), 0 14px 20px -14px rgba(160,110,0,.8);
+}
+#hasil-screen .hasil-card #btn-detail-jawaban.hasil-btn-beranda > i:not(#_) {
+  color: #ffe08a; background: linear-gradient(145deg, #1a4f93, #082a5a); box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 4px 8px rgba(7,28,61,.4);
+}
+
+/* ============================================================================
+   6) HASIL SURVEI
+   ============================================================================ */
+.hm-medal { display: flex; justify-content: center; padding: 1.3rem 0 .6rem; }
+.hm-medal .hm-orb.hm-orb:not(#_) { margin: .2rem auto; }
+
+#survei-screen #sv-body .sv-hasil:not(#_) .sv-kes-n { box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 14%, transparent), 0 0 0 9px color-mix(in srgb, currentColor 6%, transparent), 0 14px 22px -12px currentColor; }
+#survei-screen #sv-body .sv-hasil:not(#_) .sv-total { position: relative; overflow: hidden; }
+#survei-screen #sv-body .sv-hasil:not(#_) .sv-total::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 36%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.28), transparent); transform: skewX(-18deg);
+  animation: hm-sheen 4.2s ease-in-out 1.2s infinite;
+}
+#survei-screen #sv-body .sv-hasil:not(#_) .sv-total b { text-shadow: 0 0 18px rgba(255,214,102,.65), 0 2px 0 rgba(0,0,0,.25); }
+#survei-screen #sv-body .sv-hasil .sv-bar-b i { transform-origin: left center; animation: hm-bar 1.2s cubic-bezier(.2,.8,.2,1) .3s both; }
+#survei-screen #sv-body .sv-hasil .sv-bar:nth-child(2) .sv-bar-b i { animation-delay: .42s; }
+#survei-screen #sv-body .sv-hasil .sv-bar:nth-child(3) .sv-bar-b i { animation-delay: .54s; }
+#survei-screen #sv-body .sv-hasil .sv-bar:nth-child(4) .sv-bar-b i { animation-delay: .66s; }
+#survei-screen #sv-body .sv-hasil .sv-bar:nth-child(5) .sv-bar-b i { animation-delay: .78s; }
+#survei-screen #sv-body .sv-hasil .sv-bar:nth-child(n+6) .sv-bar-b i { animation-delay: .9s; }
+
+/* tombol LIHAT HASIL TES */
+#survei-screen .anbk-nav #sv-btn-lanjut:not(#_) {
+  position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: .8rem;
+  min-height: 52px; padding: 0 1.8rem; border-radius: 999px; border: 1px solid #ffeaa0;
+  font: 700 .95rem/1 'Poppins', sans-serif; letter-spacing: .08em; color: #4a3000;
+  background: linear-gradient(180deg, #fff6c2 0%, #ffd94f 42%, #f0a800 100%);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -3px 0 rgba(160,100,0,.32), 0 18px 24px -12px rgba(214,150,0,.95), 0 0 0 4px rgba(255,214,102,.22);
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+#survei-screen .anbk-nav #sv-btn-lanjut:hover:not(#_) { transform: translateY(-3px); filter: brightness(1.04); }
+#survei-screen .anbk-nav #sv-btn-lanjut:active:not(#_) { transform: translateY(1px); }
+#survei-screen .anbk-nav #sv-btn-lanjut:focus-visible:not(#_) { outline: 3px solid #ffd24d; outline-offset: 3px; }
+#survei-screen .anbk-nav #sv-btn-lanjut > i:not(#_) {
+  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 1rem; color: #8a5a00;
+  background: linear-gradient(145deg, #fff, #ffe9a3); box-shadow: inset 0 0 0 1px rgba(160,100,0,.25), 0 3px 6px rgba(120,80,0,.3);
+}
+#survei-screen .anbk-nav #sv-btn-lanjut:not(#_)::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -70%; width: 40%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.8), transparent); transform: skewX(-18deg);
+  animation: hm-sheen 3.8s ease-in-out 1.4s infinite;
+}
+
+/* ============================================================================
+   7) KONFETI (kanvas layar penuh, tidak menghalangi sentuhan)
+   ============================================================================ */
+.hm-confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 9999; pointer-events: none; }
+
+/* ============================================================================
+   8) ANIMASI
+   ============================================================================ */
+@keyframes hm-turn { to { transform: rotate(360deg); } }
+@keyframes hm-breath { 0%, 100% { opacity: .78; } 50% { opacity: 1; } }
+@keyframes hm-spin    { to { --hm-a: 360deg; } }
+@keyframes hm-rot     { to { transform: rotate(360deg); } }
+@keyframes hm-glow    { 0%, 100% { opacity: .75; transform: translateY(-50%) scale(1); } 50% { opacity: 1; transform: translateY(-50%) scale(1.07); } }
+@keyframes hm-pop     { 0% { transform: scale(.2) rotate(-12deg); opacity: 0; } 60% { transform: scale(1.12) rotate(3deg); opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes hm-ripple  { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.55); opacity: 0; } }
+@keyframes hm-sheen   { 0%, 55% { left: -70%; } 100% { left: 140%; } }
+@keyframes hm-blink   { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
+@keyframes hm-bounce  { 0%, 100% { transform: translateY(0) scale(1, 1); } 35% { transform: translateY(-7%) scale(.97, 1.04); } 55% { transform: translateY(0) scale(1.05, .95); } }
+@keyframes hm-nod     { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes hm-droop   { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(5%) rotate(2deg); } }
+@keyframes hm-tear    { 0% { transform: translateY(-4px) scale(.6); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(26px) scale(1); opacity: 0; } }
+@keyframes hm-float   { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6%) rotate(2deg); } }
+@keyframes hm-vcycle { 0% { opacity: 0; transform: scale(.55) rotate(-9deg); } 3% { opacity: 1; transform: scale(1.1) rotate(2deg); } 5% { transform: scale(1) rotate(0); } 21% { opacity: 1; transform: scale(1); } 24.5% { opacity: 0; transform: scale(.65) rotate(7deg); } 100% { opacity: 0; transform: scale(.65); } }
+@keyframes hm-heartbeat { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.22); } }
+@keyframes hm-sweatk { 0% { transform: translateY(-3px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(12px); opacity: 0; } }
+@keyframes hm-twinkle { 0%, 100% { transform: scale(.2); opacity: .2; } 50% { transform: scale(1.15); opacity: 1; } }
+@keyframes hm-shine   { 0%, 100% { opacity: .15; } 50% { opacity: .75; } }
+@keyframes hm-bar     { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+@media (max-width: 640px) {
+  #hasil-screen .skor-ring:not(#_) { width: 178px; height: 178px; margin-bottom: 1.2rem; }
+  #hasil-screen .hasil-card .nilai-besar:not(#_) { font-size: 2.1rem; }
+  #hasil-screen .hasil-card .nilai-besar.hm-panjang:not(#_) { font-size: 1.9rem; }
+  .hm-orb.hm-orb:not(#_) { width: 88px; height: 88px; margin: .3rem auto 1.6rem; }
+  #hasil-screen #hasil-status.status-lulus:not(#_) { letter-spacing: .2em; text-indent: .2em; padding: .42rem 1.2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-kilau::after, .hm-orb, .hm-orb::before, .hm-orb::after, .hm-mood *, .hm-bezel,
+  #hasil-screen .hasil-btn-beranda::after, #survei-screen #sv-btn-lanjut::after, .sv-total::after, .sv-bar-b i { animation: none !important; }
+  #hasil-screen .skor-ring.hm-on #hasil-skor-progress { transition: none !important; }
+  .hm-mood .hm-v { opacity: 0; } .hm-mood .hm-v.v0 { opacity: 1 !important; } .hm-mood .hm-v:not(.v0) { display: none; }
+}
+
+
+/* ============================================================================
+   3) SAPUAN CAHAYA BERURUTAN — logo Tut Wuri -> logo Spendaser -> tulisan PUSMENDIK & APLIKASI TKA
+   Hanya di halaman login, dashboard siswa (#sw-screen), dan dashboard guru (#guru-portal).
+   Halaman lain tidak berubah. Satu siklus 5,5 detik: logo Tut Wuri, lalu logo Spendaser, lalu tulisan.
+   ============================================================================ */
+:is(#login-screen, #sw-screen, #guru-portal) .logo-kilau.lk-tw:not(#_)::after  { animation: lk-urut-tw   5.5s linear .8s infinite; }
+:is(#login-screen, #sw-screen, #guru-portal) .logo-kilau.lk-sch:not(#_)::after { animation: lk-urut-sch  5.5s linear .8s infinite; }
+@keyframes lk-urut-tw   { 0% { background-position: 130% 0; } 15.5% { background-position: -40% 0; } 100% { background-position: -40% 0; } }
+@keyframes lk-urut-sch  { 0%, 12.7% { background-position: 130% 0; } 28% { background-position: -40% 0; } 100% { background-position: -40% 0; } }
+
+/* tulisan: lapisan cahaya setipis bayangan di atas huruf (huruf aslinya tidak diubah) */
+:is(#login-screen, #sw-screen) .anbk-brand-t > b:not(#_),
+:is(#login-screen, #sw-screen) .anbk-brand-t > span:not(#_),
+#guru-portal .anbk-guru-band .agb-teks > b:not(#_),
+#guru-portal .anbk-guru-band .agb-teks > small:not(#_) { position: relative; }
+
+:is(#login-screen, #sw-screen) .anbk-brand-t > b:not(#_)::after,
+:is(#login-screen, #sw-screen) .anbk-brand-t > span:not(#_)::after,
+#guru-portal .anbk-guru-band .agb-teks > b:not(#_)::after,
+#guru-portal .anbk-guru-band .agb-teks > small:not(#_)::after {
+  position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; z-index: 2;
+  color: transparent; -webkit-text-fill-color: transparent; text-shadow: none;
+  background-repeat: no-repeat; background-size: 260% 100%; background-position: 130% 0;
+  -webkit-background-clip: text; background-clip: text;
+  animation: lk-urut-teks 5.5s linear .8s infinite;
+}
+/* PUSMENDIK (emas): cahaya putih */
+:is(#login-screen, #sw-screen) .anbk-brand-t > b:not(#_)::after,
+#guru-portal .anbk-guru-band .agb-teks > b:not(#_)::after {
+  content: "PUSMENDIK";
+  background-image: linear-gradient(105deg, rgba(255,255,255,0) 36%, rgba(255,255,255,.95) 50%, rgba(255,255,255,0) 64%);
+}
+/* APLIKASI TKA (putih): cahaya keemasan supaya terlihat */
+:is(#login-screen, #sw-screen) .anbk-brand-t > span:not(#_)::after,
+#guru-portal .anbk-guru-band .agb-teks > small:not(#_)::after {
+  content: "APLIKASI TKA";
+  background-image: linear-gradient(105deg, rgba(255,210,77,0) 36%, rgba(255,210,77,1) 50%, rgba(255,210,77,0) 64%);
+}
+@keyframes lk-urut-teks { 0%, 25.5% { background-position: 130% 0; } 54.5% { background-position: -40% 0; } 100% { background-position: -40% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(#login-screen, #sw-screen, #guru-portal) .anbk-brand-t > b::after,
+  :is(#login-screen, #sw-screen, #guru-portal) .anbk-brand-t > span::after,
+  #guru-portal .anbk-guru-band .agb-teks > b::after,
+  #guru-portal .anbk-guru-band .agb-teks > small::after { animation: none !important; }
+}
+
+/* ============================================================================
+   4) NAMA GURU & LOGO AKUN di pojok kanan atas header Portal Guru — lebih besar, elegan, mewah, ada sapuan cahaya
+   Hanya #guru-portal. Nama diambil dari id="guru-band-nama" (tetap dinamis); sapuannya melanjutkan gelombang
+   cahaya dari logo -> tulisan PUSMENDIK -> nama (siklus 5,5 detik yang sama).
+   ============================================================================ */
+#guru-portal .anbk-guru-band .agb-user:not(#_) { gap: 14px; }
+#guru-portal .anbk-guru-band #guru-band-nama:not(#_) {
+  font-size: clamp(16px, 1.1vw + 6px, 22px); font-weight: 600; letter-spacing: .02em; line-height: 1.3;
+  color: #ffe9a8;
+  background:
+    linear-gradient(105deg, rgba(255,255,255,0) 36%, rgba(255,255,255,.98) 50%, rgba(255,255,255,0) 64%) 130% 0 / 260% 100% no-repeat,
+    linear-gradient(180deg, #fff6d6 0%, #ffe08a 48%, #e9bd55 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(90,58,6,.55)) drop-shadow(0 3px 6px rgba(5,16,45,.45));
+  animation: lk-urut-nama 5.5s linear .8s infinite;
+}
+@keyframes lk-urut-nama { 0%, 50% { background-position: 130% 0, 0 0; } 80%, 100% { background-position: -40% 0, 0 0; } }
+
+#guru-portal .anbk-guru-band .agb-ico:not(#_) {
+  position: relative; overflow: hidden; flex: none; width: 48px; height: 48px; border-radius: 50%; font-size: 21px; color: #3d2705;
+  background: radial-gradient(circle at 30% 26%, #fffbe8, #f6dc9c 36%, #dcae55 74%, #a9792a 100%);
+  box-shadow: 0 0 0 2px rgba(16,40,88,.9), 0 0 0 3px rgba(246,220,156,.95), 0 0 0 7px rgba(240,207,138,.16), 0 8px 16px rgba(3,12,35,.5), 0 0 22px rgba(240,207,138,.5), inset 0 -3px 6px rgba(120,78,10,.4), inset 0 2px 2px rgba(255,255,255,.75);
+}
+#guru-portal .anbk-guru-band .agb-ico:not(#_)::after {
+  content: ""; position: absolute; top: 0; left: -70%; width: 45%; height: 100%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.85), transparent); transform: skewX(-18deg);
+  animation: lk-urut-lencana 5.5s linear .8s infinite;
+}
+@keyframes lk-urut-lencana { 0%, 52% { left: -70%; } 78%, 100% { left: 140%; } }
+@media (prefers-reduced-motion: reduce) {
+  #guru-portal .anbk-guru-band #guru-band-nama, #guru-portal .anbk-guru-band .agb-ico::after { animation: none !important; }
+}
+
+/* ============================================================================
+   5) NAMA SISWA & LOGO AKUN di pojok kanan atas header Dashboard Siswa — disamakan dengan Portal Guru
+   Hanya #sw-screen, layar > 640px (tampilan HP tidak berubah). Sapuan melanjutkan gelombang logo -> PUSMENDIK -> nama.
+   ============================================================================ */
+@media (min-width: 641px) {
+  #sw-screen .anbk-hero .anbk-user:not(#_) { gap: 14px; }
+  #sw-screen .anbk-hero .anbk-user-nama:not(#_) {
+    font-size: clamp(16px, 1.1vw + 6px, 22px); font-weight: 600; letter-spacing: .02em; line-height: 1.3; color: #ffe9a8;
+    background:
+      linear-gradient(105deg, rgba(255,255,255,0) 36%, rgba(255,255,255,.98) 50%, rgba(255,255,255,0) 64%) 130% 0 / 260% 100% no-repeat,
+      linear-gradient(180deg, #fff6d6 0%, #ffe08a 48%, #e9bd55 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 1px 0 rgba(90,58,6,.55)) drop-shadow(0 3px 6px rgba(5,16,45,.45));
+    animation: lk-urut-nama 5.5s linear .8s infinite;
+  }
+  #sw-screen .anbk-hero .anbk-user .anbk-user-ico:not(#_) {
+    width: 48px !important; height: 48px !important; border-radius: 50% !important; font-size: 21px !important; color: #3d2705 !important; text-shadow: none;
+    background: radial-gradient(circle at 30% 26%, #fffbe8, #f6dc9c 36%, #dcae55 74%, #a9792a 100%) !important; border: 0 !important;
+    box-shadow: 0 0 0 2px rgba(16,40,88,.9), 0 0 0 3px rgba(246,220,156,.95), 0 0 0 7px rgba(240,207,138,.16), 0 8px 16px rgba(3,12,35,.5), 0 0 22px rgba(240,207,138,.5), inset 0 -3px 6px rgba(120,78,10,.4), inset 0 2px 2px rgba(255,255,255,.75) !important;
+  }
+  #sw-screen .anbk-hero .anbk-user:hover .anbk-user-ico:not(#_) {
+    transform: translateY(-1px) scale(1.06);
+    box-shadow: 0 0 0 2px rgba(16,40,88,.9), 0 0 0 3px rgba(246,220,156,1), 0 0 0 9px rgba(240,207,138,.24), 0 12px 22px rgba(3,12,35,.55), 0 0 30px rgba(240,207,138,.7), inset 0 -3px 6px rgba(120,78,10,.4), inset 0 2px 2px rgba(255,255,255,.75) !important;
+  }
+  #sw-screen .anbk-hero .anbk-user .anbk-user-ico:not(#_)::after { animation: lk-urut-lencana 5.5s linear .8s infinite; }
+}
+@media (prefers-reduced-motion: reduce) { #sw-screen .anbk-hero .anbk-user-nama { animation: none !important; } }

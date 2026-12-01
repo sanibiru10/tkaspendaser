@@ -1,0 +1,92 @@
+/* ============================================================================
+   POP UP AKUN DIBLOKIR — Portal Siswa (elegan & mewah)
+   Muncul saat siswa yang akunnya diblokir guru berhasil masuk. Berdiri sendiri (awalan .pb-)
+   sehingga tidak memengaruhi tampilan lain.
+   ============================================================================ */
+.pb-backdrop {
+  position: fixed; inset: 0; z-index: 30000; display: flex; align-items: center; justify-content: center;
+  padding: 1.1rem; overflow-y: auto;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(60, 24, 20, .72), rgba(8, 8, 20, .9));
+  -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+  animation: pb-fade .35s ease-out both;
+}
+.pb-card {
+  position: relative; width: min(440px, 100%); text-align: center; color: #f6efe1;
+  padding: 2.4rem 1.6rem 1.6rem; border-radius: 24px; overflow: hidden;
+  background:
+    radial-gradient(130% 60% at 50% 0%, rgba(214, 170, 82, .16), transparent 60%),
+    linear-gradient(165deg, #2a1717 0%, #1a1020 55%, #120b18 100%);
+  border: 1px solid rgba(226, 190, 112, .55);
+  box-shadow: 0 0 0 5px rgba(226, 190, 112, .08), 0 30px 70px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 238, 200, .18);
+  animation: pb-naik .5s cubic-bezier(.2, .9, .3, 1.15) both;
+}
+.pb-card::before { /* garis emas tipis di sisi dalam */
+  content: ""; position: absolute; inset: 8px; border-radius: 17px; pointer-events: none;
+  border: 1px solid rgba(226, 190, 112, .22);
+}
+.pb-card::after { /* kilau bergerak */
+  content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 236, 190, .1), transparent);
+  transform: skewX(-18deg); animation: pb-kilau 5.5s ease-in-out 1s infinite;
+}
+.pb-ikon {
+  position: relative; width: 82px; height: 82px; margin: 0 auto 1.1rem; display: grid; place-items: center;
+  border-radius: 50%; font-size: 2rem; color: #2a1717;
+  background: radial-gradient(circle at 32% 28%, #fff1c9, #e2be70 45%, #b98a35 100%);
+  box-shadow: 0 0 0 6px rgba(226, 190, 112, .14), 0 0 34px rgba(226, 190, 112, .38), inset 0 -4px 8px rgba(120, 78, 10, .35);
+  animation: pb-denyut 2.8s ease-in-out infinite;
+}
+.pb-lencana {
+  display: inline-block; margin-bottom: .55rem; padding: .22rem .85rem; border-radius: 999px;
+  font: 600 .68rem/1.4 'Poppins', system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase;
+  color: #f0cf8a; background: rgba(226, 190, 112, .1); border: 1px solid rgba(226, 190, 112, .4);
+}
+.pb-judul {
+  margin: 0 0 .55rem; font: 700 1.55rem/1.25 'Playfair Display', Georgia, 'Times New Roman', serif; letter-spacing: .01em;
+  background: linear-gradient(180deg, #fff3d2, #e2be70 70%, #c99a45); -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: #e2be70;
+}
+.pb-pesan { margin: 0 auto; max-width: 34ch; font: 400 .92rem/1.65 'Poppins', system-ui, sans-serif; color: rgba(246, 239, 225, .86); }
+.pb-garis { display: flex; align-items: center; gap: .7rem; margin: 1.15rem 0 1rem; color: #e2be70; font-size: .6rem; }
+.pb-garis::before, .pb-garis::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(226, 190, 112, .6)); }
+.pb-garis::after { transform: scaleX(-1); }
+.pb-alasan {
+  padding: .9rem 1rem; border-radius: 14px; text-align: left;
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(226, 190, 112, .28); border-left: 3px solid #e2be70;
+}
+.pb-alasan small { display: block; margin-bottom: .25rem; font: 600 .66rem/1.4 'Poppins', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #e2be70; }
+.pb-alasan p { margin: 0; font: 500 .95rem/1.55 'Poppins', system-ui, sans-serif; color: #fff7e6; overflow-wrap: anywhere; white-space: pre-wrap; }
+.pb-aksi { display: flex; gap: .7rem; margin-top: 1.4rem; }
+.pb-aksi button {
+  flex: 1; min-height: 46px; padding: .7rem 1rem; border-radius: 999px; cursor: pointer;
+  font: 600 .92rem/1 'Poppins', system-ui, sans-serif; letter-spacing: .03em; transition: transform .15s, box-shadow .2s, filter .2s;
+}
+.pb-aksi button:active { transform: scale(.97); }
+.pb-aksi .pb-kembali { color: #f0cf8a; background: transparent; border: 1px solid rgba(226, 190, 112, .6); }
+.pb-aksi .pb-kembali:hover { background: rgba(226, 190, 112, .12); box-shadow: 0 0 0 4px rgba(226, 190, 112, .1); }
+.pb-aksi .pb-keluar { color: #2a1717; border: 1px solid #e2be70; background: linear-gradient(180deg, #f6dc9c, #d3a64f); box-shadow: 0 8px 20px rgba(201, 154, 69, .35); }
+.pb-aksi .pb-keluar:hover { filter: brightness(1.07); box-shadow: 0 10px 26px rgba(201, 154, 69, .5); }
+.pb-aksi button:focus-visible { outline: 2px solid #fff1c9; outline-offset: 3px; }
+.pb-tutup { animation: pb-fade .25s ease-in reverse both; }
+@keyframes pb-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pb-naik { from { opacity: 0; transform: translateY(26px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes pb-denyut { 0%, 100% { box-shadow: 0 0 0 6px rgba(226, 190, 112, .14), 0 0 34px rgba(226, 190, 112, .38), inset 0 -4px 8px rgba(120, 78, 10, .35); } 50% { box-shadow: 0 0 0 11px rgba(226, 190, 112, .06), 0 0 48px rgba(226, 190, 112, .55), inset 0 -4px 8px rgba(120, 78, 10, .35); } }
+@keyframes pb-kilau { 0%, 60% { left: -60%; } 100% { left: 130%; } }
+@media (max-width: 420px) { .pb-card { padding: 2rem 1.15rem 1.3rem; } .pb-judul { font-size: 1.35rem; } .pb-aksi { flex-direction: column-reverse; } }
+@media (prefers-reduced-motion: reduce) { .pb-backdrop, .pb-card, .pb-ikon, .pb-card::after { animation: none !important; } }
+
+/* Alasan blokir panjang (tanpa batas karakter): kartu tetap rapi, alasan digulir di dalam kotaknya */
+.pb-alasan p { max-height: 32vh; overflow-y: auto; }
+
+/* Layar kecil/pendek: kartu tidak terpotong di atas (pusatkan dengan margin auto, bukan align-items) */
+.pb-backdrop { align-items: flex-start; }
+.pb-card { margin: auto; }
+.pb-pesan strong { color: #fff1c9; font-weight: 600; }
+.pb-meta { margin-top: .65rem; padding-top: .55rem; border-top: 1px dashed rgba(226, 190, 112, .25); font: 500 .72rem/1.5 'Poppins', system-ui, sans-serif; letter-spacing: .02em; color: rgba(246, 239, 225, .62); }
+.pb-meta i { margin-right: .3rem; color: #e2be70; font-size: .68rem; }
+
+/* Akun diblokir: dashboard tidak boleh terlihat/terjangkau di belakang pop up; hanya tombol Kembali ke login. */
+html.pb-terkunci #siswa-portal,
+html.pb-terkunci #sw-screen,
+html.pb-terkunci .pm-backdrop { visibility: hidden !important; pointer-events: none !important; }
+html.pb-terkunci body { background: #0c1633; }

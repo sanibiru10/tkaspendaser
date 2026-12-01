@@ -1,0 +1,62 @@
+/* ============================================================================
+   TAMPILAN "MEMUAT" MEWAH (Portal Guru) — pengganti tulisan kecil "Memuat..." saat pindah menu.
+   Medali emas berputar + judul + titik berdenyut + garis kilau. Hanya tampilan; tidak mengubah data/fungsi.
+   ============================================================================ */
+.ld-mewah {
+  position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .35rem; max-width: 460px; margin: 1.6rem auto; padding: 1.8rem 1.6rem 1.5rem;
+  border-radius: 22px; border: 1.5px solid #d9b45a; background: linear-gradient(160deg, #fffdf8, #fbf4df);
+  box-shadow: 0 22px 44px -22px rgba(15, 42, 82, .5), 0 0 0 5px rgba(217, 180, 90, .14), inset 0 1px 0 rgba(255, 255, 255, .9); overflow: hidden;
+  animation: ld-masuk .35s ease both;
+}
+.ld-mewah::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 0%, rgba(201, 162, 74, .22), transparent 60%); pointer-events: none; }
+@keyframes ld-masuk { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+
+.ld-medali { position: relative; width: 74px; height: 74px; display: flex; align-items: center; justify-content: center; margin-bottom: .55rem; border-radius: 50%; color: #f7e3a1; font-size: 1.55rem; background: linear-gradient(145deg, #1d4577, #0f2a52); box-shadow: 0 10px 22px -8px rgba(15, 42, 82, .8), inset 0 0 0 2px rgba(217, 180, 90, .8), inset 0 2px 0 rgba(255, 255, 255, .25); }
+.ld-cincin { position: absolute; inset: -9px; border-radius: 50%; border: 2.5px solid transparent; border-top-color: #d9b45a; border-right-color: rgba(217, 180, 90, .45); animation: ld-putar 1.3s linear infinite; }
+.ld-cincin.ld-dalam { inset: -17px; border-top-color: transparent; border-right-color: transparent; border-bottom-color: rgba(15, 42, 82, .55); border-left-color: rgba(15, 42, 82, .2); animation-duration: 2.2s; animation-direction: reverse; }
+@keyframes ld-putar { to { transform: rotate(360deg); } }
+.ld-medali > i { animation: ld-denyut 1.8s ease-in-out infinite; }
+@keyframes ld-denyut { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+
+.ld-judul { position: relative; margin-top: .9rem; font-size: 1.12rem; font-weight: 800; letter-spacing: .03em; color: #0f2a52; }
+.ld-sub { position: relative; font-size: .8rem; font-weight: 500; letter-spacing: .04em; color: #6b7686; }
+.ld-titik { display: inline-flex; gap: 3px; margin-left: 4px; vertical-align: middle; }
+.ld-titik i { width: 5px; height: 5px; border-radius: 50%; background: #c9a24a; animation: ld-titik 1.2s ease-in-out infinite; }
+.ld-titik i:nth-child(2) { animation-delay: .18s; }
+.ld-titik i:nth-child(3) { animation-delay: .36s; }
+@keyframes ld-titik { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+
+.ld-garis { position: relative; width: 70%; height: 4px; margin-top: .8rem; border-radius: 99px; background: rgba(15, 42, 82, .1); overflow: hidden; }
+.ld-garis span { position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; border-radius: 99px; background: linear-gradient(90deg, transparent, #d9b45a, #f7e3a1, #d9b45a, transparent); animation: ld-geser 1.5s ease-in-out infinite; }
+@keyframes ld-geser { to { left: 100%; } }
+
+/* catatan teknis (mis. "pastikan berkas ... ikut diunggah"): baru muncul bila memuat terlalu lama */
+.ld-catatan { position: relative; max-height: 0; margin-top: 0; font-size: .74rem; line-height: 1.5; color: #7a5a10; opacity: 0; overflow: hidden; animation: ld-catatan 0s 9s forwards; }
+@keyframes ld-catatan { to { max-height: 6em; margin-top: .8rem; opacity: 1; } }
+
+/* di dalam modal / area sempit: lebih ringkas */
+.modal .ld-mewah, .ld-mewah.ld-ringkas { margin: .8rem auto; padding: 1rem .9rem .9rem; max-width: 100%; border-radius: 16px; }
+.modal .ld-medali, .ld-ringkas .ld-medali { width: 46px; height: 46px; font-size: 1.05rem; margin-bottom: .3rem; }
+.modal .ld-cincin, .ld-ringkas .ld-cincin { inset: -6px; border-width: 2px; }
+.modal .ld-cincin.ld-dalam, .ld-ringkas .ld-cincin.ld-dalam { inset: -11px; }
+.modal .ld-judul, .ld-ringkas .ld-judul { font-size: .95rem; margin-top: .6rem; }
+
+@media (prefers-reduced-motion: reduce) { .ld-mewah, .ld-cincin, .ld-medali > i, .ld-titik i, .ld-garis span { animation: none; } .ld-garis span { left: 30%; } .ld-catatan { animation: none; max-height: 6em; margin-top: .8rem; opacity: 1; } }
+
+/* ============================================================================
+   KARTU PETUNJUK "PILIH UJIAN TERLEBIH DAHULU" (keadaan kosong tiap menu)
+   Memberi ruang napas di dalam bingkai tabel, sehingga tulisan tidak menempel ke garis.
+   ============================================================================ */
+.ps-kosong {
+  position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .3rem; margin: 1.3rem; padding: 2rem 1.4rem 1.6rem;
+  border-radius: 18px; border: 1.5px dashed #dcc784; background: radial-gradient(circle at 50% 0%, rgba(201, 162, 74, .16), transparent 62%), linear-gradient(160deg, #fffdf8, #fbf6e8);
+  overflow: hidden; animation: ld-masuk .35s ease both;
+}
+.ps-medali { position: relative; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; margin-bottom: .5rem; border-radius: 50%; font-size: 1.4rem; color: #f7e3a1; background: linear-gradient(145deg, #1d4577, #0f2a52); box-shadow: 0 10px 20px -8px rgba(15, 42, 82, .75), inset 0 0 0 2px rgba(217, 180, 90, .85), inset 0 2px 0 rgba(255, 255, 255, .25); }
+.ps-medali::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 1.5px solid rgba(217, 180, 90, .55); }
+.ps-judul { margin-top: .5rem; font-size: 1.08rem; font-weight: 800; letter-spacing: .03em; color: #0f2a52; }
+.ps-sub { max-width: 380px; font-size: .84rem; line-height: 1.55; color: #6b7686; }
+.ps-hias { display: flex; align-items: center; gap: .6rem; width: 150px; margin-top: .7rem; color: #c9a24a; font-size: .45rem; }
+.ps-hias span { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #c9a24a, transparent); }
+@media (max-width: 640px) { .ps-kosong { margin: .8rem; padding: 1.4rem 1rem 1.2rem; } }
+@media (prefers-reduced-motion: reduce) { .ps-kosong { animation: none; } }

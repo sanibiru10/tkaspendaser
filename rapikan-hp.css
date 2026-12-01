@@ -1,0 +1,134 @@
+/* ============================================================================
+   RAPIKAN HP (v43z138) — tiga perbaikan tata letak kecil di layar <= 640px.
+   Hanya mengatur lebar/pembungkusan; isi, urutan, warna, dan fungsi tidak diubah.
+   Desktop/tablet tidak tersentuh.
+   ============================================================================ */
+@media (max-width: 640px) {
+  /* 1) Beranda guru: tombol di kartu sambutan tidak boleh lebih lebar dari kartu (sebelumnya terpotong di tepi kanan) */
+  #guru-portal #tab-dashboard .dash-hero-btns:not(#_) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #guru-portal #tab-dashboard .dash-hero-btns > button:not(#_):not(#__) { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+
+  /* 2) Pil kecil di judul kartu (Device Lock, Logo & Nama CBT, JSON, dst.): pindah baris utuh, tidak terbelah dan terpotong */
+  #guru-portal :is(#tab-login .sl-sub, #tab-pengaturan .pg-sub):not(#_) { display: inline-block; max-width: 100%; box-sizing: border-box; white-space: normal; overflow-wrap: anywhere; margin-top: .25rem; }
+
+  /* 3) Pemantauan Ujian: label kartu (PELANGGARAN) tidak putus di tengah kata */
+  #guru-portal #tab-pemantauan table.ledger.ledger-kartu td[data-label]:not(#_):not(#__)::before { overflow-wrap: normal; word-break: normal; hyphens: manual; flex: 0 1 auto; min-width: 0; max-width: 46%; }
+}
+
+/* 4) Portal siswa, Grafik > Rincian Nilai per Tes: nama tes boleh turun baris di kartu (sebelumnya terpotong) */
+@media (max-width: 680px) {
+  #sw-screen table.sw-t.sw-r td[data-l="Tes"]:not(#_) { align-items: flex-start; }
+  #sw-screen table.sw-t.sw-r td[data-l="Tes"] b:not(#_):not(#__) { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+}
+
+/* 5) Rekap Nilai di HP: deretan tombol dirapikan menjadi ubin 2 kolom yang seragam.
+      Urutan di layar: pilih ujian, Segarkan, 6 ubin aksi (unduh/cetak/hitung ulang), lalu baris tombol hapus.
+      Isi, nama, dan fungsi tombol tidak diubah. */
+@media (max-width: 640px) {
+  #guru-portal #tab-rekap > .panel > .toolbar:not(#_) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; align-items: stretch; justify-items: stretch;
+    padding: .15rem 0 1.1rem; margin-bottom: 1rem; border-bottom: 1px solid rgba(226,180,74,.5);
+  }
+  #guru-portal #tab-rekap > .panel > .toolbar > select:not(#_):not(#__) {
+    grid-column: 1 / -1; width: 100%; max-width: none !important; min-height: 48px; border-radius: 14px; margin: 0;
+  }
+  #guru-portal #tab-rekap > .panel > .toolbar > .btn-segarkan:not(#_):not(#__) { grid-column: 1 / -1; order: 1; width: 100%; justify-content: center; margin: 0; }
+  #guru-portal #tab-rekap > .panel > .toolbar > .segar-info:not(#_) { grid-column: 1 / -1; order: 2; text-align: center; margin: -.2rem 0 0; }
+  #guru-portal #tab-rekap > .panel > .toolbar > .segar-info:empty:not(#_) { display: none; }
+
+  /* ubin aksi: ikon medali di atas, teks di bawah, tinggi sama */
+  #guru-portal #tab-rekap > .panel > .toolbar > button.btn-unduh:not(#_):not(#__):not(#___) {
+    order: 3; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .5rem; text-align: center;
+    width: 100%; min-width: 0; min-height: 96px; margin: 0; padding: .85rem .5rem .7rem; border-radius: 16px;
+    white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; font-size: .8rem; line-height: 1.25;
+  }
+  #guru-portal #tab-rekap > .panel > .toolbar > button.btn-unduh > i:first-child:not(#_):not(#__):not(#___) { width: 36px; height: 36px; border-radius: 12px; font-size: 1rem; }
+
+  /* tombol hapus: baris sendiri di bawah, berdampingan, merah tegas */
+  #guru-portal #tab-rekap > .panel > .toolbar > button.danger:not(#_):not(#__):not(#___) {
+    order: 4; width: 100%; min-width: 0; min-height: 50px; margin: .35rem 0 0; padding: .5rem .6rem; justify-content: center; text-align: center;
+    white-space: normal; font-size: .82rem; line-height: 1.2; border-radius: 14px;
+  }
+}
+
+/* ============================================================================
+   v43z141 — Deretan tombol di menu guru (selain Rekap Nilai) dirapikan di HP (<= 640px).
+   Pola sama dengan Rekap Nilai: pilihan ujian dan Segarkan selebar kartu, tombol aksi
+   berpasangan sama lebar & sama tinggi (tombol ganjil terakhir mengisi satu baris penuh).
+   Hanya tata letak; nama, isi, urutan, dan fungsi tombol tidak diubah.
+   ============================================================================ */
+@media (max-width: 640px) {
+  /* pembungkus deretan tombol */
+  #guru-portal :is(#tab-bank-soal, #tab-ujian, #tab-rekap-ikut, #tab-leaderboard, #tab-lb-survei, #tab-survei, #tab-analisis, #tab-analisis-materi, #tab-perkembangan, #tab-pelanggaran, #tab-pemantauan, #tab-saran) :is(.toolbar, .toolbar-actions):not(#_):not(#__):not(#___) {
+    display: flex; flex-wrap: wrap; align-items: stretch; justify-content: stretch; gap: .65rem; width: 100%; max-width: 100%; box-sizing: border-box;
+  }
+  #guru-portal :is(#tab-bank-soal, #tab-ujian, #tab-rekap-ikut, #tab-leaderboard, #tab-lb-survei, #tab-survei, #tab-analisis, #tab-analisis-materi, #tab-perkembangan, #tab-pelanggaran, #tab-pemantauan, #tab-saran) .toolbar > .toolbar-actions:not(#_):not(#__):not(#___):not(#____) { flex: 1 1 100%; }
+
+  /* tombol: berpasangan, sama lebar, sama tinggi */
+  #guru-portal :is(#tab-bank-soal, #tab-ujian, #tab-rekap-ikut, #tab-leaderboard, #tab-lb-survei, #tab-survei, #tab-analisis, #tab-analisis-materi, #tab-perkembangan, #tab-pelanggaran, #tab-pemantauan, #tab-saran) :is(.toolbar, .toolbar-actions) > button:not(#_):not(#__):not(#___):not(#____) {
+    flex: 1 1 calc(50% - .35rem); min-width: 0; max-width: 100%; width: auto; min-height: 50px; margin: 0; box-sizing: border-box;
+    justify-content: center; text-align: center; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; line-height: 1.25;
+  }
+  /* pilihan ujian, judul bagian, dan keterangan "Diperbarui": satu baris penuh */
+  #guru-portal :is(#tab-bank-soal, #tab-ujian, #tab-rekap-ikut, #tab-leaderboard, #tab-lb-survei, #tab-survei, #tab-analisis, #tab-analisis-materi, #tab-perkembangan, #tab-pelanggaran, #tab-pemantauan, #tab-saran) .toolbar > :is(select, h3):not(#_):not(#__):not(#___):not(#____) { flex: 1 1 100%; width: 100%; max-width: none !important; min-width: 0; margin: 0; box-sizing: border-box; }
+  #guru-portal :is(#tab-bank-soal, #tab-ujian, #tab-rekap-ikut, #tab-leaderboard, #tab-lb-survei, #tab-survei, #tab-analisis, #tab-analisis-materi, #tab-perkembangan, #tab-pelanggaran, #tab-pemantauan, #tab-saran) :is(.toolbar, .toolbar-actions) > select:not(#_):not(#__):not(#___):not(#____) { min-height: 48px; border-radius: 14px; }
+  #guru-portal :is(#tab-bank-soal, #tab-ujian, #tab-rekap-ikut, #tab-leaderboard, #tab-lb-survei, #tab-survei, #tab-analisis, #tab-analisis-materi, #tab-perkembangan, #tab-pelanggaran, #tab-pemantauan, #tab-saran) .segar-info:not(#_):not(#__):not(#___):not(#____) { flex: 1 1 100%; order: 99; text-align: center; margin: -.15rem 0 0; }
+  #guru-portal :is(#tab-bank-soal, #tab-ujian, #tab-rekap-ikut, #tab-leaderboard, #tab-lb-survei, #tab-survei, #tab-analisis, #tab-analisis-materi, #tab-perkembangan, #tab-pelanggaran, #tab-pemantauan, #tab-saran) .segar-info:empty:not(#_):not(#__):not(#___):not(#____) { display: none; }
+  /* Segarkan di bawah pilihan ujian: selebar kartu */
+  #guru-portal :is(#tab-survei, #tab-analisis, #tab-pelanggaran, #tab-pemantauan) .toolbar > select ~ .btn-segarkan:not(#_):not(#__):not(#___):not(#____) { flex: 1 1 100%; order: -1; }
+  #guru-portal :is(#tab-survei, #tab-analisis, #tab-pelanggaran, #tab-pemantauan) .toolbar > select:not(#_):not(#__):not(#___):not(#____) { order: -2; }
+  /* tombol yang urutannya digeser desktop (Pemantauan) dikembalikan ke alur normal */
+  #guru-portal #tab-pemantauan > .panel > .toolbar > select:not(#_):not(#__):not(#___) { order: -2; }
+  #guru-portal #tab-pemantauan > .panel > .toolbar > .btn-segarkan:not(#_):not(#__):not(#___) { order: -1; }
+  #guru-portal #tab-pemantauan > .panel > .toolbar > .segar-info:not(#_):not(#__):not(#___) { order: 99; margin-right: 0; }
+
+  /* Hasil Literasi & Numerasi: kisi 2 kolom (pilihan ujian dan Segarkan selebar kartu) */
+  #guru-portal #tab-hasil-tes > .panel > .toolbar:not(#_):not(#__) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; align-items: stretch; }
+  #guru-portal #tab-hasil-tes > .panel > .toolbar > select:not(#_):not(#__):not(#___) { grid-column: 1 / -1; }
+  #guru-portal #tab-hasil-tes > .panel > .toolbar > .btn-segarkan:not(#_):not(#__):not(#___) { grid-column: 1 / -1; justify-content: center; }
+  #guru-portal #tab-hasil-tes > .panel > .toolbar > button:not(.btn-segarkan):not(#_):not(#__):not(#___) {
+    min-width: 0; min-height: 50px; justify-content: center; text-align: center; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; line-height: 1.25;
+  }
+  #guru-portal #tab-hasil-tes > .panel > .toolbar > button:not(.btn-segarkan):last-child:nth-child(even):not(#_):not(#__):not(#___) { grid-column: auto; }
+
+  /* Beranda: tombol sapaan ganjil terakhir mengisi satu baris penuh */
+  #guru-portal #tab-dashboard .dash-hero-btns > button:last-child:nth-child(even):not(#_):not(#__):not(#___) { grid-column: 1 / -1; }
+
+  /* Pengaturan > Sinkronisasi Paksa: kartu dan tombol tidak lebih lebar dari kolomnya (sebelumnya menjorok keluar di tepi kanan) */
+  #guru-portal #tab-pengaturan .pg-aksi-kartu:not(#_):not(#__) { box-sizing: border-box; max-width: 100%; min-width: 0; }
+  #guru-portal #tab-pengaturan .pg-aksi-kartu > button:not(#_):not(#__):not(#___) { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; white-space: normal; justify-content: center; text-align: center; line-height: 1.25; }
+
+  /* Pengaturan > Mode Tampilan (Terang / Gelap / Ikut Perangkat): tiga pilihan sama lebar, tidak melewati tepi kartu di layar sempit */
+  #guru-portal #tab-pengaturan .tm-seg:not(#_):not(#__) { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 100%; box-sizing: border-box; }
+  #guru-portal #tab-pengaturan .tm-seg > button:not(#_):not(#__):not(#___) { min-width: 0; padding-left: .35rem; padding-right: .35rem; justify-content: center; text-align: center; white-space: normal; line-height: 1.2; font-size: .8rem; }
+}
+
+/* ============================================================================
+   v43z142 — Kotak pencarian, dropdown, dan filter di menu guru: selebar kolom & seragam (HP <= 640px).
+   Semua kontrol di baris filter kini sama lebar dengan tombol di atasnya, tinggi seragam,
+   sudut membulat, bingkai emas halus, dan cincin fokus emas. Hanya tampilan; isi dan fungsi tidak diubah.
+   (Latar dropdown tidak disentuh agar panah/ikon bawaan tetap utuh.)
+   ============================================================================ */
+@media (max-width: 640px) {
+  #guru-portal .filter-bar:not(#_):not(#__) { display: flex; flex-wrap: wrap; align-items: stretch; gap: .65rem; width: 100%; box-sizing: border-box; }
+
+  #guru-portal .filter-bar > :is(input:not([type]), input[type="text"], input[type="search"], select):not(#_):not(#__):not(#___) {
+    flex: 1 1 100%; width: 100%; max-width: none !important; min-width: 0; box-sizing: border-box; margin: 0;
+    min-height: 48px; border-radius: 14px; border: 1px solid rgba(226,180,74,.7);
+    box-shadow: 0 8px 16px -12px rgba(18,42,82,.35), inset 0 1px 0 rgba(255,255,255,.9);
+    font-size: .92rem; transition: border-color .2s, box-shadow .2s;
+  }
+  #guru-portal .filter-bar > :is(input:not([type]), input[type="text"], input[type="search"], select):focus:not(#_):not(#__):not(#___) {
+    outline: none; border-color: #e2b44a; box-shadow: 0 0 0 3px rgba(226,180,74,.28), 0 10px 18px -12px rgba(18,42,82,.4);
+  }
+  /* kotak centang & keterangan filter: selebar kolom, tinggi seragam */
+  #guru-portal .filter-bar > :is(label.filter-cek, label.filter-info):not(#_):not(#__):not(#___) {
+    flex: 1 1 100%; width: 100%; max-width: none; min-width: 0; box-sizing: border-box; margin: 0; min-height: 48px; border-radius: 14px;
+  }
+  #guru-portal .filter-bar > label.filter-cek:not(#_):not(#__):not(#___) { display: flex; align-items: center; gap: .6rem; padding-top: .55rem; padding-bottom: .55rem; border: 1px solid rgba(226,180,74,.7); box-shadow: 0 8px 16px -12px rgba(18,42,82,.35); }
+  #guru-portal .filter-bar > label.filter-info:not(#_):not(#__):not(#___) { display: flex; align-items: center; justify-content: center; text-align: center; }
+
+  /* Data Siswa & Status Login: pilihan kelas dan pencarian selebar kolom */
+  #guru-portal :is(#tab-siswa, #tab-login) label.sw-filter-kelas:not(#_):not(#__):not(#___) { display: flex; flex-direction: column; align-items: stretch; gap: .35rem; width: 100%; max-width: 100%; box-sizing: border-box; }
+  #guru-portal :is(#tab-siswa, #tab-login) label.sw-filter-kelas > select:not(#_):not(#__):not(#___) { width: 100%; max-width: none !important; min-height: 48px; border-radius: 14px; box-sizing: border-box; }
+}

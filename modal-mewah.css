@@ -1,0 +1,89 @@
+/* ============================================================================
+   JENDELA ISIAN MEWAH (modal Pengaturan Server, Kelola Kategori, Token Kelas, Soal, Siswa, Survei, dst.)
+   Menyelaraskan .modal dengan Dialog & pop up proses: bingkai emas, krem-putih, judul serif,
+   tombol Simpan (emas) / Batal (putih) / Hapus (koral). Hanya gaya (CSS) -- ID, tombol, dan logika tidak berubah.
+   - Modal Buat Ujian (#modal-ujian) TIDAK dirombak: hanya bingkai dan tombolnya yang disamakan.
+   - Modal detail siswa/survei (.dsw-modal) tidak disentuh.
+   - Tanpa animasi pada kartu (formulir panjang yang bisa digulir), jadi ringan di HP & komputer lab.
+   Dihapus cukup dengan melepas tag <link> berkas ini -> tampilan kembali seperti semula.
+   ============================================================================ */
+
+/* ---- latar belakang: sama dengan Dialog ---- */
+.modal-backdrop {
+  background:
+    radial-gradient(60% 50% at 20% 15%, rgba(255, 214, 120, .3), transparent 70%),
+    radial-gradient(60% 55% at 85% 85%, rgba(96, 165, 250, .32), transparent 70%),
+    linear-gradient(160deg, rgba(30, 78, 160, .55), rgba(12, 34, 82, .72));
+  -webkit-backdrop-filter: blur(6px) saturate(1.15); backdrop-filter: blur(6px) saturate(1.15);
+}
+
+/* ---- bingkai (semua jendela isian, termasuk Buat Ujian) ---- */
+.modal-backdrop .modal:not(.dsw-modal),
+#modal-ujian .modal {
+  border: 2.5px solid #d9a83c; border-radius: 22px;
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, .16), 0 30px 70px -12px rgba(8, 28, 76, .6), 0 0 48px rgba(244, 210, 122, .28);
+}
+
+/* ---- isi krem-putih + judul serif (kecuali Buat Ujian, yang sudah punya gaya sendiri) ---- */
+.modal-backdrop:not(#modal-ujian) .modal:not(.dsw-modal) {
+  color: #3a4a66;
+  background:
+    radial-gradient(120% 40% at 50% 0%, rgba(255, 214, 120, .26), transparent 62%),
+    linear-gradient(165deg, #ffffff 0%, #fffaf0 55%, #fdf0cf 100%);
+}
+.modal-backdrop:not(#modal-ujian) .modal:not(.dsw-modal) > h3 {
+  font: 700 1.35rem/1.25 'Playfair Display', Georgia, 'Times New Roman', serif; letter-spacing: .01em; color: #12356e;
+}
+.modal-backdrop:not(#modal-ujian) .modal:not(.dsw-modal) .subtitle { color: #475672; }
+
+/* ---- isian ---- */
+.modal-backdrop:not(#modal-ujian) .modal:not(.dsw-modal) .field label { color: #12356e; }
+.modal-backdrop:not(#modal-ujian) .modal:not(.dsw-modal) .field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.modal-backdrop:not(#modal-ujian) .modal:not(.dsw-modal) .field select,
+.modal-backdrop:not(#modal-ujian) .modal:not(.dsw-modal) .field textarea {
+  color: #243252; background-color: #fff; border: 1.5px solid rgba(217, 168, 60, .6); border-radius: 13px;
+}
+.modal-backdrop:not(#modal-ujian) .modal:not(.dsw-modal) .field input:focus,
+.modal-backdrop:not(#modal-ujian) .modal:not(.dsw-modal) .field select:focus,
+.modal-backdrop:not(#modal-ujian) .modal:not(.dsw-modal) .field textarea:focus {
+  outline: none; border-color: #e8a92a; box-shadow: 0 0 0 4px rgba(244, 199, 90, .35);
+}
+
+/* ---- tombol (semua jendela isian, termasuk Buat Ujian) ---- */
+.modal-backdrop .modal:not(.dsw-modal) button.accent,
+#modal-ujian .modal button.accent {
+  color: #4a3200; border: 1px solid rgba(255, 255, 255, .55);
+  background: linear-gradient(180deg, #fff2c4, #e8a92a);
+  box-shadow: 0 10px 18px -10px rgba(217, 168, 60, .95), inset 0 1px 0 rgba(255, 255, 255, .8);
+  transition: transform .15s ease, filter .15s ease, box-shadow .15s ease;
+}
+.modal-backdrop .modal:not(.dsw-modal) button.accent:hover:not(:disabled),
+#modal-ujian .modal button.accent:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.06); }
+.modal-backdrop .modal:not(.dsw-modal) button.accent:active:not(:disabled),
+#modal-ujian .modal button.accent:active:not(:disabled) { transform: translateY(0); }
+.modal-backdrop .modal:not(.dsw-modal) button.accent:disabled,
+#modal-ujian .modal button.accent:disabled { opacity: .5; box-shadow: none; }
+
+.modal-backdrop .modal:not(.dsw-modal) button.secondary,
+#modal-ujian .modal button.secondary {
+  color: #12356e; background: rgba(255, 255, 255, .85); border: 1.5px solid rgba(18, 53, 110, .25);
+  transition: transform .15s ease, border-color .15s ease, background .15s ease;
+}
+.modal-backdrop .modal:not(.dsw-modal) button.secondary:hover:not(:disabled),
+#modal-ujian .modal button.secondary:hover:not(:disabled) { background: #fff; border-color: rgba(18, 53, 110, .5); transform: translateY(-2px); }
+
+.modal-backdrop .modal:not(.dsw-modal) button.danger,
+#modal-ujian .modal button.danger {
+  color: #fff; border: 1px solid rgba(255, 255, 255, .55);
+  background: linear-gradient(180deg, #ff9a8b, #d8402e);
+  box-shadow: 0 10px 18px -10px rgba(216, 64, 46, .95), inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+.modal-backdrop .modal:not(.dsw-modal) button.danger:hover:not(:disabled),
+#modal-ujian .modal button.danger:hover:not(:disabled) { filter: brightness(1.06); }
+
+.modal-backdrop .modal:not(.dsw-modal) button:focus-visible { outline: 3px solid rgba(47, 111, 214, .5); outline-offset: 2px; }
+
+@media (max-width: 480px) {
+  .modal-backdrop .modal:not(.dsw-modal) { border-radius: 18px; }
+  .modal-backdrop:not(#modal-ujian) .modal:not(.dsw-modal) > h3 { font-size: 1.2rem; }
+}

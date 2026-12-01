@@ -1,0 +1,96 @@
+/* ============================================================================
+   REKAP NILAI di HP — kartu siswa yang rapi, elegan, dan mewah (v43z137)
+   Hanya berlaku di layar <= 640px dan hanya untuk #tabel-rekap.
+   Isi, urutan kolom, tombol, dan fungsi tidak diubah; desktop/tablet tidak tersentuh.
+   ============================================================================ */
+@media (max-width: 640px) {
+  #guru-portal #tabel-rekap:not(#_) { overflow: visible; max-width: 100%; }
+
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu:not(#_):not(#__),
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody:not(#_):not(#__) {
+    display: block; width: 100%; min-width: 0; max-width: 100%; background: transparent; font-size: .85rem;
+  }
+
+  /* ---- bilah "Pilih semua": kepala tabel diganti satu baris ringkas ---- */
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu thead:not(#_):not(#__) {
+    display: block; position: static; width: auto; height: auto; overflow: visible; clip: auto; margin: 0 0 .7rem;
+  }
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu thead tr:not(#_):not(#__) {
+    display: block; padding: 0; margin: 0; background: none; border: 0; box-shadow: none;
+  }
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu thead th:not(:first-child):not(#_):not(#__) { display: none; }
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu thead th:first-child:not(#_):not(#__) {
+    display: flex; align-items: center; gap: .65rem; width: auto !important; min-width: 0 !important; box-sizing: border-box; padding: .65rem 1rem; border-radius: 14px !important; border: 1px solid rgba(226,180,74,.6);
+    background: linear-gradient(135deg, #1b3a6b, #14284b); color: #fff; text-align: left;
+    box-shadow: 0 10px 18px -12px rgba(18,42,82,.8);
+  }
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu thead th:first-child::after {
+    content: "Pilih semua yang tampil"; font-size: .76rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #ffe9a8;
+  }
+
+  /* ---- kartu siswa ---- */
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody tr:not(#_):not(#__) {
+    position: relative; display: grid; grid-template-columns: 30px minmax(0,1fr) auto; column-gap: .7rem; row-gap: 0;
+    align-items: center; margin: 0 0 .85rem; padding: 1rem 1rem .85rem; overflow: hidden;
+    background: linear-gradient(180deg, #ffffff, #f7f9fd); border: 1px solid rgba(226,180,74,.6); border-radius: 20px;
+    box-shadow: 0 18px 28px -20px rgba(18,42,82,.65), 0 0 0 3px rgba(226,180,74,.08), inset 0 1px 0 #fff;
+  }
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody tr::before {
+    content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, #e2b44a, transparent);
+  }
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody tr:has(.rekap-cek:checked):not(#_) { background: linear-gradient(180deg, #f2f7ff, #e8f1ff); border-color: #e2b44a; }
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody tr:hover td:not(#_):not(#__) { background: transparent; }
+
+  /* semua sel: tanpa garis/bantalan bawaan tabel */
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody td:not(#_):not(#__) {
+    display: block; min-width: 0; padding: 0; border: 0; background: transparent; box-shadow: none; text-align: left; word-break: normal; overflow-wrap: anywhere;
+  }
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody td::before { display: none; }
+
+  /* kolom 1: kotak centang */
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody td:nth-child(1):not(#_):not(#__) { grid-column: 1; grid-row: 1 / span 2; align-self: center; justify-self: center; }
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu .rekap-cek { width: 20px; height: 20px; margin: 0; accent-color: #1f5fa8; }
+
+  /* kolom 2: nama */
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody td:nth-child(2):not(#_):not(#__) {
+    grid-column: 2; grid-row: 1; font-size: 1rem; font-weight: 700; line-height: 1.3; color: #12284a; min-width: 0;
+  }
+  /* kolom 3: kelas -> lencana kecil di bawah nama */
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody td:nth-child(3):not(#_):not(#__) {
+    grid-column: 2; grid-row: 2; justify-self: start; margin-top: .3rem; padding: .12rem .65rem; border-radius: 999px;
+    font-size: .72rem; font-weight: 700; letter-spacing: .04em; color: #2b4a7a; background: #eaf0fa; border: 1px solid #d3deef;
+  }
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody td:nth-child(3)::before { display: inline; content: "Kelas "; font-weight: 600; color: #6a7f9f; }
+  /* kolom 4: nilai -> angka besar di kanan */
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody td:nth-child(4):not(#_):not(#__) {
+    grid-column: 3; grid-row: 1 / span 2; text-align: right; font-size: 1.7rem; line-height: 1; color: #0f2a55;
+  }
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody td:nth-child(4)::before {
+    display: block; content: "Nilai"; margin-bottom: .25rem; font-size: .62rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #8a6a14;
+  }
+  /* kolom 5: kategori */
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody td:nth-child(5):not(#_):not(#__) { grid-column: 1 / -1; margin: .8rem 0 .7rem; }
+
+  /* kolom 6 .. sebelum aksi: rincian berlabel (label kiri, nilai kanan) */
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody td:nth-child(n+6):not(:last-child):not(#_):not(#__) {
+    grid-column: 1 / -1; display: flow-root; padding: .55rem 0; border-top: 1px dashed rgba(122,144,180,.45);
+    text-align: right; font-size: .82rem !important; white-space: normal !important; color: #1c2f4a;
+  }
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody td:nth-child(n+6):not(:last-child)::before {
+    display: block; float: left; width: 38%; margin-right: .6rem; padding-top: .2rem; content: attr(data-label); text-align: left;
+    font-size: .66rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #6a7f9f; line-height: 1.4;
+  }
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody td:nth-child(n+6):not(:last-child) .sv-kes-mini { text-align: right; margin-top: .25rem; }
+
+  /* kolom terakhir: tombol aksi, rapi dan mudah ditekan */
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody td.aksi:not(#_):not(#__) {
+    grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .35rem; padding: .8rem 0 0; border-top: 1px solid rgba(226,180,74,.45);
+    position: static; width: auto; min-width: 0;
+  }
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody td.aksi > button:not(#_):not(#__) {
+    flex: 1 1 calc(50% - .25rem); min-width: 0; min-height: 42px; margin: 0; padding: .45rem .5rem; justify-content: center; text-align: center; white-space: normal; word-break: normal; overflow-wrap: normal; hyphens: none; font-size: .8rem; line-height: 1.2;
+  }
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody td.aksi > button.danger:not(#_):not(#__) { flex-basis: 100%; }
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody td.td-penuh { grid-column: 1 / -1; text-align: center; }
+}

@@ -1,0 +1,140 @@
+/* ============================================================================
+   DIALOG KONFIRMASI / INFO / ISIAN MEWAH (menyelaraskan Dialog di app.js dengan pop up proses)
+   Hanya gaya (CSS): kartu krem-putih berbingkai emas berputar, medali berwarna sesuai jenis (info biru, bahaya koral,
+   peringatan kuning, sukses hijau), judul serif, tombol berkilau. Tidak mengubah logika/ID/tombol apa pun.
+   Dihapus cukup dengan melepas tag <link> berkas ini -> tampilan kembali seperti semula.
+   Spesifisitas dinaikkan (.dlg-backdrop .dlg-card) karena gaya dasar disuntikkan dari app.js saat berjalan.
+   ============================================================================ */
+@property --dlgm-sudut { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+.dlg-backdrop {
+  background:
+    radial-gradient(60% 50% at 20% 15%, rgba(255, 214, 120, .3), transparent 70%),
+    radial-gradient(60% 55% at 85% 85%, rgba(96, 165, 250, .32), transparent 70%),
+    linear-gradient(160deg, rgba(30, 78, 160, .55), rgba(12, 34, 82, .72));
+  -webkit-backdrop-filter: blur(6px) saturate(1.15); backdrop-filter: blur(6px) saturate(1.15);
+}
+
+.dlg-backdrop .dlg-card {
+  /* nada per jenis: a = terang, b = sedang, c = gelap, t = teks judul gelap */
+  --dlg-a: #8fbcff; --dlg-b: #2f6fd6; --dlg-c: #14367a; --dlg-j1: #12356e; --dlg-j2: #2f6fd6; --dlg-glow: 47, 111, 214;
+  --dlg-btn1: #fff2c4; --dlg-btn2: #e8a92a; --dlg-btn-teks: #4a3200; --dlg-btn-glow: 217, 168, 60;
+  --dlg-tone: var(--dlg-b); --dlg-on: #fff;
+  position: relative; isolation: isolate; overflow-x: hidden;
+  width: min(460px, 100%); padding: 2.2rem 1.7rem 1.5rem; border-radius: 26px; text-align: center;
+  color: #3a4a66; border: 2.5px solid transparent;
+  background:
+    radial-gradient(120% 50% at 50% 0%, rgba(255, 214, 120, .3), transparent 62%),
+    linear-gradient(165deg, #ffffff 0%, #fffaf0 55%, #fdf0cf 100%) padding-box,
+    conic-gradient(from var(--dlgm-sudut), #f4d27a, #fffbe9, #d9a83c, #8ec0ff, #f4d27a) border-box;
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, .16), 0 30px 70px -12px rgba(8, 28, 76, .6), 0 0 56px rgba(244, 210, 122, .3);
+  animation: dlgm-naik .5s cubic-bezier(.2, .9, .3, 1.2) both, dlgm-bingkai 6s linear infinite;
+}
+.dlg-backdrop .dlg-card::after { /* kilau menyapu */
+  content: ""; position: absolute; top: 0; left: -70%; width: 45%; height: 100%; pointer-events: none; z-index: -1;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .8), transparent);
+  transform: skewX(-18deg); animation: dlgm-kilau 5s ease-in-out .8s infinite;
+}
+
+/* ---- nada per jenis ---- */
+.dlg-backdrop .dlg-card.dlg-danger {
+  --dlg-a: #ffb3a8; --dlg-b: #f0624f; --dlg-c: #b52a1e; --dlg-j1: #a8261a; --dlg-j2: #f0624f; --dlg-glow: 240, 98, 79;
+  --dlg-btn1: #ff9a8b; --dlg-btn2: #d8402e; --dlg-btn-teks: #fff; --dlg-btn-glow: 216, 64, 46; --dlg-tone: #d8402e;
+}
+.dlg-backdrop .dlg-card.dlg-warning {
+  --dlg-a: #ffe08a; --dlg-b: #f2a516; --dlg-c: #a8620a; --dlg-j1: #9a5a06; --dlg-j2: #e89a0c; --dlg-glow: 242, 165, 22;
+  --dlg-btn1: #ffe08a; --dlg-btn2: #f2a516; --dlg-btn-teks: #4a2c00; --dlg-btn-glow: 242, 165, 22; --dlg-tone: #e08f0a;
+}
+.dlg-backdrop .dlg-card.dlg-success {
+  --dlg-a: #8cf0c0; --dlg-b: #22b57a; --dlg-c: #0a6b49; --dlg-j1: #0a6b49; --dlg-j2: #22b57a; --dlg-glow: 34, 181, 122;
+  --dlg-btn1: #7fe6b6; --dlg-btn2: #12a06a; --dlg-btn-teks: #fff; --dlg-btn-glow: 18, 160, 106; --dlg-tone: #12a06a;
+}
+
+/* ---- medali ikon ---- */
+.dlg-backdrop .dlg-ikon {
+  position: relative; width: 74px; height: 74px; margin: 0 auto 1.25rem; font-size: 1.8rem; color: #fff9e2;
+  background: radial-gradient(circle at 32% 26%, var(--dlg-a), var(--dlg-b) 48%, var(--dlg-c) 100%);
+  box-shadow: 0 0 0 4px #fff, 0 0 0 7px rgba(217, 168, 60, .85), 0 14px 24px -8px rgba(var(--dlg-glow), .7), inset 0 -5px 9px rgba(0, 0, 0, .25), inset 0 3px 6px rgba(255, 255, 255, .45);
+  animation: dlgm-muncul .6s cubic-bezier(.2, 1.4, .4, 1) .08s both;
+}
+.dlg-backdrop .dlg-ikon i { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+.dlg-backdrop .dlg-ikon::before { /* gelombang cahaya */
+  content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid rgba(var(--dlg-glow), .55);
+  animation: dlgm-gema 2.2s ease-out .6s infinite;
+}
+.dlg-backdrop .dlg-ikon::after { /* cincin emas berputar */
+  content: ""; position: absolute; inset: -13px; border-radius: 50%; border: 2.5px solid transparent;
+  border-top-color: #e8b93f; border-right-color: rgba(232, 185, 63, .4); animation: dlgm-putar 3s linear infinite;
+}
+
+/* ---- teks ---- */
+.dlg-backdrop .dlg-judul {
+  margin: 0 0 .55rem; font: 700 1.45rem/1.25 'Playfair Display', Georgia, 'Times New Roman', serif; letter-spacing: .01em;
+  background: linear-gradient(100deg, var(--dlg-j1) 20%, var(--dlg-j2) 50%, var(--dlg-j1) 80%); background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: var(--dlg-j1);
+  animation: dlgm-teks 5s ease-in-out infinite;
+}
+.dlg-backdrop .dlg-pesan { font-size: .93rem; line-height: 1.65; color: #475672; }
+.dlg-backdrop .dlg-pesan strong, .dlg-backdrop .dlg-rincian strong, .dlg-backdrop .dlg-daftar strong { color: #12356e; font-weight: 700; }
+
+/* ---- rincian & daftar ---- */
+.dlg-backdrop .dlg-rincian, .dlg-backdrop .dlg-daftar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .85), rgba(255, 246, 218, .75));
+  border: 1px solid rgba(217, 168, 60, .55); border-left: 3px solid #d9a83c; border-radius: 14px; color: #3a4a66;
+}
+.dlg-backdrop .dlg-rincian > div + div { border-top: 1px dashed rgba(217, 168, 60, .55); }
+.dlg-backdrop .dlg-rincian dt { color: #7d6a3a; }
+.dlg-backdrop .dlg-rincian dd { color: #12356e; }
+.dlg-backdrop .dlg-daftar li::marker { color: #d9a83c; }
+
+/* ---- isian ---- */
+.dlg-backdrop .dlg-field label { color: #12356e; }
+.dlg-backdrop .dlg-input {
+  color: #243252; background: #fff; border: 1.5px solid rgba(217, 168, 60, .6); border-radius: 13px;
+}
+.dlg-backdrop .dlg-input::placeholder { color: rgba(58, 74, 102, .45); }
+.dlg-backdrop .dlg-input:focus { border-color: #e8a92a; box-shadow: 0 0 0 4px rgba(244, 199, 90, .35); }
+.dlg-backdrop .dlg-input.dlg-salah { border-color: #d8402e; box-shadow: 0 0 0 4px rgba(240, 98, 79, .2); }
+.dlg-backdrop .dlg-error { color: #b52a1e; font-weight: 600; }
+.dlg-backdrop .dlg-chip { color: #6b4a00; background: linear-gradient(180deg, #fffaf0, #fdf0cf); border: 1px solid rgba(217, 168, 60, .65); }
+.dlg-backdrop .dlg-chip:hover { color: #12356e; border-color: #e8a92a; background: linear-gradient(180deg, #fff2c4, #f7d77c); transform: translateY(-1px); }
+
+/* ---- tombol ---- */
+.dlg-backdrop .dlg-btn { border-radius: 14px; letter-spacing: .02em; transition: transform .15s ease, filter .15s ease, box-shadow .15s ease, background .15s ease; }
+.dlg-backdrop .dlg-batal {
+  color: #12356e; background: rgba(255, 255, 255, .85); border: 1.5px solid rgba(18, 53, 110, .25);
+}
+.dlg-backdrop .dlg-batal:hover { background: #fff; border-color: rgba(18, 53, 110, .5); transform: translateY(-2px); }
+.dlg-backdrop .dlg-ya {
+  position: relative; overflow: hidden; color: var(--dlg-btn-teks); border: 1px solid rgba(255, 255, 255, .55);
+  background: linear-gradient(180deg, var(--dlg-btn1), var(--dlg-btn2));
+  box-shadow: 0 12px 22px -10px rgba(var(--dlg-btn-glow), .95), inset 0 1px 0 rgba(255, 255, 255, .8);
+}
+.dlg-backdrop .dlg-ya::after { /* kilau di tombol utama */
+  content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .7), transparent);
+  transform: skewX(-18deg); animation: dlgm-kilau-tombol 3.2s ease-in-out 1s infinite;
+}
+.dlg-backdrop .dlg-ya:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.06); }
+.dlg-backdrop .dlg-ya:active:not(:disabled) { transform: translateY(0); }
+.dlg-backdrop .dlg-ya:disabled { opacity: .5; box-shadow: none; }
+.dlg-backdrop .dlg-ya:disabled::after { display: none; }
+.dlg-backdrop .dlg-btn:focus-visible { outline: 3px solid rgba(47, 111, 214, .5); outline-offset: 2px; }
+
+@keyframes dlgm-naik { from { opacity: 0; transform: translateY(22px) scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes dlgm-bingkai { to { --dlgm-sudut: 360deg; } }
+@keyframes dlgm-putar { to { transform: rotate(360deg); } }
+@keyframes dlgm-muncul { from { transform: scale(.1) rotate(-30deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes dlgm-gema { 0% { transform: scale(.9); opacity: .9; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes dlgm-kilau { 0%, 60% { left: -70%; } 100% { left: 130%; } }
+@keyframes dlgm-kilau-tombol { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+@keyframes dlgm-teks { 0%, 100% { background-position: 0 0; } 50% { background-position: 100% 0; } }
+
+@media (max-width: 480px) {
+  .dlg-backdrop .dlg-card { padding: 1.9rem 1.15rem 1.15rem; border-radius: 22px; }
+  .dlg-backdrop .dlg-judul { font-size: 1.28rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dlg-backdrop .dlg-card, .dlg-backdrop .dlg-card::after, .dlg-backdrop .dlg-ikon, .dlg-backdrop .dlg-ikon::before,
+  .dlg-backdrop .dlg-ikon::after, .dlg-backdrop .dlg-judul, .dlg-backdrop .dlg-ya::after { animation: none !important; }
+}
