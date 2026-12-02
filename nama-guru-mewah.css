@@ -1,0 +1,32 @@
+/* ============================================================================
+   NAMA GURU & IKON AKUN di pojok kanan atas header Portal Guru (v43z166)
+   HANYA tampilan: nama memakai huruf serif klasik (Playfair Display) berwarna emas dengan sapuan cahaya yang sama,
+   ikon orang polos diganti ikon papan tulis-guru di lencana emas dengan cincin ganda halus.
+   Isi nama tetap dinamis dari id="guru-band-nama". Tidak ada menu/fungsi/data yang diubah.
+   ============================================================================ */
+#guru-portal .anbk-guru-band .agb-user:not(#_):not(#__) { gap: 16px; }
+
+#guru-portal .anbk-guru-band #guru-band-nama:not(#_):not(#__) {
+  font-family: 'Playfair Display', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  font-size: clamp(17px, 1.1vw + 7px, 23px); font-weight: 700; letter-spacing: .045em; line-height: 1.25;
+  padding-right: 16px; position: relative;
+}
+/* garis emas tipis pemisah antara nama dan lencana */
+#guru-portal .anbk-guru-band .agb-user:not(#_):not(#__) { position: relative; }
+#guru-portal .anbk-guru-band .agb-user:not(#_):not(#__)::before {
+  content: ""; order: 1; width: 1px; height: 30px; margin-left: -2px; flex: none;
+  background: linear-gradient(180deg, rgba(255,224,138,0), rgba(255,224,138,.85), rgba(255,224,138,0));
+}
+#guru-portal .anbk-guru-band .agb-user:not(#_):not(#__) > #guru-band-nama { order: 0; padding-right: 0; }
+#guru-portal .anbk-guru-band .agb-user:not(#_):not(#__) > .agb-ico { order: 2; }
+
+#guru-portal .anbk-guru-band .agb-ico:not(#_):not(#__) {
+  width: 50px; height: 50px; font-size: 20px; color: #2a1a02;
+  box-shadow:
+    0 0 0 2px rgba(16,40,88,.92), 0 0 0 3px rgba(246,220,156,.98), 0 0 0 6px rgba(16,40,88,.55), 0 0 0 7px rgba(246,220,156,.55),
+    0 0 0 11px rgba(240,207,138,.12), 0 10px 18px rgba(3,12,35,.5), 0 0 24px rgba(240,207,138,.5),
+    inset 0 -3px 6px rgba(120,78,10,.4), inset 0 2px 2px rgba(255,255,255,.8);
+}
+#guru-portal .anbk-guru-band .agb-ico:not(#_):not(#__)::before {
+  filter: drop-shadow(0 1px 0 rgba(255,246,214,.75));
+}

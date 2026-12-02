@@ -89,6 +89,7 @@ const LeaderboardSurvei = (function () {
     if (btn) { btn.classList.add('sedang'); btn.setAttribute('aria-busy', 'true'); }
     if (!S.dimuat) { const c = $('ls-tabel'); if (c) c.innerHTML = '<p class="subtitle">Memuat peringkat survei...</p>'; }
     let ok = true;
+    const popup = window.MuatPopup ? MuatPopup.mulai('Memuat Leaderboard Survei', 'Mengambil hasil survei dari semua tes', 'fa-trophy') : null;
     try {
       if (S.guruId !== state.user.id) { S.guruId = state.user.id; S.data = {}; S.ujian = []; S.dimuat = false; S.tes = 'semua'; S.kelas = ''; }
       try { await Survei.muatPaket(false); } catch (e) { }
@@ -97,11 +98,12 @@ const LeaderboardSurvei = (function () {
       S.ujian = dl.data || [];
       const g = kelompok();
       const ids = [...new Set(g.tesList.reduce((a, t) => a.concat(t.karakter, t.sulingjar), []))];
-      const baru = {}; let gagal = 0, i = 0;
+      const baru = {}; let gagal = 0, i = 0, selesaiN = 0;
       const kerja = async () => {
         while (i < ids.length) {
           const id = ids[i++]; let r = null;
           try { r = await api('getRekapSurvei', { ujianId: id }); } catch (e) { r = null; }
+          if (popup && ids.length > 1) MuatPopup.kemajuan(popup, 'Memuat hasil survei ' + Math.min(++selesaiN, ids.length) + '/' + ids.length, 'Memuat Leaderboard Survei', 'fa-trophy');
           if (r && r.ok && r.jenis) {
             const set = Survei.bangunSet(r.jenis, r.set);
             if (set) S.namaDim[r.jenis] = set.dim;
@@ -122,6 +124,7 @@ const LeaderboardSurvei = (function () {
     } finally {
       S.memuat = false;
       if (btn) { btn.classList.remove('sedang'); btn.removeAttribute('aria-busy'); }
+      if (popup) MuatPopup.akhiri(popup);
     }
     if (S.dimuat) render();
     try { Guru.tandaiDiperbarui_('tab-lb-survei', !ok); } catch (e) { }

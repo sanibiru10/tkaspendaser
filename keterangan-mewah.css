@@ -1,0 +1,26 @@
+/* ============================================================================
+   KETERANGAN MENU YANG KEMBALI MENJADI TULISAN (v43z168) — rapi, mewah, elegan di laptop & HP
+   HANYA tampilan. Isi tulisan tidak diubah.
+   1) Leaderboard & Leaderboard Survei (Portal Guru, tanpa banner): subjudul menjadi kartu krem bergaris emas.
+   2) Menu Latihan (Portal Siswa): kotak "Latihan ini hanya untuk belajar" di laptop disamakan dengan tampilan HP
+      (krem + garis emas, tanpa ikon hijau), lalu dibuat sedikit lebih ringkas di HP.
+   ============================================================================ */
+#guru-portal .main > section > p.subtitle:not(#_):not(#__) {
+  margin: .55rem 0 1.1rem; padding: .75rem 1rem .75rem 1.1rem; max-width: 100%;
+  font-size: .8rem; line-height: 1.65; color: #4d5d78;
+  background: linear-gradient(180deg, #fffdf8, #fcfaf4); border: 1px solid #efe6cf; border-left: 3px solid #d4af5a; border-radius: 14px;
+  box-shadow: 0 8px 18px -14px rgba(11,47,95,.35);
+}
+#guru-portal .main > section > p.subtitle b:not(#_), #guru-portal .main > section > p.subtitle strong:not(#_) { color: #14284b; font-weight: 600; }
+
+#sw-screen .lat-root .lat-info:not(#_):not(#__) {
+  display: block; padding: .8rem 1rem; border-radius: 14px; background: #fcfaf4; border: 1px solid #efe6cf; border-left: 3px solid #d4af5a;
+  color: #4a5870; font-size: 12.5px; line-height: 1.7; margin-top: .6rem;
+}
+#sw-screen .lat-root .lat-info > i:not(#_):not(#__) { display: none; }
+#sw-screen .lat-root .lat-info b:not(#_) { color: #14284b; font-weight: 600; }
+
+@media (max-width: 640px) {
+  #guru-portal .main > section > p.subtitle:not(#_):not(#__) { font-size: .76rem; line-height: 1.6; padding: .65rem .85rem .65rem .95rem; border-radius: 12px; }
+  #sw-screen .lat-root .lat-info:not(#_):not(#__) { font-size: 12px; line-height: 1.65; padding: .7rem .85rem; margin-top: 0; }
+}

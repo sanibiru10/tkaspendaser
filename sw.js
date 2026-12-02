@@ -8,13 +8,13 @@
      supaya soal, nilai, dan jawaban ujian selalu langsung dari server.
    Setelah mengganti file aplikasi, naikkan angka VERSI di bawah ini.
    ============================================================================ */
-const VERSI = 'spendaser-v2-hp186';
+const VERSI = 'spendaser-v2-hp198';
 const CACHE_APP = VERSI + '-app';
 const CACHE_CDN = VERSI + '-cdn';
 
 const SHELL = [
   './', 'index.html', 'manifest.json', 'config.js',
-  'style.css', 'anbk.css', 'mobile.css', 'tombol.css', 'hasil-mewah.css', 'popup-blokir.css', 'siswa-mewah.css', 'saran.css', 'siswa-halaman.css', 'pengumuman.css', 'unduh-pembahasan.css', 'gulir-kanan.css', 'ujian-modal.css', 'ujian-modal.js', 'memuat-mewah.css', 'survei-petunjuk.css', 'proses-mewah.css', 'dialog-mewah.css', 'blokir-mewah.css', 'blokir-bahaya.css', 'modal-mewah.css', 'rekap-hp.css', 'rapikan-hp.css', 'info-ikon.css', 'proses-mewah.js', 'info-ikon.js',
+  'style.css', 'anbk.css', 'mobile.css', 'tombol.css', 'hasil-mewah.css', 'popup-blokir.css', 'siswa-mewah.css', 'saran.css', 'siswa-halaman.css', 'pengumuman.css', 'unduh-pembahasan.css', 'gulir-kanan.css', 'ujian-modal.css', 'ujian-modal.js', 'memuat-mewah.css', 'survei-petunjuk.css', 'proses-mewah.css', 'dialog-mewah.css', 'blokir-mewah.css', 'blokir-bahaya.css', 'modal-mewah.css', 'rekap-hp.css', 'rapikan-hp.css', 'info-ikon.css', 'menu-siswa.css', 'dashboard-hp.css', 'bilah-guru.css', 'nama-guru-mewah.css', 'keterangan-mewah.css', 'kunci-perangkat-hp.css', 'alasan-blokir.css', 'proses-mewah.js', 'info-ikon.js', 'alasan-blokir.js', 'muat-popup.js', 'menu-siswa.js',
   'app.js', 'anbk.js', 'peringatan-cepat.js', 'survei.js', 'kunci-ujian.js', 'leaderboard.js', 'leaderboard-survei.js',
   'analisis-materi.js', 'perkembangan.js', 'hasil-tes.js', 'rekap-ikut.js', 'laporan-pdf.js', 'token-siswa.js', 'portal-siswa.js', 'latihan.js', 'latihan-guru.js', 'analisis-latihan.js', 'tombol-kembali.js',
   'foto-profil.js', 'tombol.js', 'hasil-mewah.js', 'popup-blokir.js', 'siswa-mewah.js', 'saran.js', 'pengumuman.js', 'unduh-pembahasan.js', 'gulir-kanan.js', 'picker-otomatis.js', 'memuat-mewah.js', 'pwa.js',

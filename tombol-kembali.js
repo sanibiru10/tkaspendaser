@@ -104,6 +104,8 @@ const TombolKembali = (function () {
     // 1) dialog (Dialog.konfirmasi / info): Kembali = Batal / Mengerti
     const d = typeof Dialog !== 'undefined' ? Dialog._aktif : null;
     if (d && d.isConnected) { const b = d.querySelector('.dlg-batal') || d.querySelector('.dlg-ya'); if (b) b.click(); return true; }
+    // 1b) sidebar menu siswa (menu-siswa.js): Kembali = tutup sidebar
+    if (window.MenuSiswa && window.MenuSiswa.terbuka()) { window.MenuSiswa.tutup(); return true; }
     // 2) menu pengguna (ikon kanan atas)
     const menu = [...document.querySelectorAll('.anbk-usermenu')].find(m => !m.classList.contains('hidden'));
     if (menu) { menu.classList.add('hidden'); return true; }

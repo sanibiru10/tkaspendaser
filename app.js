@@ -6293,10 +6293,23 @@ const Guru = {
       });
       if (!ya) return;
     }
+    // Pop up proses (proses-mewah.js) menggantikan tulisan hijau kecil di pojok kanan.
+    const P = window.Proses, nama = u.judul;
+    const judulP = aktif ? 'Menjadikan Latihan Siswa' : 'Mencabut dari Latihan Siswa';
+    const tahap = (pesan) => { try { if (P) P.perbarui({ judul: judulP, ikon: 'fa-graduation-cap', pesan }); } catch (e) { /* abaikan */ } };
+    try { if (P) P.mulai({ judul: judulP, ikon: 'fa-graduation-cap', pesan: 'Tahap 1 dari 3: ' + (aktif ? 'Menandai ujian "' + nama + '" sebagai latihan siswa' : 'Mencabut ujian "' + nama + '" dari menu Latihan siswa') }); } catch (e) { /* abaikan */ }
     const res = await api('setLatihanUjian', { ujianId: id, aktif });
-    if (!res || !res.ok) { toast('Gagal menyimpan pengaturan latihan: ' + ((res && res.error) || 'tidak ada respons') + (res && /tidak dikenal/i.test(res.error || '') ? ' (tempel ulang Code.gs di Apps Script lalu deploy versi baru)' : ''), 'error'); return; }
+    if (!res || !res.ok) {
+      const galat = 'Gagal menyimpan pengaturan latihan: ' + ((res && res.error) || 'tidak ada respons') + (res && /tidak dikenal/i.test(res.error || '') ? ' (tempel ulang Code.gs di Apps Script lalu deploy versi baru)' : '');
+      try { if (P && P.aktif()) { P.gagal(galat, 'Gagal Menyimpan'); return; } } catch (e) { /* abaikan */ }
+      toast(galat, 'error'); return;
+    }
+    tahap('Tahap 2 dari 3: Pengaturan tersimpan, memperbarui daftar ujian');
     await Guru.muatDaftarUjian();
-    toast(aktif ? `Ujian "${u.judul}" masuk ke menu Latihan siswa.` : `Ujian "${u.judul}" dicabut dari menu Latihan siswa.`, 'success');
+    tahap('Tahap 3 dari 3: Menyelesaikan');
+    const pesanOk = aktif ? `Ujian "${nama}" kini masuk ke menu Latihan siswa. Siswa yang sudah menyelesaikannya dapat berlatih ulang dengan nilai dan pembahasan.` : `Ujian "${nama}" sudah dicabut dari menu Latihan siswa. Riwayat percobaan siswa tetap tersimpan.`;
+    try { if (P && P.aktif()) { P.sukses(pesanOk, aktif ? 'Latihan Siswa Aktif' : 'Latihan Dicabut'); return; } } catch (e) { /* abaikan */ }
+    toast(pesanOk, 'success');
   },
 
   // Tampilkan / sembunyikan token di layar siswa untuk SATU ujian (tidak mempengaruhi ujian lain).
@@ -7572,7 +7585,7 @@ const Guru = {
         <td class="sw-nama">${escapeHtml_(s.nama)}</td>
         <td class="sw-nisn">${escapeHtml_(s.nisn || '')}</td>
         <td class="sw-kelas"><span class="sw-kelas-pil">${escapeHtml_(s.kelas)}</span></td>
-        <td class="sw-status"><span class="badge sw-st sw-st-${st} ${kelasBadge}" title="${s.lastPing ? 'Aktif terakhir: ' + escapeHtml_(formatSudahBerapaLama(s.lastPing)) : 'Belum ada aktivitas tercatat'}">${labelLogin}</span>${s.online && s.lastPing ? `<div class="sw-waktu">${escapeHtml_(formatSudahBerapaLama(s.lastPing))}</div>` : ''}${s.blokir ? `<div class="sw-blokir-info"><span class="badge no sw-st sw-st-blokir" title="${escapeHtml_(s.blokirAlasan || 'Tanpa alasan')}"><i class="fa-solid fa-ban"></i> Diblokir</span>${s.blokirAlasan ? `<div class="sw-alasan">${escapeHtml_(s.blokirAlasan)}</div>` : ''}</div>` : ''}</td>
+        <td class="sw-status"><span class="badge sw-st sw-st-${st} ${kelasBadge}" title="${s.lastPing ? 'Aktif terakhir: ' + escapeHtml_(formatSudahBerapaLama(s.lastPing)) : 'Belum ada aktivitas tercatat'}">${labelLogin}</span>${s.online && s.lastPing ? `<div class="sw-waktu">${escapeHtml_(formatSudahBerapaLama(s.lastPing))}</div>` : ''}${s.blokir ? `<div class="sw-blokir-info"><span class="badge no sw-st sw-st-blokir ab-pemicu" role="button" tabindex="0" aria-label="Lihat alasan blokir ${escapeHtml_(s.nama)}" data-ab-alasan="${encodeURIComponent(s.blokirAlasan || '')}" data-ab-sejak="${encodeURIComponent(s.blokirSejak ? formatSudahBerapaLama(s.blokirSejak) : '')}"><i class="fa-solid fa-ban"></i> Diblokir</span></div>` : ''}</td>
         <td class="aksi">
           ${s.blokir
             ? `<button class="ok small" onclick="Guru.bukaBlokirSiswa('${s.id}')"><i class="fa-solid fa-lock-open"></i> Buka Blokir</button>`

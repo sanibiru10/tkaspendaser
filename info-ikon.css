@@ -7,14 +7,14 @@
 .ii-sumber:not(#_):not(#__) { display: none !important; }
 
 /* ikon */
-.ii-i:not(#_):not(#__) { all: unset; box-sizing: border-box; cursor: pointer; flex: 0 0 auto; display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: .5rem; vertical-align: middle; border-radius: 50%; border: 1px solid #d4af5a; background: #fffdf8; color: #a8842c; -webkit-text-fill-color: currentColor; font-style: normal; -webkit-tap-highlight-color: transparent; transition: background .15s, color .15s, border-color .15s, transform .15s; position: relative; }
-.ii-i:not(#_):not(#__)::before { content: "i"; font: italic 700 13px/1 'Playfair Display', Georgia, serif; -webkit-text-fill-color: currentColor; }
+.ii-i:not(#_):not(#__) { all: unset; box-sizing: border-box; cursor: pointer; flex: 0 0 auto; display: inline-grid; place-items: center; width: 19px; height: 19px; margin-left: .5rem; vertical-align: middle; border-radius: 50%; border: 1px solid #d4af5a; background: #fffdf8; color: #a8842c; -webkit-text-fill-color: currentColor; font-style: normal; -webkit-tap-highlight-color: transparent; transition: background .15s, color .15s, border-color .15s, transform .15s; position: relative; }
+.ii-i:not(#_):not(#__)::before { content: "i"; font: italic 700 12px/1 'Playfair Display', Georgia, serif; -webkit-text-fill-color: currentColor; transform: translateY(-.5px); }
 .ii-i:not(#_):not(#__)::after { content: ""; position: absolute; inset: -9px; } /* area ketuk lebih lega di HP */
 .ii-i:not(#_):not(#__):hover, .ii-i[aria-expanded="true"]:not(#_):not(#__) { background: #14284b; color: #f1d58a; border-color: #14284b; transform: scale(1.06); }
 .ii-i:not(#_):not(#__):focus-visible { outline: 2px solid rgba(201,162,74,.65); outline-offset: 2px; }
 
 /* di banner gelap (judul menu guru, kepala halaman siswa) */
-#guru-portal .menu-hero .ii-i:not(#_):not(#__), #sw-screen .sw-konten:not(.sw-dash) .sw-head .ii-i:not(#_):not(#__) { width: 24px; height: 24px; margin-left: .6rem; border-color: rgba(255,214,102,.75); background: rgba(255,255,255,.12); color: #ffe08a; filter: none; }
+#guru-portal .menu-hero .ii-i:not(#_):not(#__), #sw-screen .sw-konten:not(.sw-dash) .sw-head .ii-i:not(#_):not(#__) { width: 20px; height: 20px; margin-left: .55rem; top: -1px; border-color: rgba(255,214,102,.7); background: rgba(255,255,255,.1); color: #ffe08a; filter: none; box-shadow: none; }
 #guru-portal .menu-hero .ii-i:not(#_):not(#__):hover, #guru-portal .menu-hero .ii-i[aria-expanded="true"]:not(#_):not(#__),
 #sw-screen .sw-konten:not(.sw-dash) .sw-head .ii-i:not(#_):not(#__):hover, #sw-screen .sw-konten:not(.sw-dash) .sw-head .ii-i[aria-expanded="true"]:not(#_):not(#__) { background: #ffe08a; color: #14284b; border-color: #ffe08a; }
 
@@ -36,6 +36,15 @@
 #ii-tip p { margin: 0 0 .5rem; color: inherit; font-size: inherit; max-width: none; } #ii-tip p:last-child { margin-bottom: 0; }
 #ii-tip i.fa-solid:first-child { display: none; }
 #ii-tip code { padding: .05rem .3rem; border-radius: 4px; background: #f3ecd8; font-size: .92em; }
+
+/* HP: ikon lebih kecil (selaras dengan judul 17-18px), area ketuk tetap lega lewat ::after */
+@media (max-width: 640px) {
+  .ii-i:not(#_):not(#__) { width: 17px; height: 17px; margin-left: .42rem; }
+  .ii-i:not(#_):not(#__)::before { font-size: 10.5px; }
+  .ii-i:not(#_):not(#__)::after { inset: -11px; }
+  #guru-portal .menu-hero .ii-i:not(#_):not(#__), #sw-screen .sw-konten:not(.sw-dash) .sw-head .ii-i:not(#_):not(#__) { width: 17px; height: 17px; margin-left: .45rem; top: -1px; border-width: 1px; }
+  .ii-i.ii-chip:not(#_):not(#__) { width: auto; height: auto; }
+}
 
 @media (prefers-reduced-motion: reduce) { .ii-i, #ii-tip { transition: none !important; } }
 /* saat dicetak: tampilkan lagi teks aslinya, sembunyikan ikon */

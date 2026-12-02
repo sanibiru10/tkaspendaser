@@ -1,0 +1,12 @@
+/* ============================================================================
+   STATUS LOGIN > KUNCI PERANGKAT (HP) — susunan kartu dirapikan (v43z169)
+   HANYA tampilan layar HP (≤ 640px). Ikon perisai sejajar dengan judul (bukan melayang di tengah),
+   lencana "Device Lock" rata kiri di bawah judul, lencana status dan keterangan tersusun rapi.
+   Teks, tombol Aktifkan/Nonaktifkan, dan fungsi tidak diubah.
+   ============================================================================ */
+@media (max-width: 640px) {
+  #guru-portal #tab-login .sl-bar-kunci .sw-judul:not(#_):not(#__) { align-items: flex-start; gap: .8rem; }
+  #guru-portal #tab-login .sl-bar-kunci .sw-judul h3:not(#_):not(#__) { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .55rem; line-height: 1.25; }
+  #guru-portal #tab-login .sl-bar-kunci .sl-sub:not(#_):not(#__) { margin: 0; }
+  #guru-portal #tab-login .sl-bar-kunci .sl-status-teks:not(#_):not(#__) { margin-top: .5rem; gap: .45rem .6rem; align-items: flex-start; }
+}

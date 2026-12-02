@@ -1,0 +1,56 @@
+/* ============================================================================
+   BILAH MENU BAWAH PORTAL GURU — HP/TABLET (v43z162) — ikon berwarna, tampilan mewah
+   HANYA tampilan (layar ≤ 880px). Menu, urutan, dan fungsi tidak diubah.
+   Ubin ikon permata tiap menu: Beranda (biru), Soal (hijau tosca), Ujian (emas), Nilai (hijau), Lainnya (navy-emas).
+   Menu aktif: ubin menyala penuh, terangkat, label berwarna, dan garis emas di atasnya.
+   ============================================================================ */
+@media (max-width: 880px) {
+  :root { --m-nav-h: 72px; }
+
+  #guru-portal #bottom-nav-guru:not(#_):not(#__) {
+    padding: .4rem .45rem calc(.4rem + env(safe-area-inset-bottom, 0px)); gap: 2px;
+    border-top: 1px solid rgba(201,154,69,.55); border-radius: 22px 22px 0 0;
+    background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(251,247,236,.98));
+    box-shadow: 0 -12px 32px rgba(24,48,84,.16), 0 -1px 0 rgba(255,255,255,.9) inset;
+  }
+  #guru-portal #bottom-nav-guru button:not(#_):not(#__) {
+    --ic1: #60a5fa; --ic2: #1d4ed8; position: relative; min-height: 56px; padding: .3rem .1rem .25rem; gap: 4px;
+    color: #6b7686; font-size: .68rem; font-weight: 600; letter-spacing: .005em; border-radius: 16px; -webkit-tap-highlight-color: transparent;
+    transition: transform .15s ease, color .2s ease;
+  }
+  #guru-portal #bottom-nav-guru button[data-tab="tab-dashboard"]:not(#_):not(#__) { --ic1: #60a5fa; --ic2: #1d4ed8; }
+  #guru-portal #bottom-nav-guru button[data-tab="tab-bank-soal"]:not(#_):not(#__) { --ic1: #2dd4bf; --ic2: #0f766e; }
+  #guru-portal #bottom-nav-guru button[data-tab="tab-ujian"]:not(#_):not(#__) { --ic1: #fbbf24; --ic2: #d97706; }
+  #guru-portal #bottom-nav-guru button[data-tab="tab-rekap"]:not(#_):not(#__) { --ic1: #4ade80; --ic2: #15803d; }
+  #guru-portal #bottom-nav-guru button[data-tab="menu"]:not(#_):not(#__) { --ic1: #2a5ca8; --ic2: #0b2f5f; }
+
+  /* ubin ikon: lembut saat tidak aktif */
+  #guru-portal #bottom-nav-guru button > i:not(#_):not(#__):not(#___) {
+    display: grid; place-items: center; width: 46px; height: 30px; margin: 0; border-radius: 15px; font-size: 1rem; line-height: 1; transform: none;
+    color: var(--ic2);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--ic1) 24%, #fff), color-mix(in srgb, var(--ic2) 14%, #fff));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ic2) 28%, transparent), 0 2px 6px -2px color-mix(in srgb, var(--ic2) 40%, transparent);
+    transition: background .2s, color .2s, box-shadow .25s, transform .2s;
+  }
+  #guru-portal #bottom-nav-guru button:active > i:not(#_):not(#__):not(#___) { transform: scale(.92); }
+
+  /* menu aktif: ubin penuh berwarna + terangkat */
+  #guru-portal #bottom-nav-guru button.active:not(#_):not(#__) { color: var(--ic2); font-weight: 800; }
+  #guru-portal #bottom-nav-guru button.active > i:not(#_):not(#__):not(#___) {
+    width: 46px; height: 30px; margin: 0; color: #fff; transform: translateY(-3px);
+    background: linear-gradient(145deg, var(--ic1), var(--ic2));
+    box-shadow: 0 9px 16px -5px var(--ic2), inset 0 1px 0 rgba(255,255,255,.55), 0 0 0 3px color-mix(in srgb, var(--ic1) 24%, transparent);
+    text-shadow: 0 1px 2px rgba(0,0,0,.3);
+  }
+  /* "Lainnya": saat aktif berubah emas (selaras tombol Menu siswa) */
+  #guru-portal #bottom-nav-guru button[data-tab="menu"] > i:not(#_):not(#__):not(#___) {
+    color: #ffe08a; background: linear-gradient(145deg, #1b4a8a, #0b2f5f); box-shadow: inset 0 0 0 1px rgba(226,180,74,.7), 0 2px 6px -2px rgba(11,47,95,.55);
+  }
+  #guru-portal #bottom-nav-guru button[data-tab="menu"].active > i:not(#_):not(#__):not(#___) {
+    color: #4d3300; background: linear-gradient(145deg, #fff3b0, #f3bc1a 62%, #d99a00);
+    box-shadow: 0 9px 16px -5px rgba(201,138,0,.9), inset 0 1px 0 rgba(255,255,255,.7), 0 0 0 3px rgba(243,188,26,.22); text-shadow: none;
+  }
+  /* penanda aktif: titik/garis emas di bawah label */
+  #guru-portal #bottom-nav-guru button.active:not(#_):not(#__)::before { top: auto; bottom: 1px; left: 50%; right: auto; width: 18px; height: 3px; margin-left: -9px; border-radius: 3px; background: linear-gradient(90deg, #ffd24d, #e0a100); box-shadow: 0 2px 8px rgba(240,180,0,.5); }
+}
+@media (prefers-reduced-motion: reduce) { #guru-portal #bottom-nav-guru button, #guru-portal #bottom-nav-guru button > i { transition: none !important; } }

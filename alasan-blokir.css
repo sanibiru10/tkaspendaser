@@ -1,0 +1,49 @@
+/* ============================================================================
+   ALASAN BLOKIR (v43z163) — Data Siswa & Status Login (Portal Guru)
+   Teks alasan blokir yang panjang dan berwarna merah tidak lagi tampil di bawah kolom.
+   Kini cukup lencana "Diblokir" kecil berikon blokir; alasannya muncul sebagai kartu mewah
+   saat lencana DISOROT (komputer) atau DIKETUK (HP). Kartu dipasang di <body>, jadi tidak
+   menumpuk dan tidak terpotong kolom/tabel.
+   ============================================================================ */
+
+/* lencana pemicu */
+#guru-portal :is(#tab-siswa, #tab-login) .badge.sw-st-blokir.ab-pemicu:not(#_):not(#__) {
+  cursor: help; gap: .4rem; padding: .22rem .8rem .22rem .26rem; position: relative;
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+#guru-portal :is(#tab-siswa, #tab-login) .badge.sw-st-blokir.ab-pemicu > i:not(#_):not(#__) {
+  display: inline-grid; place-items: center; flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%;
+  font-size: .68rem; color: #fff; background: linear-gradient(145deg, #d6405a, #a8283d);
+  box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px #d4af5a, 0 3px 6px -2px rgba(168,40,61,.6);
+}
+#guru-portal :is(#tab-siswa, #tab-login) .badge.sw-st-blokir.ab-pemicu:hover:not(#_):not(#__),
+#guru-portal :is(#tab-siswa, #tab-login) .badge.sw-st-blokir.ab-pemicu[aria-expanded="true"]:not(#_):not(#__) {
+  transform: translateY(-1px); background: linear-gradient(180deg, #fff0f3, #ffd9e0);
+  box-shadow: 0 8px 14px -8px rgba(168,40,61,.7), inset 0 1px 0 rgba(255,255,255,.8);
+}
+#guru-portal :is(#tab-siswa, #tab-login) .badge.sw-st-blokir.ab-pemicu:focus-visible:not(#_):not(#__) { outline: 2px solid rgba(201,162,74,.75); outline-offset: 2px; }
+/* area ketuk lebih lega di HP */
+#guru-portal :is(#tab-siswa, #tab-login) .badge.sw-st-blokir.ab-pemicu::after { content: ""; position: absolute; inset: -8px -6px; }
+
+/* kartu alasan (di <body>) */
+#ab-tip { position: fixed; z-index: 2147483000; box-sizing: border-box; width: 320px; max-width: calc(100vw - 24px);
+  border-radius: 16px; overflow: hidden; color: #eaf0fb; font-family: 'Poppins', system-ui, sans-serif;
+  background: linear-gradient(160deg, #1b3563 0%, #12254a 62%, #0d1b38 100%);
+  border: 1px solid rgba(226,180,74,.75);
+  box-shadow: 0 22px 44px -14px rgba(8,22,50,.7), 0 3px 10px rgba(8,22,50,.3), inset 0 1px 0 rgba(255,255,255,.12);
+  opacity: 0; visibility: hidden; transform: translateY(6px) scale(.98); pointer-events: none;
+  transition: opacity .16s ease, transform .16s ease, visibility 0s linear .16s; }
+#ab-tip.on { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition-delay: 0s; }
+#ab-tip::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, #a8283d, #e2b44a 55%, #a8283d); }
+#ab-tip .ab-kepala { display: flex; align-items: center; gap: .65rem; padding: .85rem 1rem .65rem; border-bottom: 1px solid rgba(226,180,74,.22); }
+#ab-tip .ab-medali { flex: 0 0 auto; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: .8rem; color: #fff;
+  background: linear-gradient(145deg, #d6405a, #a8283d); box-shadow: 0 0 0 2px #12254a, 0 0 0 3px #e2b44a; }
+#ab-tip .ab-judul { margin: 0; font: 700 .86rem/1.2 'Poppins', system-ui, sans-serif; color: #ffe08a; letter-spacing: .02em; }
+#ab-tip .ab-sejak { margin: .12rem 0 0; font-size: .7rem; line-height: 1.2; color: #a9b8d4; }
+#ab-tip .ab-isi { max-height: min(46vh, 240px); overflow-y: auto; overscroll-behavior: contain; padding: .8rem 1rem 1rem;
+  font-size: .8rem; line-height: 1.6; color: #eaf0fb; white-space: pre-wrap; overflow-wrap: anywhere; }
+#ab-tip .ab-isi.kosong { color: #a9b8d4; font-style: italic; }
+#ab-tip .ab-isi::-webkit-scrollbar { width: 6px; } #ab-tip .ab-isi::-webkit-scrollbar-thumb { background: rgba(226,180,74,.45); border-radius: 6px; }
+
+@media (prefers-reduced-motion: reduce) { #ab-tip, #guru-portal .badge.ab-pemicu { transition: none !important; } }
+@media print { #ab-tip { display: none !important; } }

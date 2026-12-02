@@ -408,5 +408,5 @@
   }
   pasangBungkus();
 
-  window.Proses = { mulai, perbarui, sukses, gagal, tutup: () => tutup(), aktif: () => !!S };
+  window.Proses = { mulai, perbarui, sukses, gagal, akhiri, saatIni: () => S, tutup: () => tutup(), aktif: () => !!S };
 })();

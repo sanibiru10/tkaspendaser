@@ -143,17 +143,6 @@ const Latihan = (function () {
 
 }
 
-/* ikon info menggantikan teks panjang (semua ukuran layar, v43z157) */
-#sw-screen.am-scope .lat-root { --lt-navy: #14284b; }
-#sw-screen.am-scope .lat-root .lat-ib:not(#_):not(#__) { display: inline-flex; }
-#sw-screen.am-scope .lat-root .lat-info:not(#_):not(#__), #sw-screen.am-scope .lat-root .lat-note-d:not(#_):not(#__) { display: none; }
-#sw-screen.am-scope .lat-root .lat-info-r:not(#_):not(#__) { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding: .7rem .6rem .7rem .95rem; border-radius: 14px; background: #fcfaf4; border: 1px solid #efe6cf; border-left: 3px solid #d4af5a; }
-#sw-screen.am-scope .lat-root .lat-info-r b:not(#_) { color: var(--lt-navy); font-size: 12.5px; font-weight: 600; line-height: 1.4; }
-#sw-screen.am-scope .lat-root .sw-panel > .sw-ph:not(#_):not(#__) { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
-#sw-screen.am-scope .sw-konten:has(#sw-latihan) .sw-head p:not(#_):not(#__) { display: none; }
-#sw-screen.am-scope .sw-konten:has(#sw-latihan) .sw-head .lat-ib-kepala:not(#_):not(#__) { display: inline-flex; margin-left: .55rem; vertical-align: middle; }
-#sw-screen.am-scope .sw-konten:has(#sw-latihan) .sw-head .lat-i:not(#_):not(#__) { border-color: rgba(255,214,102,.7); background: rgba(255,255,255,.1); color: #ffe08a; }
-#sw-screen.am-scope .sw-konten:has(#sw-latihan) .sw-head h2.lat-h2:not(#_):not(#__) { display: inline-block; vertical-align: middle; }
 `;
     document.head.appendChild(st);
   })();

@@ -208,11 +208,24 @@ const LatihanGuru = (function () {
     const u = R.ujian.find(x => x.id === id); if (!u) return;
     const ya = await Dialog.konfirmasi({ judul: 'Cabut dari Latihan?', tipe: 'peringatan', ikon: 'fa-ban', pesan: `Paket **${bersihJudul(u.judul)}** tidak akan tampil lagi di menu Latihan siswa.\n\nRiwayat percobaan siswa tetap tersimpan, dan paket bisa dijadikan latihan lagi kapan saja lewat Kelola Ujian.`, teksYa: 'Ya, Cabut' });
     if (!ya) return;
+    // Pop up proses (proses-mewah.js) menggantikan tulisan hijau kecil di pojok kanan.
+    const P = window.Proses, nama = bersihJudul(u.judul), judulP = 'Mencabut dari Latihan Siswa';
+    const tahap = (pesan) => { try { if (P) P.perbarui({ judul: judulP, ikon: 'fa-graduation-cap', pesan }); } catch (e) { /* abaikan */ } };
+    try { if (P) P.mulai({ judul: judulP, ikon: 'fa-graduation-cap', pesan: 'Tahap 1 dari 3: Mencabut paket \"' + nama + '\" dari menu Latihan siswa' }); } catch (e) { /* abaikan */ }
     const res = await api('setLatihanUjian', { ujianId: id, aktif: false });
-    if (!res || !res.ok) { toast('Gagal mencabut latihan: ' + ((res && res.error) || 'tidak ada respons'), 'error'); return; }
+    if (!res || !res.ok) {
+      const galat = 'Gagal mencabut latihan: ' + ((res && res.error) || 'tidak ada respons');
+      try { if (P && P.aktif()) { P.gagal(galat, 'Gagal Mencabut'); return; } } catch (e) { /* abaikan */ }
+      toast(galat, 'error'); return;
+    }
+    tahap('Tahap 2 dari 3: Pengaturan tersimpan, memperbarui daftar ujian');
     try { await Guru.muatDaftarUjian(); } catch (e) { /* abaikan */ }
+    tahap('Tahap 3 dari 3: Menyegarkan menu Latihan Siswa');
+    R.paketId = '';
+    try { await muat(); } catch (e) { /* abaikan */ }
+    const pesanOk = 'Paket \"' + nama + '\" sudah dicabut dari menu Latihan siswa. Riwayat percobaan siswa tetap tersimpan.';
+    try { if (P && P.aktif()) { P.sukses(pesanOk, 'Latihan Dicabut'); return; } } catch (e) { /* abaikan */ }
     toast('Paket dicabut dari menu Latihan siswa.', 'success');
-    R.paketId = ''; muat();
   }
 
   // ---------------- ekspor ----------------
