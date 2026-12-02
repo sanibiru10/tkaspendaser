@@ -1,5 +1,6 @@
 /* ============================================================================
    LATIHAN SISWA (portal guru) — v43z152
+   (v43z170: tiap paket punya sasaran jenjang/kelas -> tombol Atur Akses, lihat latihan-akses.js; "berhak" hanya siswa dalam sasaran.)
    Memantau paket latihan (ujian yang dijadikan latihan lewat Kelola Ujian > "Jadikan Latihan Siswa"):
    - Ringkasan: paket aktif, total percobaan, siswa yang sudah berlatih, rata-rata kenaikan nilai, siswa perlu perhatian.
    - Kartu per paket: partisipasi, percobaan, rata-rata nilai, tren siswa (naik / turun / naik-turun / stabil), tombol Lihat Siswa & Cabut.
@@ -181,12 +182,12 @@ const LatihanGuru = (function () {
     return `<div class="lg-grid">${hasil.map(h => {
       const j = IKON[h.u.jenis] ? h.u.jenis : 'lainnya', p = pct(h.berlatih, h.berhak);
       const tg = (kode, n, warna) => n ? `<span class="lg-tg" style="--t:${warna}">${n} ${KODE_TREN[kode]}</span>` : '';
-      return `<div class="lg-kartu" style="--c:${WARNA[j]}"><div class="lg-kh"><span class="lg-ik"><i class="fa-solid ${IKON[j]}"></i></span><div><b>${esc(bersihJudul(h.u.judul))}</b><small>${esc(h.u.grup)} · ${h.u.jumlahSoal} soal${h.u.durasiMenit ? ' · ' + h.u.durasiMenit + ' menit' : ''}</small></div></div>
+      return `<div class="lg-kartu" style="--c:${WARNA[j]}"><div class="lg-kh"><span class="lg-ik"><i class="fa-solid ${IKON[j]}"></i></span><div><b>${esc(bersihJudul(h.u.judul))}</b><small>${esc(h.u.grup)} · ${h.u.jumlahSoal} soal${h.u.durasiMenit ? ' · ' + h.u.durasiMenit + ' menit' : ''}</small><span class="la-sasaran" title="Sasaran latihan: siswa yang boleh mengakses"><i class="fa-solid fa-bullseye"></i> ${esc(ringkasLatihanTarget_({ latihan_target: h.u.target }))}</span></div></div>
         <div><div class="lg-bar" title="${p}%"><i style="width:${p}%"></i></div><div class="lg-bt" style="margin-top:.3rem"><b>${h.berlatih}</b> dari ${h.berhak} siswa sudah berlatih (${p}%)</div></div>
         <div class="lg-mini"><div><b>${h.percobaan}</b><span>Percobaan</span></div><div><b>${h.berlatih ? fmt(h.rataNilai) : '-'}</b><span>Rata-rata</span></div><div><b>${fmtSel(h.rataNaik)}</b><span>Kenaikan</span></div></div>
         <div class="lg-tren">${tg('naik', h.naik, '#198754')}${tg('stabil', h.stabil, '#2563eb')}${tg('fluktuatif', h.fluktuatif, '#dc8f12')}${tg('turun', h.turun, '#d6455d')}${h.berlatih ? '' : '<span class="lg-tg" style="--t:#6c757d">Belum ada yang berlatih</span>'}</div>
         <div class="lg-perh${h.perhatian ? '' : ' ok'}">${h.perhatian ? '⚠ ' + h.perhatian + ' siswa perlu perhatian' : '✓ Tidak ada siswa dengan penanda'}</div>
-        <div class="lg-aksi"><button type="button" onclick="LatihanGuru.lihat('${esc(h.u.id)}')"><i class="fa-solid fa-users"></i> Lihat Siswa</button><button type="button" class="secondary" onclick="LatihanGuru.cabut('${esc(h.u.id)}')"><i class="fa-solid fa-ban"></i> Cabut dari Latihan</button></div></div>`;
+        <div class="lg-aksi"><button type="button" onclick="LatihanGuru.lihat('${esc(h.u.id)}')"><i class="fa-solid fa-users"></i> Lihat Siswa</button><button type="button" class="info" onclick="LatihanGuru.aturAkses('${esc(h.u.id)}')"><i class="fa-solid fa-sliders"></i> Atur Akses</button><button type="button" class="secondary" onclick="LatihanGuru.cabut('${esc(h.u.id)}')"><i class="fa-solid fa-ban"></i> Cabut dari Latihan</button></div></div>`;
     }).join('')}</div>`;
   }
   function barisTampil(h) {
@@ -196,7 +197,7 @@ const LatihanGuru = (function () {
   function htmlDetail(h) {
     const tSel = $('lg-tampil'); if (tSel) tSel.value = R.tampil;
     const rows = barisTampil(h), info = $('lg-info'); if (info) info.textContent = rows.length + ' dari ' + h.berhak + ' siswa ditampilkan';
-    const kepala = `<div class="lg-kembali"><button type="button" class="secondary" onclick="LatihanGuru.lihat('')"><i class="fa-solid fa-arrow-left"></i> Semua Paket Latihan</button></div><div class="lg-hd"><h3>${esc(bersihJudul(h.u.judul))}</h3><small>${esc(h.u.grup)} · ${h.berlatih} dari ${h.berhak} siswa berlatih · ${h.percobaan} percobaan · rata-rata ${h.berlatih ? fmt(h.rataNilai) : '-'} · ${R.kelas || 'Seluruh kelas'}</small></div>`;
+    const kepala = `<div class="lg-kembali"><button type="button" class="secondary" onclick="LatihanGuru.lihat('')"><i class="fa-solid fa-arrow-left"></i> Semua Paket Latihan</button></div><div class="lg-hd"><h3>${esc(bersihJudul(h.u.judul))}</h3><small>${esc(h.u.grup)} · ${h.berlatih} dari ${h.berhak} siswa berlatih · ${h.percobaan} percobaan · rata-rata ${h.berlatih ? fmt(h.rataNilai) : '-'} · ${R.kelas || 'Seluruh kelas'}</small><span class="la-sasaran"><i class="fa-solid fa-bullseye"></i> ${esc(ringkasLatihanTarget_({ latihan_target: h.u.target }))}</span></div>`;
     if (!rows.length) return kepala + `<div class="lg-kosong">${R.tampil === 'belum' ? '🎉 Semua siswa yang berhak sudah berlatih.' : R.tampil === 'perhatian' ? '✓ Tidak ada siswa dengan penanda perhatian.' : 'Tidak ada siswa pada pilihan ini.'}</div>`;
     const tr = rows.map((b, i) => `<tr><td class="lg-c">${i + 1}</td><td class="lg-nama">${esc(b.s.nama)}</td><td>${esc(b.kelas)}</td><td class="lg-c">${b.n || '<span style="color:#c0334a;font-weight:700">0</span>'}</td><td class="lg-c">${fmt(b.pertama)}</td><td class="lg-c"><b>${fmt(b.terakhir)}</b></td><td class="lg-c">${fmt(b.terbaik)}</td><td>${b.n ? (b.tren ? `<span class="lg-tg" style="--t:${b.tren.warna}">${esc(b.tren.label)}</span>` : '<span style="color:#6c757d">1 percobaan</span>') : '<span style="color:#c0334a;font-weight:700">Belum berlatih</span>'}</td><td>${b.n ? esc(fmtWaktu(b.waktuAkhir)) : '-'}</td><td class="lg-c">${b.pel ? `<span class="lg-pel">${b.pel}</span>` : '0'}</td><td>${b.flags.map(x => `<span class="lg-flag">${esc(x)}</span>`).join('') || '<span style="color:#9aa7ba">-</span>'}</td></tr>`).join('');
     return kepala + `<div class="lg-scroll"><table class="lg-tabel"><thead><tr><th class="lg-c">No</th><th>Nama Siswa</th><th>Kelas</th><th class="lg-c">Percobaan</th><th class="lg-c">Pertama</th><th class="lg-c">Terakhir</th><th class="lg-c">Terbaik</th><th>Tren</th><th>Terakhir Berlatih</th><th class="lg-c">Pelanggaran</th><th>Perhatian</th></tr></thead><tbody>${tr}</tbody></table></div>`;
@@ -307,5 +308,8 @@ const LatihanGuru = (function () {
   const _gantiTab = UI.gantiTabGuru;
   UI.gantiTabGuru = function (tabId) { _gantiTab.call(UI, tabId); if (tabId === 'tab-latihan-guru') buka(); };
 
-  return { buka, muat, render, lihat, pilihKelas, pilihTampil, cabut, unduhPdf, unduhExcel };
+  const kedaluwarsa = () => { R.waktu = 0; };
+  function aturAkses(id) { const u = R.ujian.find(x => x.id === id); if (!u || typeof LatihanAkses === 'undefined') return; LatihanAkses.buka(id, { id: u.id, judul: u.judul, latihan: '1', latihan_target: u.target || '' }); }
+
+  return { buka, muat, render, lihat, pilihKelas, pilihTampil, cabut, aturAkses, kedaluwarsa, unduhPdf, unduhExcel };
 })();

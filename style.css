@@ -1987,3 +1987,79 @@ details.tm-det > summary { cursor: pointer; font-weight: 700; font-size: .88rem;
 .pj-belum { color: var(--c-danger); font-size: .8rem; font-weight: 600; }
 .pj-legenda { display: flex; align-items: center; gap: .45rem; margin-top: .45rem; font-size: .78rem; color: var(--c-muted); }
 .pj-legenda .pj-tanda { width: 1.25rem; height: 1.25rem; font-size: .7rem; }
+
+
+/* === MEWAH & ELEGAN: KARTU KATEGORI BANK SOAL & FILTER JENJANG LEADERBOARD === */
+.bs-filter-kartu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: .75rem;
+}
+.bs-k-card {
+  display: flex;
+  align-items: center;
+  gap: .78rem;
+  text-align: left;
+  padding: .85rem 1rem;
+  border-radius: 16px;
+  border: 1.5px solid rgba(15, 42, 82, .12);
+  background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(247,249,253,.88));
+  box-shadow: 0 8px 24px -10px rgba(15, 30, 60, .16), inset 0 1px 0 rgba(255,255,255,.9);
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease, background .2s ease;
+  position: relative;
+  overflow: hidden;
+  color: var(--c-text, #1f2a37);
+}
+.bs-k-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at top right, rgba(217, 180, 90, .2), transparent 65%);
+  opacity: 0;
+  transition: opacity .25s ease;
+}
+.bs-k-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(201, 162, 74, .65);
+  box-shadow: 0 14px 30px -10px rgba(15, 30, 60, .24);
+}
+.bs-k-card:hover::before { opacity: 1; }
+.bs-k-card.on {
+  background: linear-gradient(135deg, #0f2a52 0%, #1b3f72 60%, #13315c 100%);
+  border-color: #d9b45a;
+  color: #fff9e6;
+  box-shadow: 0 14px 32px -10px rgba(15, 42, 82, .45), 0 0 0 3px rgba(217, 180, 90, .25);
+}
+.bs-k-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, rgba(201, 162, 74, .18), rgba(29, 69, 119, .14));
+  color: #163b6d;
+  border: 1px solid rgba(201, 162, 74, .35);
+}
+.bs-k-card.on .bs-k-ico {
+  background: rgba(217, 180, 90, .22);
+  color: #f7e3a1;
+  border-color: rgba(247, 227, 161, .65);
+}
+.bs-k-teks { display: flex; flex-direction: column; line-height: 1.25; }
+.bs-k-teks b { font-size: .9rem; font-weight: 700; letter-spacing: .01em; }
+.bs-k-teks small { font-size: .72rem; opacity: .78; margin-top: .18rem; }
+.bs-k-card.on .bs-k-teks small { opacity: .92; color: #f5e6ba; }
+
+.lb-jenjang-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+  padding: .65rem .85rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(15, 42, 82, .05), rgba(201, 162, 74, .09));
+  border: 1px solid rgba(201, 162, 74, .32);
+}

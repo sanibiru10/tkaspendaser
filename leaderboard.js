@@ -219,7 +219,7 @@ const Leaderboard = (function () {
     document.head.appendChild(st);
   })();
 
-  const S = { guruId: null, ujian: [], rekap: {}, tes: 'semua', kelas: '', dimuat: false, memuat: false, waktu: 0, hasil: null };
+  const S = { guruId: null, ujian: [], rekap: {}, tes: 'semua', kelas: '', jenjang: '', dimuat: false, memuat: false, waktu: 0, hasil: null };
 
   // ---------------- pengaturan manual (tersimpan di browser ini) ----------------
   const kunciSimpan = () => KEY_ATUR + ':' + ((typeof state !== 'undefined' && state.user && state.user.id) || '');
@@ -456,6 +456,10 @@ const Leaderboard = (function () {
       daftar.push({ id: s.id, nama: s.nama, kelas: s.kelas, lit, num, lengkap, akhir: lengkap ? (lit + num) / 2 : (lit != null ? lit : num), jml, wkt, skor: s.skor });
     });
     const kelasList = kelasUnikDari_(daftar);
+    if (S.jenjang) {
+      daftar = daftar.filter(x => jenjangDariKelas_(x.kelas) === S.jenjang);
+    }
+    const kelasList = kelasUnikDari_(daftar);
     if (S.kelas && !kelasList.includes(S.kelas)) S.kelas = '';
     if (S.kelas) daftar = daftar.filter(x => String(x.kelas || '').trim() === S.kelas);
     if ($('lb-lengkap') && $('lb-lengkap').checked) daftar = daftar.filter(x => x.lengkap);
@@ -473,6 +477,20 @@ const Leaderboard = (function () {
 
   // ---------------- tampilan ----------------
   function pilihTes(i) { S.tes = (i === 'semua') ? 'semua' : ((kelompok().tesList[i] || {}).key || 'semua'); render(); }
+  
+  function jenjangDariKelas_(kls) {
+    const m = String(kls || '').trim().match(/^(7|8|9)/);
+    return m ? m[1] : '';
+  }
+  function pilihJenjang(j) {
+    S.jenjang = String(j || '');
+    S.kelas = '';
+    document.querySelectorAll('#lb-chips-jenjang .lb-chip').forEach(btn => {
+      btn.classList.toggle('on', (btn.getAttribute('data-j') || '') === S.jenjang);
+    });
+    render();
+  }
+
   function pilihKelas(i) { S.kelas = (i < 0) ? '' : ((S.hasil && S.hasil.kelasList[i]) || ''); render(); }
 
   function htmlBar(n) {
@@ -704,5 +722,5 @@ const Leaderboard = (function () {
     if (tabId === 'tab-leaderboard') buka();
   };
 
-  return { muatFoto, avatarSiswa, _urutkan: urutkan, _urutPodium: urutPodium_, galatFoto, _fotoSiap: () => F.dimuat, buka, muat, render, pilihTes, pilihKelas, unduh, cetak, bukaAtur, tutupAtur, simpanAtur, resetAtur, _hitung: hitung, _kelompok: kelompok, _S: S };
+  return { muatFoto, avatarSiswa, _urutkan: urutkan, _urutPodium: urutPodium_, galatFoto, _fotoSiap: () => F.dimuat, buka, muat, render, pilihJenjang, pilihTes, pilihKelas, unduh, cetak, bukaAtur, tutupAtur, simpanAtur, resetAtur, _hitung: hitung, _kelompok: kelompok, _S: S };
 })();

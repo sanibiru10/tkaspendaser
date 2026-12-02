@@ -55,3 +55,11 @@ node tools/google-drive-oauth.mjs
 Buka URL yang dicetak, izinkan akses Drive, lalu salin `GOOGLE_REFRESH_TOKEN=...` ke Supabase Edge Function Secrets.
 
 Google mendokumentasikan `access_type=offline` sebagai cara mendapatkan refresh token yang dapat dipakai server untuk memperoleh access token baru tanpa meminta login ulang setiap kali. citeturn579336search0turn579336search2
+
+## Akses Latihan per Jenjang / Kelas (v43z170)
+- Pengaturan disimpan di kolom `latihan_target` pada data ujian (tabel `cbt_records`, JSON generik) — **tidak perlu migrasi SQL**.
+- Ada aksi server baru `setTargetLatihan`, dan `getDaftarLatihan`, `mulaiLatihan`, `getRekapLatihan` kini menyaring siswa menurut jenjang/kelas.
+- **Wajib deploy ulang Edge Function** agar aksi baru dikenali:
+  `npx supabase functions deploy cbt-api`
+- Sesudah itu unggah ulang berkas web (index.html, app.js, latihan-guru.js, latihan-akses.js, latihan-akses.css, sw.js).
+- Ujian yang sudah berstatus latihan sebelumnya tetap tampil untuk **semua jenjang** (perilaku lama) sampai guru mengaturnya.

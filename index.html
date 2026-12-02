@@ -64,6 +64,7 @@
 <link rel="stylesheet" href="keterangan-mewah.css?v=1">
 <link rel="stylesheet" href="kunci-perangkat-hp.css?v=1">
 <link rel="stylesheet" href="alasan-blokir.css?v=1">
+<link rel="stylesheet" href="latihan-akses.css?v=1">
 <!-- Font Awesome: ikon sidebar & tombol (gaya dashboard modern) -->
 <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'">
 <!-- KaTeX: render persamaan matematika (LaTeX) di dalam soal -->
@@ -515,6 +516,36 @@
             <button class="secondary" id="btn-lihat-arsip" onclick="Guru.bukaArsipSoal()">🗄 Arsip</button>
           </div>
         </div>
+        
+        <div id="bs-kartu-jenjang-bar" class="bs-filter-kartu-wrap" style="margin-bottom:1.1rem">
+          <div class="bs-filter-kartu-grid" id="bs-kartu-jenjang-list">
+            <button type="button" class="bs-k-card on" data-filter="semua" onclick="Guru.pilihFilterKartuBankSoal('semua', this)">
+              <span class="bs-k-ico"><i class="fa-solid fa-layer-group"></i></span>
+              <span class="bs-k-teks"><b>Semua Soal</b><small>Seluruh Mapel &amp; Jenjang</small></span>
+            </button>
+            <button type="button" class="bs-k-card k-lit" data-filter="lit-sulingjar" onclick="Guru.pilihFilterKartuBankSoal('lit-sulingjar', this)">
+              <span class="bs-k-ico"><i class="fa-solid fa-book-open-reader"></i></span>
+              <span class="bs-k-teks"><b>Literasi + Sulingjar</b><small>Asesmen Literasi &amp; Lingkungan Belajar</small></span>
+            </button>
+            <button type="button" class="bs-k-card k-num" data-filter="num-karakter" onclick="Guru.pilihFilterKartuBankSoal('num-karakter', this)">
+              <span class="bs-k-ico"><i class="fa-solid fa-calculator"></i></span>
+              <span class="bs-k-teks"><b>Numerasi + Survei Karakter</b><small>Numerasi &amp; Profil Karakter</small></span>
+            </button>
+            <button type="button" class="bs-k-card k-k7" data-filter="kelas-7" onclick="Guru.pilihFilterKartuBankSoal('kelas-7', this)">
+              <span class="bs-k-ico"><i class="fa-solid fa-seedling"></i></span>
+              <span class="bs-k-teks"><b>Soal Kelas 7</b><small>Bank Soal Jenjang Kelas 7</small></span>
+            </button>
+            <button type="button" class="bs-k-card k-k8" data-filter="kelas-8" onclick="Guru.pilihFilterKartuBankSoal('kelas-8', this)">
+              <span class="bs-k-ico"><i class="fa-solid fa-microscope"></i></span>
+              <span class="bs-k-teks"><b>Soal Kelas 8</b><small>Bank Soal Jenjang Kelas 8</small></span>
+            </button>
+            <button type="button" class="bs-k-card k-k9" data-filter="kelas-9" onclick="Guru.pilihFilterKartuBankSoal('kelas-9', this)">
+              <span class="bs-k-ico"><i class="fa-solid fa-graduation-cap"></i></span>
+              <span class="bs-k-teks"><b>Soal Kelas 9</b><small>Bank Soal Jenjang Kelas 9</small></span>
+            </button>
+          </div>
+        </div>
+
         <div class="mapel-grid" id="grid-mapel-list">Memuat...</div>
       </div>
 
@@ -2363,7 +2394,7 @@
 </div>
 
 <script src="config.js"></script>
-<script src="app.js?v=116"></script>
+<script src="app.js?v=117"></script>
 <script src="anbk.js?v=69"></script>
 <script src="peringatan-cepat.js?v=4"></script>
 <script src="survei.js?v=35"></script>
@@ -2378,7 +2409,8 @@
 <script src="token-siswa.js?v=3"></script>
 <script src="portal-siswa.js?v=19"></script>
 <script src="latihan.js?v=7"></script>
-<script src="latihan-guru.js?v=2"></script>
+<script src="latihan-guru.js?v=3"></script>
+<script src="latihan-akses.js?v=1"></script>
 <script src="analisis-latihan.js?v=2"></script>
 <script src="tombol-kembali.js?v=7"></script>
 <script src="foto-profil.js?v=3"></script>
