@@ -1,0 +1,21 @@
+/* v43z178: Nonaktifkan akun sementara. Memakai gaya jendela naik-kelas.css (nk-*). */
+.nn-filter { display: flex; flex-wrap: wrap; gap: .8rem; align-items: end; margin-bottom: .8rem; font-weight: 700; font-size: .82rem; color: #12356e; }
+.nn-filter select, .nn-filter input { display: block; min-height: 38px; margin-top: .2rem; padding: 0 .7rem; border: 1px solid #e3c377; border-radius: 10px; background: #fff; font: inherit; color: #12356e; }
+.nn-cari { flex: 1 1 180px; } .nn-cari input { width: 100%; box-sizing: border-box; }
+.nn-daftar { max-height: 260px; overflow-y: auto; border: 1px solid #ecd9a8; border-radius: 12px; background: rgba(255, 255, 255, .85); }
+.nn-baris { display: flex; align-items: center; gap: .7rem; padding: .5rem .8rem; border-bottom: 1px solid #f3e8c8; cursor: pointer; }
+.nn-baris:last-child { border-bottom: 0; }
+.nn-baris input { width: 18px; height: 18px; accent-color: #1c4fae; flex: 0 0 auto; }
+.nn-nonaktif { cursor: default; justify-content: space-between; flex-wrap: wrap; }
+.nn-nama { display: flex; flex-direction: column; min-width: 0; flex: 1 1 200px; color: #12356e; }
+.nn-nama small { color: #475672; font-size: .76rem; overflow-wrap: anywhere; }
+.nn-aksi { display: flex; gap: .4rem; flex-wrap: wrap; }
+.nn-kecil { min-height: 34px !important; padding: 0 .8rem !important; font-size: .78rem !important; }
+.nn-semua { margin: .2rem 0 .5rem; }
+.nn-alasan-isi { display: block; margin: .8rem 0 .3rem; font-weight: 700; font-size: .82rem; color: #12356e; }
+.nn-alasan-isi textarea { display: block; width: 100%; box-sizing: border-box; margin-top: .25rem; padding: .55rem .75rem; border: 1px solid #e3c377; border-radius: 10px; background: #fff; font: inherit; color: #12356e; resize: vertical; }
+.nn-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.nn-chip { border: 1px solid #e3c377; background: #fff8e6; color: #12356e; border-radius: 999px; padding: .25rem .7rem; font-size: .74rem; cursor: pointer; }
+.nn-chip:hover { background: #ffefc2; }
+.nn-kanan { display: flex; justify-content: flex-end; margin-top: .7rem; }
+.nn-lencana { margin-left: .3rem; }

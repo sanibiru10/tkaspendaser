@@ -59,7 +59,7 @@ const RekapIkut = (function () {
     if (!ru || !ru.ok) throw new Error((ru && ru.error) || 'Gagal memuat daftar ujian.');
     if (!rs || !rs.ok) throw new Error((rs && rs.error) || 'Gagal memuat daftar siswa.');
     R.ujian = (ru.data || []).slice().sort((a, b) => String(a.judul || '').localeCompare(String(b.judul || ''), 'id', { numeric: true }));
-    R.siswa = rs.data || [];
+    R.siswa = (rs.data || []).filter(s => !s.nonaktif);   // akun nonaktif sementara tidak dihitung di rekap keikutsertaan
     if (R.ujianId !== 'semua' && !R.ujian.some(u => String(u.id) === String(R.ujianId))) R.ujianId = R.ujian.length ? String(R.ujian[0].id) : '';
   }
   // pastikan nilai tiap ujian yang dipilih sudah diambil (3 permintaan paralel)

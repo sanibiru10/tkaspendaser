@@ -455,7 +455,6 @@ const Leaderboard = (function () {
       const lengkap = lit != null && num != null;
       daftar.push({ id: s.id, nama: s.nama, kelas: s.kelas, lit, num, lengkap, akhir: lengkap ? (lit + num) / 2 : (lit != null ? lit : num), jml, wkt, skor: s.skor });
     });
-    const kelasList = kelasUnikDari_(daftar);
     if (S.jenjang) {
       daftar = daftar.filter(x => jenjangDariKelas_(x.kelas) === S.jenjang);
     }
