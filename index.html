@@ -69,6 +69,7 @@
 <link rel="stylesheet" href="arsip-kelas.css?v=1">
 <link rel="stylesheet" href="nonaktif-siswa.css?v=1">
 <link rel="stylesheet" href="latihan-akses.css?v=1">
+<link rel="stylesheet" href="sertifikat.css?v=2">
 <!-- Font Awesome: ikon sidebar & tombol (gaya dashboard modern) -->
 <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'">
 <!-- KaTeX: render persamaan matematika (LaTeX) di dalam soal -->
@@ -426,6 +427,7 @@
       <button class="nav-tab" data-tab="tab-rekap" onclick="UI.gantiTabGuru('tab-rekap')"><i class="fa-solid fa-clipboard-check nav-ico"></i><span>Rekap Nilai</span></button>
       <button class="nav-tab" data-tab="tab-rekap-ikut" onclick="UI.gantiTabGuru('tab-rekap-ikut')"><i class="fa-solid fa-user-check nav-ico"></i><span>Rekap Keikutsertaan</span></button>
       <button class="nav-tab" data-tab="tab-latihan-guru" onclick="UI.gantiTabGuru('tab-latihan-guru')"><i class="fa-solid fa-graduation-cap nav-ico"></i><span>Latihan Siswa</span></button>
+      <button class="nav-tab" data-tab="tab-sertifikat" onclick="UI.gantiTabGuru('tab-sertifikat')"><i class="fa-solid fa-award nav-ico"></i><span>Sertifikat</span></button>
       <button class="nav-tab" data-tab="tab-analisis-latihan" onclick="UI.gantiTabGuru('tab-analisis-latihan')"><i class="fa-solid fa-circle-question nav-ico"></i><span>Soal Sering Salah</span></button>
       <button class="nav-tab" data-tab="tab-leaderboard" onclick="UI.gantiTabGuru('tab-leaderboard')"><i class="fa-solid fa-trophy nav-ico"></i><span>Leaderboard</span></button>
       <button class="nav-tab" data-tab="tab-lb-survei" onclick="UI.gantiTabGuru('tab-lb-survei')"><i class="fa-solid fa-ranking-star nav-ico"></i><span>Leaderboard Survei</span></button>
@@ -783,6 +785,17 @@
     </section>
 
     <!-- ---------- TAB: LATIHAN SISWA (pantau paket latihan & riwayat percobaan siswa) ---------- -->
+    <section id="tab-sertifikat" class="hidden am-scope">
+      <header class="menu-hero">
+        <div class="menu-hero-teks">
+        <h2>Sertifikat Kelas 9</h2>
+        <p class="subtitle">Atur <strong>sertifikat</strong> untuk siswa Kelas 9 yang telah menyelesaikan semua latihan: aktifkan, isi <strong>tanda tangan, NIP PPPK, dan cap</strong>, lalu pilih kategori (nilai tertinggi, terajin, <strong>peserta latihan TKA</strong>, atau kategori buatan sendiri) dengan <strong>desain pilihan sendiri</strong> (ratusan kombinasi gaya &amp; warna, termasuk warna kustom).</p>
+        </div>
+        <span class="menu-hero-medali" aria-hidden="true"><i class="fa-solid fa-award"></i></span>
+      </header>
+      <div id="sr-isi"><div class="sr-kosong">Memuat Sertifikat... Jika tidak muncul, pastikan berkas <code>sertifikat.js</code>, <code>sertifikat-pdf.js</code>, dan <code>sertifikat.css</code> ikut diunggah.</div></div>
+    </section>
+
     <section id="tab-latihan-guru" class="hidden am-scope">
       <header class="menu-hero">
         <div class="menu-hero-teks">
@@ -2415,6 +2428,8 @@
 <script src="latihan.js?v=7"></script>
 <script src="latihan-guru.js?v=3"></script>
 <script src="latihan-akses.js?v=1"></script>
+<script src="sertifikat-pdf.js?v=3"></script>
+<script src="sertifikat.js?v=3"></script>
 <script src="analisis-latihan.js?v=2"></script>
 <script src="tombol-kembali.js?v=7"></script>
 <script src="foto-profil.js?v=3"></script>

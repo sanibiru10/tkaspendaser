@@ -26,9 +26,12 @@ const PortalSiswa = (function () {
     ['grafik', 'Grafik Perkembangan', 'fa-chart-line', 'Grafik'],
     ['riwayat', 'Riwayat Simulasi', 'fa-clock-rotate-left', 'Riwayat'],
     ['leaderboard', 'Leaderboard', 'fa-trophy', 'Peringkat'],
-    ['analisis', 'Analisis Materi', 'fa-magnifying-glass-chart', 'Analisis']
+    ['analisis', 'Analisis Materi', 'fa-magnifying-glass-chart', 'Analisis'],
+    ['sertifikat', 'Sertifikat', 'fa-award', 'Sertifikat']
   ];
-  const JUDUL = { dashboard: 'Dashboard', selesai: 'Simulasi yang Telah Diselesaikan', latihan: 'Latihan Soal', grafik: 'Grafik Perkembangan Skor', riwayat: 'Riwayat Simulasi', leaderboard: 'Leaderboard', analisis: 'Analisis Materi', profil: 'Profil Siswa' };
+  // menu Sertifikat hanya tampil untuk siswa Kelas 9
+  const menuTampil = (m) => m[0] !== 'sertifikat' || (typeof Sertifikat !== 'undefined' && Sertifikat.menuSiswaTampil());
+  const JUDUL = { dashboard: 'Dashboard', selesai: 'Simulasi yang Telah Diselesaikan', latihan: 'Latihan Soal', grafik: 'Grafik Perkembangan Skor', riwayat: 'Riwayat Simulasi', leaderboard: 'Leaderboard', analisis: 'Analisis Materi', sertifikat: 'Sertifikat', profil: 'Profil Siswa' };
   const VIEW_LAIN = ['profil']; // halaman yang tidak tampil di bilah menu bawah
 
   // ---------------- gaya ----------------
@@ -313,7 +316,7 @@ const PortalSiswa = (function () {
   function renderKerangka() {
     const u = state.user || {};
     $('sw-side').innerHTML = `<div class="sw-prof"><div class="sw-av">${esc(inisial(u.nama))}</div><div><b>${esc(u.nama || '-')}</b><small>${u.kelas ? 'Kelas ' + esc(u.kelas) + ' · ' : ''}${esc(u.username || '')}</small></div></div>
-      <nav class="sw-nav" aria-label="Menu siswa">${MENU.map(m => `<button type="button" data-v="${m[0]}" class="${PS.view === m[0] ? 'on' : ''}" ${PS.view === m[0] ? 'aria-current="page"' : ''} aria-label="${m[1]}" onclick="PortalSiswa.buka('${m[0]}')"><i class="fa-solid ${m[2]}"></i><span class="sw-tf">${m[1]}</span><span class="sw-ts">${m[3]}</span></button>`).join('')}</nav>
+      <nav class="sw-nav" aria-label="Menu siswa">${MENU.filter(menuTampil).map(m => `<button type="button" data-v="${m[0]}" class="${PS.view === m[0] ? 'on' : ''}" ${PS.view === m[0] ? 'aria-current="page"' : ''} aria-label="${m[1]}" onclick="PortalSiswa.buka('${m[0]}')"><i class="fa-solid ${m[2]}"></i><span class="sw-tf">${m[1]}</span><span class="sw-ts">${m[3]}</span></button>`).join('')}</nav>
       <div class="sw-extra"><button type="button" class="sw-profil-link ${PS.view === 'profil' ? 'on' : ''}" data-v="profil" ${PS.view === 'profil' ? 'aria-current="page"' : ''} onclick="PortalSiswa.buka('profil')"><i class="fa-solid fa-id-card"></i><span>Profil Saya</span></button></div>
       <button type="button" class="sw-cta" onclick="PortalSiswa.mulaiSimulasi()"><i class="fa-solid fa-play"></i> Mulai Simulasi</button>`;
   }
@@ -331,7 +334,7 @@ const PortalSiswa = (function () {
       return;
     }
     if (!PS.data) { isi.innerHTML = skeleton(); return; }
-    const fn = { dashboard: vDashboard, selesai: vSelesai, latihan: vLatihan, grafik: vGrafik, riwayat: vRiwayat, leaderboard: vLeaderboard, analisis: vAnalisis }[PS.view];
+    const fn = { dashboard: vDashboard, selesai: vSelesai, latihan: vLatihan, grafik: vGrafik, riwayat: vRiwayat, leaderboard: vLeaderboard, analisis: vAnalisis, sertifikat: vSertifikat }[PS.view];
     fn(isi);
     window.scrollTo(0, 0);
   }
@@ -442,6 +445,13 @@ const PortalSiswa = (function () {
     isi.innerHTML = `<div class="sw-konten" style="display:grid;gap:1rem">${judulHalaman('Kerjakan ulang soal ujian yang sudah kamu selesaikan, lengkap dengan nilai dan pembahasan. Boleh berkali-kali; lihat naik-turun nilaimu di tab Riwayat &amp; Grafik (gurumu juga dapat melihatnya).')}<div id="sw-latihan"></div></div>`;
     if (typeof Latihan !== 'undefined') Latihan.pasang($('sw-latihan'));
     else $('sw-latihan').innerHTML = '<div class="sw-card sw-kosong"><i class="fa-solid fa-triangle-exclamation"></i>Menu Latihan belum termuat. Muat ulang halaman.</div>';
+  }
+
+  // ---------------- SERTIFIKAT (Kelas 9) ----------------
+  function vSertifikat(isi) {
+    isi.innerHTML = `<div class="sw-konten" style="display:grid;gap:1rem">${judulHalaman('Sertifikat untuk siswa Kelas 9 yang telah menyelesaikan semua latihan. Unduh dalam bentuk PDF dan cetak.')}<div id="sw-sertifikat"></div></div>`;
+    if (typeof Sertifikat !== 'undefined') Sertifikat.pasangSiswa($('sw-sertifikat'));
+    else $('sw-sertifikat').innerHTML = '<div class="sw-card sw-kosong"><i class="fa-solid fa-triangle-exclamation"></i>Menu Sertifikat belum termuat. Muat ulang halaman.</div>';
   }
 
   // ---------------- GRAFIK PERKEMBANGAN ----------------
