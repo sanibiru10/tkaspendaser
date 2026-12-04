@@ -3035,7 +3035,7 @@ const LocalBackend = (function () {
   }
   function pesanNonaktifLokal(n) {
     const a = String(n.alasan || '').trim().replace(/[.\s]+$/, ''), bawaan = ALASAN_NONAKTIF_BAWAAN.replace(/[.\s]+$/, '');
-    return 'Akun Anda dinonaktifkan sementara karena tidak pernah mengikuti ujian.' + (a && a !== bawaan ? ' Alasan: ' + a + '.' : '') + ' Silakan hubungi guru untuk mengaktifkan kembali.';
+    return 'Akun Anda dinonaktifkan sementara karena tidak mengikuti ujian.' + (a && a !== bawaan ? ' Alasan: ' + a + '.' : '') + ' Silakan hubungi guru untuk mengaktifkan kembali.';
   }
   function pesanBlokirLokal(b) {
     return 'Akun Anda sedang diblokir oleh guru, jadi belum bisa mengikuti ujian.' + (b.alasan ? ' Alasan: ' + b.alasan + '.' : '') + ' Hubungi guru untuk membuka blokir.';
@@ -3758,10 +3758,33 @@ const LocalBackend = (function () {
         const alasan = String(data.alasan == null ? '' : data.alasan).trim().slice(0, 500);
         const sekarang = new Date().toISOString();
         const ditolak = []; let count = 0;
+        // v43z192: mode "tidak ikut salah satu ujian". Bila `ujianIds` (JSON array id ujian) dikirim, siswa boleh dinonaktifkan jika di SALAH SATU
+        // ujian itu ia termasuk sasaran tetapi belum punya sesi, dan ia TIDAK sedang mengerjakan ujian apa pun. Tanpa `ujianIds`: aturan lama
+        // (hanya siswa yang sama sekali belum punya sesi) tetap berlaku persis seperti sebelumnya.
+        let ujianPilih = null;
+        if (!aktifkan && data.ujianIds != null && String(data.ujianIds).trim() !== '') {
+          let arr = null; try { arr = JSON.parse(String(data.ujianIds)); } catch (e) { arr = null; }
+          if (!Array.isArray(arr) || !arr.length || arr.length > 200) return { ok: false, error: 'Daftar ujian tidak valid.' };
+          const idUjian = new Set(arr.map(String));
+          ujianPilih = D.ujian.filter(u => idUjian.has(String(u.id)));
+          if (!ujianPilih.length) return { ok: false, error: 'Ujian yang dipilih tidak ditemukan.' };
+        }
+        const tolakUjian_ = (s) => {
+          const sesiS = D.sesi.filter(x => String(x.siswa_id) === String(s.id));
+          if (sesiS.some(x => x.status === 'berlangsung')) return 'sedang mengerjakan ujian';
+          const sudah = new Set(sesiS.map(x => String(x.ujian_id)));
+          const luput = ujianPilih.some(u => {
+            if (sudah.has(String(u.id))) return false;
+            const aktifK = kelasAktifUjian_(u);   // null = semua kelas
+            return aktifK === null || aktifK.indexOf(normKelas_(s.kelas)) >= 0 || siswaTerdaftarKhusus_(u, s.id);
+          });
+          return luput ? '' : 'sudah mengikuti semua ujian yang dipilih (atau bukan sasaran ujian itu)';
+        };
         D.siswa.forEach(s => {
           if (!pilih.has(String(s.id))) return;
           if (aktifkan) { s.nonaktif = ''; s.nonaktif_alasan = ''; s.nonaktif_sejak = ''; count++; return; }
-          if (pernah.has(String(s.id))) { ditolak.push({ id: s.id, nama: s.nama, alasan: 'sudah pernah mengikuti ujian' }); return; }
+          if (ujianPilih) { const tolak = tolakUjian_(s); if (tolak) { ditolak.push({ id: s.id, nama: s.nama, alasan: tolak }); return; } }
+          else if (pernah.has(String(s.id)) && String(s.nonaktif || '').toLowerCase() !== 'ya') { ditolak.push({ id: s.id, nama: s.nama, alasan: 'sudah pernah mengikuti ujian' }); return; }   // v43z192: akun yang SUDAH nonaktif boleh ubah alasan
           if (String(s.nonaktif || '').toLowerCase() !== 'ya') s.nonaktif_sejak = sekarang;   // mengubah alasan tidak menggeser tanggal
           s.nonaktif = 'ya'; s.nonaktif_alasan = alasan || ALASAN_NONAKTIF_BAWAAN;
           s.device_id = ''; s.last_ping = '';                                                  // lepas sesi login yang mungkin masih tersisa

@@ -1,0 +1,17 @@
+/* v43z192: Nonaktifkan Tidak Ikut Ujian. Memakai gaya jendela naik-kelas.css (nk-*) dan nonaktif-siswa.css (nn-*). */
+.nu-mode { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .8rem; padding: .25rem; border: 1px solid #ecd9a8; border-radius: 14px; background: rgba(255, 248, 230, .7); }
+.nu-mode button { flex: 1 1 200px; min-height: 40px; padding: 0 .9rem; border: 0; border-radius: 10px; background: transparent; color: #12356e; font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; transition: background .15s, color .15s, box-shadow .15s; }
+.nu-mode button:hover { background: #fff1c9; }
+.nu-mode button.on { background: linear-gradient(135deg, #1c4fae, #12356e); color: #fff; box-shadow: 0 4px 12px rgba(18, 53, 110, .28); }
+.nu-ujian-kepala { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; margin: .8rem 0 .35rem; font-size: .84rem; color: #12356e; }
+.nu-ujian { max-height: 200px; margin-bottom: .6rem; }
+.nu-uj { flex-wrap: nowrap; }
+.nu-uj .nn-nama { flex: 1 1 auto; }
+.nu-mati { opacity: .55; cursor: not-allowed; }
+.nu-st { flex: 0 0 auto; padding: .15rem .6rem; border-radius: 999px; font-size: .7rem; font-weight: 700; border: 1px solid transparent; }
+.nu-st-ok { background: #e7f6ee; color: #14683a; border-color: #bfe5cf; }
+.nu-st-warn { background: #fff4d6; color: #8a5a00; border-color: #f0d48a; }
+.nu-st-mute { background: #eef1f6; color: #475672; border-color: #d9dfea; }
+.nu-awas { margin-bottom: .6rem; }
+.nu-awas .fa-triangle-exclamation { color: #b26a00; }
+@media (max-width: 560px) { .nu-mode button { flex-basis: 100%; } }

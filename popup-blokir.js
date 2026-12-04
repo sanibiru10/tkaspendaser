@@ -60,7 +60,7 @@ const PopupBlokir = (function () {
         '<div class="pb-ikon" aria-hidden="true">' + IKON_BLOKIR + '</div>' +
         '<span class="pb-lencana">' + 'Pemberitahuan' + '</span>' +
         '<h2 class="pb-judul" id="pb-judul">' + (nonaktif ? 'Akun Anda Dinonaktifkan' : 'Akun Anda Diblokir') + '</h2>' +
-        '<p class="pb-pesan" id="pb-pesan">' + (nama ? 'Akun <strong>' + esc(nama) + '</strong>' : 'Akun ini') + (nonaktif ? ' dinonaktifkan sementara karena tidak pernah mengikuti ujian, sehingga belum dapat masuk. Silakan hubungi guru untuk mengaktifkan kembali.</p>' : ' sedang diblokir oleh guru ' + (modeLogin ? 'sehingga belum dapat masuk.' : 'sehingga belum dapat mengikuti ujian.') + ' Silakan hubungi guru untuk membuka blokir.</p>') +
+        '<p class="pb-pesan" id="pb-pesan">' + (nama ? 'Akun <strong>' + esc(nama) + '</strong>' : 'Akun ini') + (nonaktif ? ' dinonaktifkan sementara karena tidak mengikuti ujian, sehingga belum dapat masuk. Silakan hubungi guru untuk mengaktifkan kembali.</p>' : ' sedang diblokir oleh guru ' + (modeLogin ? 'sehingga belum dapat masuk.' : 'sehingga belum dapat mengikuti ujian.') + ' Silakan hubungi guru untuk membuka blokir.</p>') +
         '<div class="pb-garis" aria-hidden="true"><i class="fa-solid fa-diamond"></i></div>' +
         '<div class="pb-alasan"><small>Alasan dari guru</small><p>' + (alasan ? esc(alasan) : 'Guru tidak mencantumkan alasan.') + '</p>' +
           (sejak ? '<div class="pb-meta"><i class="fa-solid fa-clock" aria-hidden="true"></i> ' + (nonaktif ? 'Dinonaktifkan sejak ' : 'Diblokir sejak ') + esc(sejak) + '</div>' : '') + '</div>' +
