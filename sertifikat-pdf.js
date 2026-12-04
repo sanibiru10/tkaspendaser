@@ -275,8 +275,45 @@ const SertifikatPdf = (function () {
     kopi:   { nama: 'Kopi',    u: [84, 52, 30],   a: [196, 150, 80] },
     nila:   { nama: 'Nila',    u: [40, 38, 120],  a: [200, 170, 80] },
     zaitun: { nama: 'Zaitun',  u: [70, 84, 28],   a: [196, 156, 50] },
-    onyx:   { nama: 'Onyx',    u: [28, 28, 34],   a: [200, 160, 56] }
+    onyx:   { nama: 'Onyx',    u: [28, 28, 34],   a: [200, 160, 56] },
+    laut:     { nama: 'Laut',      u: [10, 70, 96],   a: [214, 176, 84] },
+    anggur:   { nama: 'Anggur',    u: [86, 20, 70],   a: [206, 160, 70] },
+    giok:     { nama: 'Giok',      u: [20, 100, 76],  a: [222, 196, 120] },
+    bara:     { nama: 'Bara',      u: [140, 34, 20],  a: [224, 160, 60] },
+    senja:    { nama: 'Senja',     u: [120, 40, 110], a: [232, 150, 96] },
+    samudra:  { nama: 'Samudra',   u: [8, 40, 88],    a: [120, 190, 210] },
+    lavender: { nama: 'Lavender',  u: [84, 66, 140],  a: [190, 170, 214] },
+    tembaga:  { nama: 'Tembaga',   u: [112, 56, 32],  a: [214, 132, 84] },
+    arang:    { nama: 'Arang Rose',u: [46, 44, 50],   a: [216, 150, 140] },
+    pasir:    { nama: 'Pasir',     u: [124, 96, 56],  a: [208, 176, 120] },
+    fajar:    { nama: 'Fajar',     u: [176, 60, 70],  a: [236, 182, 110] },
+    hutan:    { nama: 'Hutan',     u: [22, 66, 40],   a: [184, 160, 90] },
+    terakota: { nama: 'Terakota',  u: [150, 70, 48],  a: [220, 170, 110] },
+    mutiara:  { nama: 'Mutiara',   u: [100, 80, 96],  a: [214, 190, 196] },
+    cendana:  { nama: 'Cendana',   u: [96, 66, 40],   a: [226, 196, 140] },
+    biruangkasa: { nama: 'Angkasa', u: [26, 30, 84],  a: [150, 170, 240] },
+    magenta:  { nama: 'Magenta',   u: [128, 24, 96],  a: [230, 150, 190] },
+    perunggu: { nama: 'Perunggu',  u: [92, 70, 24],   a: [206, 166, 60] },
+    batu:     { nama: 'Batu Safir',u: [34, 74, 110],  a: [200, 206, 216] }
   };
+  // v43z188: palet acak tanpa batas. Id "x<angka>" (mis. x7, x1024) selalu menghasilkan warna yang sama untuk angka yang sama,
+  // sehingga ada jutaan palet unik tanpa perlu disimpan satu per satu. Warna dijaga gelap-elegan agar teks tetap terbaca.
+  const LOGAM = [[214, 168, 52], [206, 152, 120], [186, 192, 204], [196, 140, 70], [226, 196, 120]];
+  function hslRgb(h, s, l) {
+    h = ((h % 360) + 360) % 360 / 360;
+    const f = (p, q, t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+    const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    return [Math.round(f(p, q, h + 1 / 3) * 255), Math.round(f(p, q, h) * 255), Math.round(f(p, q, h - 1 / 3) * 255)];
+  }
+  function paletAcak(id) {
+    const n = Number(String(id).slice(1)) || 0;
+    const hue = (n * 137.508 + 11) % 360, sat = .5 + ((n * 7) % 26) / 100, ter = .2 + ((n * 13) % 11) / 100;
+    let u = hslRgb(hue, sat, ter), n2 = 0; while (lum(u) > 110 && n2++ < 12) u = gelap(u, .88);
+    let a = LOGAM[n % LOGAM.length];
+    if ((n % 5) === 4) a = hslRgb(hue + 35, .62, .6);                 // sesekali aksen berwarna selaras
+    let n3 = 0; while (lum(a) > 165 && n3++ < 12) a = gelap(a, .92);   // aksen dijaga cukup gelap agar teks aksen terbaca di latar krem
+    return { u, a };
+  }
   const rgbHex = (c) => '#' + c.map(v => ('0' + Math.max(0, Math.min(255, v)).toString(16)).slice(-2)).join('');
   function warnaPalet(palet, kustom) {
     let u, a;
@@ -284,7 +321,8 @@ const SertifikatPdf = (function () {
       u = hexRgb(kustom && kustom.u) || PALET.emas.u; a = hexRgb(kustom && kustom.a) || PALET.emas.a;
       let n = 0; while (lum(u) > 120 && n++ < 12) u = gelap(u, .86);     // warna utama dijaga cukup gelap agar teks terbaca
       n = 0; while (lum(a) > 205 && n++ < 12) a = gelap(a, .9);
-    } else { const p = PALET[palet] || PALET.emas; u = p.u; a = p.a; }
+    } else if (/^x\d{1,6}$/.test(String(palet))) { const q = paletAcak(palet); u = q.u; a = q.a; }
+    else { const p = PALET[palet] || PALET.emas; u = p.u; a = p.a; }
     return { u, a, s: campur(u, .25), t: campur(u, .6), pucat: campur(u, .88), krem: campur(u, .955), ag: gelap(a, .84), at: campur(a, .55), nama: gelap(u, .78) };
   }
   function dasarTema(K, ext) {
@@ -431,12 +469,150 @@ const SertifikatPdf = (function () {
     } }
   };
 
+  // ============================================================================================
+  // v43z188 — 8 GAYA BARU (total 16). Semua memakai alat gambar yang sama dengan gaya lama sehingga PDF & pratinjau tetap identik.
+  // ============================================================================================
+  const daunKecil = (doc, x, y, ang, p, l) => {
+    const a = ang * RAD, ca = Math.cos(a), sa = Math.sin(a);
+    const t = (u, v) => [x + u * ca - v * sa, y + u * sa + v * ca];
+    poli(doc, [t(0, 0), t(p * .35, -l), t(p, 0), t(p * .35, l)], 'F');
+  };
+  const heksa = (doc, cx, cy, r, gaya) => { const pts = []; for (let i = 0; i < 6; i++) { const a = (60 * i - 30) * RAD; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } poli(doc, pts, gaya); };
+  const GAYA_BARU = {
+    // 9. Laurel — karangan daun di kedua sisi, bingkai ganda lembut
+    daun: { nama: 'Laurel', ket: 'Karangan daun laurel di kedua sisi', buat(K) {
+      return dasarTema(K, { xKiri: 34, latar(doc) {
+        isi(doc, K.krem); doc.rect(0, 0, W, H, 'F');
+        bingkaiGanda(doc, { a: K.ag, b: K.at }, 7, 7, W - 14, H - 14, 1.4, 0.35, 2.6);
+        [[26, 1], [W - 26, -1]].forEach(([x0, s]) => {
+          garis(doc, K.ag, 0.6); doc.line(x0, 26, x0, H - 24);
+          for (let i = 0; i < 16; i++) {
+            const y = H - 28 - i * 9.8, b = Math.sin(i / 15 * Math.PI) * 1.6 * s;
+            isi(doc, i % 2 ? K.a : K.u); daunKecil(doc, x0 + b, y, -90 - 38, 11, 2.5);
+            isi(doc, i % 2 ? K.u : K.a); daunKecil(doc, x0 + b, y, -90 + 38, 11, 2.5);
+          }
+          isi(doc, K.ag); belah(doc, x0, 24, 2.4, 'F');
+        });
+        garisHias(doc, K, 38.5, 78, 219, 148.5);
+      } });
+    } },
+    // 10. Heksagon — latar sarang madu samar, bingkai bersudut potong
+    geometri: { nama: 'Heksagon', ket: 'Sarang madu samar, bingkai bersudut potong', buat(K) {
+      return dasarTema(K, { latar(doc) {
+        isi(doc, K.krem); doc.rect(0, 0, W, H, 'F');
+        garis(doc, campur(K.u, .84), 0.25);
+        for (let r = 0; r < 12; r++) for (let c = 0; c < 15; c++) { const x = 8 + c * 21.6 + (r % 2 ? 10.8 : 0), y = 8 + r * 18.7; if (x < W && y < H) heksa(doc, x, y, 12.5, 'S'); }
+        isi(doc, K.krem); doc.rect(16, 16, W - 32, H - 32, 'F');
+        const cp = (i, c) => [[i + c, i], [W - i - c, i], [W - i, i + c], [W - i, H - i - c], [W - i - c, H - i], [i + c, H - i], [i, H - i - c], [i, i + c]];
+        garis(doc, K.u, 2.2); poli(doc, cp(10, 9), 'S'); garis(doc, K.a, 0.7); poli(doc, cp(14, 7), 'S'); garis(doc, K.ag, 0.3); poli(doc, cp(17, 6), 'S');
+        isi(doc, K.a); [[10, 19], [19, 10], [W - 10, 19], [W - 19, 10], [10, H - 19], [19, H - 10], [W - 10, H - 19], [W - 19, H - 10]].forEach(([x, y]) => doc.circle(x, y, 1.3, 'F'));
+        isi(doc, K.u); [[148.5, 10], [148.5, H - 10]].forEach(([x, y]) => { heksa(doc, x, y, 5, 'F'); isi(doc, K.a); heksa(doc, x, y, 2.6, 'F'); isi(doc, K.u); });
+        garisHias(doc, K, 38.5, 90, 207, 148.5);
+      } });
+    } },
+    // 11. Modern — bilah vertikal bergaris, aksen segitiga, bersih
+    modern: { nama: 'Modern Minimal', ket: 'Bilah vertikal, segitiga aksen, bersih & lega', buat(K) {
+      return dasarTema(K, { cx: 160, sx: 238, xKiri: 40, judulY: 56, latar(doc) {
+        isi(doc, [255, 255, 255]); doc.rect(0, 0, W, H, 'F');
+        isi(doc, K.u); doc.rect(0, 0, 22, H, 'F');
+        isi(doc, K.a); doc.rect(22, 0, 2.2, H, 'F');
+        isi(doc, K.s); doc.rect(26.5, 0, 0.9, H, 'F');
+        garis(doc, campur(K.u, .5), 0.25); for (let y = 12; y < H - 8; y += 9) doc.line(5, y, 17, y);
+        isi(doc, K.u); poli(doc, [[W, 0], [W - 58, 0], [W, 58]], 'F');
+        isi(doc, K.a); poli(doc, [[W, 0], [W - 40, 0], [W, 40]], 'F');
+        isi(doc, K.krem); poli(doc, [[W, 0], [W - 22, 0], [W, 22]], 'F');
+        isi(doc, K.u); poli(doc, [[W, H], [W - 30, H], [W, H - 30]], 'F'); isi(doc, K.a); poli(doc, [[W, H], [W - 16, H], [W, H - 16]], 'F');
+        garis(doc, K.a, 0.5); doc.line(40, 38.5, W - 62, 38.5);
+        isi(doc, K.u); belah(doc, 160, 38.5, 2.2, 'F');
+      } });
+    } },
+    // 12. Mozaik — segitiga bertingkat di dua sudut
+    mozaik: { nama: 'Mozaik', ket: 'Segitiga bertingkat di sudut, bingkai tipis', buat(K) {
+      return dasarTema(K, { latar(doc) {
+        isi(doc, K.krem); doc.rect(0, 0, W, H, 'F');
+        const tint = [K.u, K.s, K.t, K.a, K.pucat];
+        const blok = (ox, oy, sx, sy) => { for (let i = 0; i < 6; i++) for (let j = 0; j < 6 - i; j++) {
+          isi(doc, tint[(i * 2 + j * 3) % tint.length]); poli(doc, [[ox + sx * i * 8, oy + sy * j * 8], [ox + sx * (i + 1) * 8, oy + sy * j * 8], [ox + sx * i * 8, oy + sy * (j + 1) * 8]], 'F');
+          if (i + j < 5) { isi(doc, tint[(i + j * 2 + 1) % tint.length]); poli(doc, [[ox + sx * (i + 1) * 8, oy + sy * j * 8], [ox + sx * (i + 1) * 8, oy + sy * (j + 1) * 8], [ox + sx * i * 8, oy + sy * (j + 1) * 8]], 'F'); }
+        } };
+        blok(0, 0, 1, 1); blok(W, H, -1, -1);
+        garis(doc, K.ag, 0.8); doc.rect(11, 11, W - 22, H - 22, 'S'); garis(doc, K.at, 0.3); doc.rect(13, 13, W - 26, H - 26, 'S');
+        isi(doc, K.krem); doc.rect(11.4, 11.4, 52, 52, 'F');
+        garisHias(doc, K, 38.5, 88, 209, 148.5);
+      } });
+    } },
+    // 13. Bunga Rampai — kuntum di empat sudut, sulur manik
+    bunga: { nama: 'Bunga Rampai', ket: 'Kuntum di empat sudut dan sulur manik', buat(K) {
+      const kuntum = (doc, x, y, R) => {
+        for (let i = 0; i < 8; i++) { const a = i * 45 * RAD; isi(doc, i % 2 ? K.a : K.t); doc.circle(x + R * .62 * Math.cos(a), y + R * .62 * Math.sin(a), R * .34, 'F'); }
+        isi(doc, K.u); doc.circle(x, y, R * .46, 'F'); isi(doc, K.a); doc.circle(x, y, R * .26, 'F'); isi(doc, K.krem); doc.circle(x, y, R * .1, 'F');
+      };
+      return dasarTema(K, { latar(doc) {
+        isi(doc, K.krem); doc.rect(0, 0, W, H, 'F');
+        garis(doc, K.ag, 0.9); doc.rect(11, 11, W - 22, H - 22, 'S'); garis(doc, K.at, 0.3); doc.rect(13.5, 13.5, W - 27, H - 27, 'S');
+        isi(doc, K.a); for (let x = 30; x < W - 24; x += 6) { doc.circle(x, 11, 0.8, 'F'); doc.circle(x, H - 11, 0.8, 'F'); }
+        for (let y = 30; y < H - 24; y += 6) { doc.circle(11, y, 0.8, 'F'); doc.circle(W - 11, y, 0.8, 'F'); }
+        isi(doc, K.krem); [[11, 11], [W - 11, 11], [11, H - 11], [W - 11, H - 11]].forEach(([x, y]) => doc.circle(x, y, 13, 'F'));
+        [[11, 11], [W - 11, 11], [11, H - 11], [W - 11, H - 11]].forEach(([x, y]) => kuntum(doc, x, y, 12));
+        isi(doc, K.u); [[148.5, 11], [148.5, H - 11], [11, 108], [W - 11, 108]].forEach(([x, y]) => { doc.circle(x, y, 2.6, 'F'); isi(doc, K.a); doc.circle(x, y, 1.2, 'F'); isi(doc, K.u); });
+        garisHias(doc, K, 38.5, 90, 207, 148.5);
+      } });
+    } },
+    // 14. Renda — tepi berombak (scallop) dan bingkai halus
+    renda: { nama: 'Renda', ket: 'Tepi berombak seperti renda, bingkai halus', buat(K) {
+      return dasarTema(K, { latar(doc) {
+        isi(doc, K.u); doc.rect(0, 0, W, H, 'F');
+        isi(doc, K.a); for (let x = 5; x < W; x += 10) { doc.circle(x, 3, 5.4, 'F'); doc.circle(x, H - 3, 5.4, 'F'); } for (let y = 5; y < H; y += 10) { doc.circle(3, y, 5.4, 'F'); doc.circle(W - 3, y, 5.4, 'F'); }
+        isi(doc, K.u); for (let x = 5; x < W; x += 10) { doc.circle(x, 3, 4.4, 'F'); doc.circle(x, H - 3, 4.4, 'F'); } for (let y = 5; y < H; y += 10) { doc.circle(3, y, 4.4, 'F'); doc.circle(W - 3, y, 4.4, 'F'); }
+        isi(doc, K.krem); doc.rect(9, 9, W - 18, H - 18, 'F');
+        garis(doc, K.a, 0.7); doc.rect(11.5, 11.5, W - 23, H - 23, 'S'); garis(doc, K.at, 0.25); doc.rect(13.6, 13.6, W - 27.2, H - 27.2, 'S');
+        garis(doc, campur(K.a, .6), 0.22); for (let r = 20; r <= 70; r += 5) doc.circle(148.5, 108, r, 'S');
+        isi(doc, K.a); [[17, 17], [W - 17, 17], [17, H - 17], [W - 17, H - 17]].forEach(([x, y]) => { bintang(doc, x, y, 3.4, 1.4, 6, -90, 'F'); });
+        garisHias(doc, K, 38.5, 90, 207, 148.5);
+      } });
+    } },
+    // 15. Gerbang Lengkung — bingkai melengkung seperti gerbang
+    lengkung: { nama: 'Gerbang Lengkung', ket: 'Bingkai melengkung bak gerbang istana', buat(K) {
+      const gerbang = (ins, ry) => { const p = []; const rx = 148.5 - ins, cy = ins + ry; for (let i = 0; i <= 36; i++) { const a = Math.PI - i * Math.PI / 36; p.push([148.5 + rx * Math.cos(a), cy - ry * Math.sin(a)]); } p.push([W - ins, H - ins], [ins, H - ins]); return p; };
+      return dasarTema(K, { judulY: 58, latar(doc) {
+        isi(doc, K.u); doc.rect(0, 0, W, H, 'F');
+        isi(doc, K.krem); poli(doc, gerbang(10, 58), 'F');
+        garis(doc, K.a, 1.2); poli(doc, gerbang(10, 58), 'S');
+        garis(doc, K.at, 0.35); poli(doc, gerbang(14, 56), 'S');
+        garis(doc, campur(K.u, .8), 0.25); poli(doc, gerbang(18, 54), 'S');
+        isi(doc, K.a); for (let i = 3; i < 36; i += 3) { const a = Math.PI - i * Math.PI / 36; doc.circle(148.5 + 138.5 * Math.cos(a), 68 - 58 * Math.sin(a), 0.9, 'F'); }
+        isi(doc, K.a); belah(doc, 148.5, 10, 4, 'F'); isi(doc, K.u); belah(doc, 148.5, 10, 2.2, 'F');
+        isi(doc, K.a); [[10, 100], [W - 10, 100], [10, 180], [W - 10, 180]].forEach(([x, y]) => belah(doc, x, y, 3, 'F'));
+        garisHias(doc, K, 42, 90, 207, 148.5);
+      } });
+    } },
+    // 16. Kristal — kisi berlian halus, bingkai berfaset
+    kristal: { nama: 'Kristal', ket: 'Kisi berlian halus dan bingkai berfaset', buat(K) {
+      return dasarTema(K, { latar(doc) {
+        isi(doc, K.krem); doc.rect(0, 0, W, H, 'F');
+        garis(doc, campur(K.a, .72), 0.2);
+        for (let k = -12; k <= 26; k++) { doc.line(k * 12, 0, k * 12 + H, H); doc.line(k * 12 + H, 0, k * 12, H); }
+        isi(doc, K.krem); doc.rect(15, 15, W - 30, H - 30, 'F');
+        garis(doc, K.u, 1.8); doc.rect(8, 8, W - 16, H - 16, 'S');
+        garis(doc, K.a, 0.6); doc.rect(11.4, 11.4, W - 22.8, H - 22.8, 'S');
+        [[8, 8, 1, 1], [W - 8, 8, -1, 1], [8, H - 8, 1, -1], [W - 8, H - 8, -1, -1]].forEach(([x, y, sx, sy]) => {
+          isi(doc, K.u); poli(doc, [[x, y], [x + sx * 16, y], [x, y + sy * 16]], 'F');
+          isi(doc, K.a); poli(doc, [[x, y], [x + sx * 10, y], [x, y + sy * 10]], 'F');
+          isi(doc, K.krem); belah(doc, x + sx * 4.2, y + sy * 4.2, 2.1, 'F');
+        });
+        isi(doc, K.u); for (let x = 40; x < W - 30; x += 20) { belah(doc, x, 8, 1.8, 'F'); belah(doc, x, H - 8, 1.8, 'F'); }
+        garisHias(doc, K, 38.5, 88, 209, 148.5);
+      } });
+    } }
+  };
+  Object.assign(GAYA, GAYA_BARU);
+
   const _cacheTema = {};
   function uraiDesain(id) {
     const s = String(id || '');
     if (TEMA[s]) return { legacy: true, id: s };
-    const m = /^([a-z]+)-([a-z]+)$/.exec(s);
-    if (m && GAYA[m[1]] && (PALET[m[2]] || m[2] === 'kustom')) return { legacy: false, gaya: m[1], palet: m[2], id: s };
+    const m = /^([a-z]+)-([a-z]+|x\d{1,6})$/.exec(s);
+    if (m && GAYA[m[1]] && (PALET[m[2]] || m[2] === 'kustom' || /^x\d{1,6}$/.test(m[2]))) return { legacy: false, gaya: m[1], palet: m[2], id: s };
     return null;
   }
   function ambilTema(id, warna) {
@@ -449,9 +625,12 @@ const SertifikatPdf = (function () {
   function namaDesain(id, warna) {
     const u = uraiDesain(id); if (!u) return String(id || '');
     if (u.legacy) return (DESAIN_INFO[u.id] || {}).nama || u.id;
-    return GAYA[u.gaya].nama + ' · ' + (u.palet === 'kustom' ? 'Warna Kustom' : PALET[u.palet].nama);
+    return GAYA[u.gaya].nama + ' · ' + (u.palet === 'kustom' ? 'Warna Kustom' : (PALET[u.palet] ? PALET[u.palet].nama : 'Acak #' + u.palet.slice(1)));
   }
   const infoGaya = () => Object.keys(GAYA).map(k => ({ id: k, nama: GAYA[k].nama, ket: GAYA[k].ket }));
+  const infoHuruf = () => Object.keys(HURUF).map(k => ({ id: k, nama: HURUF[k].nama }));
+  const infoHiasan = () => Object.keys(HIASAN).map(k => ({ id: k, nama: HIASAN[k] }));
+  const paletAcakInfo = (n) => { const q = paletAcak('x' + n); return { u: rgbHex(q.u), a: rgbHex(q.a) }; };
   const infoPalet = () => Object.keys(PALET).map(k => ({ id: k, nama: PALET[k].nama, u: rgbHex(PALET[k].u), a: rgbHex(PALET[k].a) }));
 
   // ---------------- isi sertifikat ----------------
@@ -468,7 +647,58 @@ const SertifikatPdf = (function () {
     } catch (e) { return false; }
   }
 
+  // ---------------- v43z188: hiasan penghargaan (pengganti medali bawaan) ----------------
+  function laurelDi(doc, cx, cy, R, C) {
+    [1, -1].forEach((s) => {
+      for (let i = 0; i < 9; i++) {
+        const a = (s > 0 ? 70 - i * 15 : 110 + i * 15) * RAD, Rr = R * 1.42;
+        const x = cx + Rr * Math.cos(a), y = cy + Rr * Math.sin(a), tan = (a / RAD) + (s > 0 ? 90 : -90);
+        isi(doc, i % 2 ? C.tepi : C.tepiGelap); daunKecil(doc, x, y, tan - 28, R * .55, R * .16);
+        isi(doc, i % 2 ? C.tepiGelap : C.tepi); daunKecil(doc, x, y, tan + 28, R * .55, R * .16);
+      }
+    });
+  }
+  function segelLilin(doc, cx, cy, R, C, peringkat) {
+    isi(doc, C.pitaGelap);
+    poli(doc, [[cx - .5 * R, cy + .4 * R], [cx - .15 * R, cy + .6 * R], [cx - .45 * R, cy + 1.9 * R], [cx - .7 * R, cy + 1.5 * R], [cx - 1 * R, cy + 1.7 * R]]);
+    poli(doc, [[cx + .5 * R, cy + .4 * R], [cx + .15 * R, cy + .6 * R], [cx + .45 * R, cy + 1.9 * R], [cx + .7 * R, cy + 1.5 * R], [cx + 1 * R, cy + 1.7 * R]]);
+    isi(doc, C.pita); for (let i = 0; i < 24; i++) { const a = i * 15 * RAD; doc.circle(cx + R * .93 * Math.cos(a), cy + R * .93 * Math.sin(a), R * .17, 'F'); }
+    doc.circle(cx, cy, R * .93, 'F');
+    garis(doc, C.tepi, 0.55); doc.circle(cx, cy, R * .74, 'S'); garis(doc, campur(C.tepi, .4), 0.25); doc.circle(cx, cy, R * .66, 'S');
+    isi(doc, C.tepi);
+    if (peringkat > 0) { doc.setFont('times', 'bold'); doc.setFontSize(R * 3.2); tinta(doc, C.tepi); doc.text(String(peringkat), cx, cy + R * .34, { align: 'center' }); }
+    else bintang(doc, cx, cy, R * .5, R * .21, 5, -90, 'F');
+  }
+  function hiasan(doc, cx, cy, R, C, peringkat, jenis) {
+    if (jenis === 'segel') { segelLilin(doc, cx, cy, R, C, peringkat); return; }
+    if (jenis === 'tanpa') {
+      garis(doc, C.garis, 0.5); doc.line(cx - 38, cy, cx - 6, cy); doc.line(cx + 6, cy, cx + 38, cy);
+      isi(doc, C.tepi); belah(doc, cx, cy, 3.2, 'F'); isi(doc, C.pita); belah(doc, cx, cy, 1.6, 'F'); return;
+    }
+    if (jenis === 'laurel') { laurelDi(doc, cx, cy, R, C); medali(doc, cx, cy, R * .86, C, peringkat); return; }
+    if (jenis === 'pita') {
+      isi(doc, C.pitaGelap); poli(doc, [[cx - 37, cy + R * .45], [cx - 28, cy + R * .45], [cx - 28, cy + R * 1.35], [cx - 37, cy + R * 1.35], [cx - 32.5, cy + R * .9]]);
+      poli(doc, [[cx + 37, cy + R * .45], [cx + 28, cy + R * .45], [cx + 28, cy + R * 1.35], [cx + 37, cy + R * 1.35], [cx + 32.5, cy + R * .9]]);
+      isi(doc, C.pita); doc.rect(cx - 30, cy + R * .3, 60, R * 1.2, 'F');
+      garis(doc, C.tepi, 0.35); doc.line(cx - 30, cy + R * .5, cx + 30, cy + R * .5); doc.line(cx - 30, cy + R * 1.3, cx + 30, cy + R * 1.3);
+      medali(doc, cx, cy - 2, R * .9, C, peringkat); return;
+    }
+    if (jenis === 'bintang') {
+      medali(doc, cx, cy, R, C, peringkat);
+      isi(doc, C.tepi); [[-21, 4.8, -.05], [-29, 3.3, .2], [21, 4.8, -.05], [29, 3.3, .2]].forEach(([dx, r, dy]) => bintang(doc, cx + dx, cy + dy * R, r, r * .42, 5, -90, 'F'));
+      return;
+    }
+    medali(doc, cx, cy, R, C, peringkat);
+  }
+
+  const HURUF = {
+    klasik: { nama: 'Klasik (Times)', j: ['times', 'bold'], n: ['times', 'bolditalic'], u: ['times', 'normal'], d: ['times', 'italic'], jsp: 1.4, us: 14 },
+    modern: { nama: 'Modern (Helvetica)', j: ['helvetica', 'bold'], n: ['helvetica', 'bolditalic'], u: ['helvetica', 'normal'], d: ['helvetica', 'normal'], jsp: 1.8, us: 12.5 },
+    anggun: { nama: 'Anggun (Miring)', j: ['times', 'normal'], n: ['times', 'italic'], u: ['times', 'italic'], d: ['times', 'italic'], jsp: 2.6, us: 14 }
+  };
+  const HIASAN = { medali: 'Medali + pita', segel: 'Segel lilin', laurel: 'Karangan laurel', pita: 'Pita spanduk', bintang: 'Medali + bintang', tanpa: 'Tanpa hiasan' };
   function isiSertifikat(doc, d, T) {
+    const Hf = HURUF[d.huruf] || HURUF.klasik;
     const cx = T.cx, C = T.medal;
     const teksD = T.teks;
     // baris sekolah
@@ -476,22 +706,22 @@ const SertifikatPdf = (function () {
     const namaSekolah = aman((d.sekolah && d.sekolah.nama) || '').toUpperCase();
     teksSpasi(doc, namaSekolah, cx, T.judulY - 21, 1.3);
     // judul
-    doc.setFont('times', 'bold'); const judul = aman(d.judul || 'SERTIFIKAT');
+    doc.setFont(Hf.j[0], Hf.j[1]); const judul = aman(d.judul || 'SERTIFIKAT');
     let uj = 36; doc.setFontSize(uj);
-    const lebarJudul = (s) => Array.from(s).reduce((a, c) => a + doc.getTextWidth(c) + 1.4, 0);
+    const lebarJudul = (s) => Array.from(s).reduce((a, c) => a + doc.getTextWidth(c) + Hf.jsp, 0);
     while (lebarJudul(judul) > 200 && uj > 20) { uj -= 1; doc.setFontSize(uj); }
-    tinta(doc, T.judulWarna); teksSpasi(doc, judul, cx, T.judulY, 1.4);
+    tinta(doc, T.judulWarna); teksSpasi(doc, judul, cx, T.judulY, Hf.jsp);
     // kategori / peringkat
     doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); tinta(doc, T.aksen);
     const sub = (d.peringkat > 0 ? 'PERINGKAT ' + d.peringkat + '  -  ' : '') + aman(d.kategoriNama || '').toUpperCase();
     const ySub = T.judulY + (T.subOff || 9.5);
     teksSpasi(doc, sub, cx, ySub, 0.9);
     // diberikan kepada
-    doc.setFont('times', 'italic'); doc.setFontSize(13); tinta(doc, teksD);
+    doc.setFont(Hf.d[0], Hf.d[1]); doc.setFontSize(13); tinta(doc, teksD);
     const yDib = ySub + 14.5; doc.text('Diberikan kepada:', cx, yDib, { align: 'center' });
     // nama siswa
     const nama = aman(d.nama || '').trim();
-    doc.setFont('times', 'bolditalic'); const un = muatKan(doc, nama, 205, 40, 22);
+    doc.setFont(Hf.n[0], Hf.n[1]); const un = muatKan(doc, nama, 205, 40, 22);
     tinta(doc, T.namaWarna); const yNama = yDib + 18;
     doc.text(nama, cx, yNama, { align: 'center' });
     const lebarNama = Math.min(215, Math.max(90, doc.getTextWidth(nama) + 24));
@@ -502,12 +732,12 @@ const SertifikatPdf = (function () {
     doc.setFont('helvetica', 'normal'); doc.setFontSize(11); tinta(doc, teksD);
     const yKet = yNama + 11; if (ket) doc.text(ket, cx, yKet, { align: 'center' });
     // uraian
-    doc.setFont('times', 'normal'); doc.setFontSize(14); tinta(doc, teksD);
+    doc.setFont(Hf.u[0], Hf.u[1]); doc.setFontSize(Hf.us); tinta(doc, teksD);
     const baris = bagi(doc, aman(d.uraian || ''), 184), yU = yKet + 10.5;
     baris.slice(0, 4).forEach((b, i) => doc.text(b, cx, yU + i * 6.8, { align: 'center' }));
 
     // medali di tengah bawah
-    medali(doc, cx, 168, 12.5, C, d.peringkat);
+    hiasan(doc, cx, 168, 12.5, C, d.peringkat, d.hiasan);
 
     // blok tanda tangan
     const sx = T.sx, p = d.penandatangan || {}, kota = aman((d.sekolah && d.sekolah.kota) || '');
@@ -624,6 +854,6 @@ const SertifikatPdf = (function () {
     jingga: { nama: 'Jingga Surya', ket: 'Sinar matahari dengan pita judul', warna: '#e06e14' }
   };
 
-  return { gambarHalaman, buatDokumen, unduh, urlPratinjau, pratinjauSvg, siapkanGambar, DocSvg, tanggalIndo, angkaId, aman, tidakPersis, DESAIN: Object.keys(TEMA), DESAIN_INFO, _TEMA: TEMA, infoGaya, infoPalet, uraiDesain, namaDesain, ambilTema, warnaPalet, rgbHex, PALET_WARNA: PALET };
+  return { gambarHalaman, buatDokumen, unduh, urlPratinjau, pratinjauSvg, siapkanGambar, DocSvg, tanggalIndo, angkaId, aman, tidakPersis, DESAIN: Object.keys(TEMA), DESAIN_INFO, _TEMA: TEMA, infoGaya, infoPalet, infoHuruf, infoHiasan, paletAcakInfo, uraiDesain, namaDesain, ambilTema, warnaPalet, rgbHex, PALET_WARNA: PALET };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = SertifikatPdf;

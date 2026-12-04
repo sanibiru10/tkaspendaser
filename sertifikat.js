@@ -1,5 +1,5 @@
 /* ============================================================================
-   SERTIFIKAT KELAS 9 — v43z179 (desain tanpa batas: v43z180)
+   SERTIFIKAT KELAS 9 — v43z179 (desain tanpa batas: v43z180; tampilan 4 tab + galeri tak terbatas: v43z188)
    Guru : menu baru "Sertifikat" (aktif/nonaktif, syarat, penandatangan + NIP PPPK, tanda tangan, cap, kategori & desain).
    Siswa: menu "Sertifikat" (hanya Kelas 9) — progres latihan dan unduh PDF bila sudah lulus semua latihan.
    Server (sertifikat.ts) yang menentukan kelayakan; berkas ini hanya menampilkan dan menggambar PDF (sertifikat-pdf.js).
@@ -79,7 +79,7 @@ const Sertifikat = (function () {
   }
   function rakit(kat, s, tamp) {
     return {
-      desain: kat.desain, warna: kat.warna, judul: kat.judul, kategoriNama: kat.nama, nama: s.nama, kelas: s.kelas, nisn: s.nisn || '',
+      desain: kat.desain, warna: kat.warna, huruf: kat.huruf || 'klasik', hiasan: kat.hiasan || 'medali', judul: kat.judul, kategoriNama: kat.nama, nama: s.nama, kelas: s.kelas, nisn: s.nisn || '',
       uraian: isiUraian(kat.teks, { peringkat: s.peringkat || 0, rata: s.rata, percobaan: s.percobaan, nama: s.nama, kelas: s.kelas, kategori: kat.nama }),
       peringkat: s.peringkat || 0, sekolah: tamp.sekolah, tahunAjaran: tamp.tahunAjaran,
       tanggalTeks: tamp.tanggal ? P.tanggalIndo(tamp.tanggal) : hariIni(), nomor: s.nomor || '',
@@ -116,69 +116,243 @@ const Sertifikat = (function () {
     // thumbnail desain (SVG sama dengan PDF) — contoh data
     return P.pratinjauSvg(rakit(k, Object.assign({ peringkat: contohPeringkat(k) }, CONTOH), tampilGuru()));
   }
-  function htmlKategori(k, i) {
-    const pn = G.penerima[k.id] || [], n = pn.length;
-    const baris = pn.slice(0, 300).map(p => `<tr><td>${esc(p.nama)}</td><td>${esc(p.kelas)}</td><td>${p.peringkat ? '#' + p.peringkat : '–'}</td><td>${P.angkaId(p.rata)}</td><td>${p.percobaan}</td></tr>`).join('');
-    return `<div class="sr-kat${k.aktif ? '' : ' mati'}"><div class="sr-sw" aria-hidden="true">${swatch(k)}</div>
-      <div><h4>${esc(k.nama)} <span class="sr-tag${k.bawaan ? ' bawaan' : ''}">${k.bawaan ? 'Bawaan' : 'Kustom'}</span>${k.aktif ? '' : '<span class="sr-tag">Nonaktif</span>'}</h4>
-        <p>${esc(ringkasAturan(k))} · Desain ${esc(P.namaDesain(k.desain, k.warna))} · <b>${k.aktif ? n + ' penerima' : '—'}</b></p></div>
-      <div class="sr-aksi"><button type="button" class="sr-btn kecil" data-act="pv" data-i="${i}"><i class="fa-solid fa-eye"></i> Pratinjau</button>
-        <button type="button" class="sr-btn kecil" data-act="edit" data-i="${i}"><i class="fa-solid fa-pen"></i> Atur</button>
-        <button type="button" class="sr-btn kecil emas" data-act="unduh" data-i="${i}" ${k.aktif && n ? '' : 'disabled'}><i class="fa-solid fa-file-pdf"></i> PDF Semua</button></div>
-      ${k.aktif && n ? `<details class="sr-penerima"><summary>Lihat ${n} penerima</summary><div class="sr-tabel-w"><table class="sr-tabel"><thead><tr><th>Nama</th><th>Kelas</th><th>Peringkat</th><th>Rata-rata</th><th>Percobaan</th></tr></thead><tbody>${baris}</tbody></table></div></details>` : ''}</div>`;
+  // ============================================================================================
+  // v43z188 — TAMPILAN 4 TAB (Penerima · Kategori & Desain · Penandatanganan · Syarat & Teks)
+  // Logika simpan/ambil data/PDF tidak berubah; hanya cara menampilkan dan mengatur desain yang diperbarui.
+  // ============================================================================================
+  G.tab = 'penerima'; G.fKat = ''; G.fCari = '';
+  let GAL = null, tundaSw = {};
+  const TAB = [['penerima', 'fa-users', 'Penerima'], ['desain', 'fa-palette', 'Kategori & Desain'], ['ttd', 'fa-signature', 'Penandatanganan'], ['syarat', 'fa-sliders', 'Syarat & Teks']];
+  const pilihan = (arr, cur) => arr.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  const rand = (n) => Math.floor(Math.random() * n);
+  const jumlahSiap = () => G.cfg.kategori.reduce((a, k) => a + (k.aktif ? (G.penerima[k.id] || []).length : 0), 0);
+  const uraiK = (k) => { const u = P.uraiDesain(k.desain); return u && !u.legacy ? u : { legacy: true, gaya: '', palet: '' }; };
+  const adaSeed = (u) => !u.legacy && /^x\d+$/.test(u.palet);
+  const noSeed = (u) => Number(String(u.palet).slice(1)) || 0;
+  function desainAcak() {
+    const g = P.infoGaya(), p = P.infoPalet();
+    const pal = rand(10) < 6 ? 'x' + (1 + rand(99999)) : p[rand(p.length)].id;
+    const h = P.infoHiasan();
+    return { id: g[rand(g.length)].id + '-' + pal, hiasan: h[rand(h.length)].id };
   }
+
+  function htmlStat() {
+    const r = G.ringkasan, aktif = G.cfg.kategori.filter(k => k.aktif).length;
+    const kt = (w, judul, nilai, ket) => `<div class="sr-st ${w}"><span>${judul}</span><b>${nilai}</b><small>${ket}</small></div>`;
+    return `<div class="sr-stat4">${kt('biru', 'Paket latihan dihitung', r.jumlahPaket || 0, 'semua paket latihan Anda')}${kt('ungu', 'Siswa kelas 9', r.siswaKelas9 || 0, 'akun aktif')}${kt('hijau', 'Lulus semua latihan', r.siswaLulus || 0, (r.siswaLulus || 0) + ' siswa menyelesaikan semua paket')}${kt('jingga', 'Sertifikat disiapkan', jumlahSiap(), 'dari ' + aktif + ' kategori aktif')}</div>`;
+  }
+  function htmlKepala() {
+    const c = G.cfg;
+    return `<div class="sr-ctrl ${c.aktif ? 'aktif' : ''} ${G.ubah ? 'ubah' : ''}" id="sr-bar">
+      <label class="sr-sakelar"><input type="checkbox" data-f="aktif" ${c.aktif ? 'checked' : ''}><span class="sr-rel"></span><span><b>Aktif untuk siswa</b><small id="sr-status-teks">${statusTeks()}</small></span></label>
+      <div class="sr-aksi"><button type="button" class="sr-btn" data-act="segarkan"><i class="fa-solid fa-rotate"></i> Segarkan</button>
+      <button type="button" class="sr-btn utama" data-act="terbitkan" ${G.menyimpan ? 'disabled' : ''}>${G.menyimpan ? '<i class="fa-solid fa-circle-notch fa-spin"></i> Menyimpan...' : '<i class="fa-solid fa-paper-plane"></i> Terbitkan ke Siswa'}</button></div></div>`;
+  }
+  function htmlTab() {
+    return `<nav class="sr-tabs" role="tablist">${TAB.map(([id, ik, nm]) => `<button type="button" role="tab" aria-selected="${G.tab === id}" class="${G.tab === id ? 'on' : ''}" data-act="tab" data-v="${id}"><i class="fa-solid ${ik}"></i>${esc(nm)}</button>`).join('')}</nav>`;
+  }
+  const tombolSimpan = (teks) => `<button type="button" class="sr-btn utama" data-act="simpan"><i class="fa-solid fa-floppy-disk"></i> ${teks}</button>`;
+
+  // ---------- tab Penerima ----------
+  function daftarPenerima() {
+    const out = [];
+    G.cfg.kategori.forEach((k, ki) => {
+      if (!k.aktif || (G.fKat !== '' && G.fKat !== String(ki))) return;
+      (G.penerima[k.id] || []).forEach((p, pj) => out.push({ k, ki, p, pj }));
+    });
+    const q = G.fCari.trim().toLowerCase();
+    return q ? out.filter(x => (x.p.nama + ' ' + x.p.kelas).toLowerCase().indexOf(q) >= 0) : out;
+  }
+  function htmlBarisPenerima() {
+    const l = daftarPenerima();
+    if (!l.length) return '<div class="sr-kosong">Belum ada siswa yang memenuhi syarat.</div>';
+    return `<div class="sr-tabel-w"><table class="sr-tabel"><thead><tr><th>Nama</th><th>Kelas</th><th>Kategori</th><th>Peringkat</th><th>Rata-rata</th><th>Percobaan</th><th></th></tr></thead><tbody>${l.slice(0, 300).map(x => `<tr><td>${esc(x.p.nama)}</td><td>${esc(x.p.kelas)}</td><td>${esc(x.k.nama)}</td><td>${x.p.peringkat ? '#' + x.p.peringkat : '–'}</td><td>${P.angkaId(x.p.rata)}</td><td>${x.p.percobaan}</td><td><button type="button" class="sr-btn kecil" data-act="unduh-satu" data-ki="${x.ki}" data-pj="${x.pj}" title="Unduh PDF"><i class="fa-solid fa-file-pdf"></i></button></td></tr>`).join('')}</tbody></table></div>${l.length > 300 ? `<p class="sr-sub">Menampilkan 300 dari ${l.length} penerima. Gunakan pencarian untuk mempersempit.</p>` : ''}`;
+  }
+  function panelPenerima() {
+    const r = G.ringkasan, c = G.cfg, belum = Math.max(0, (r.siswaKelas9 || 0) - (r.siswaLulus || 0));
+    return `<div class="sr-panel">
+      <div class="sr-info emas"><i class="fa-solid fa-circle-info"></i><span>Berhak = siswa kelas 9 yang <b>lulus semua ${r.jumlahPaket || 0} paket latihan</b> (${c.minNilai > 0 ? 'nilai terbaik ≥ ' + c.minNilai : 'cukup menyelesaikan tiap paket'}). <b>${belum}</b> siswa belum lulus semua paket. Daftar dihitung dari pengaturan <b>tersimpan</b>; tekan <b>Terbitkan ke Siswa</b> agar siswa melihat hasilnya.${G.ubah ? ' <b>Ada perubahan yang belum disimpan.</b>' : ''}</span></div>
+      <div class="sr-saring"><select id="sr-saring" aria-label="Kategori"><option value="">Semua kategori</option>${pilihan(c.kategori.map((k, i) => [String(i), k.nama]), G.fKat)}</select>
+        <input type="search" id="sr-cari-p" class="sr-cari" placeholder="Cari nama / kelas..." value="${esc(G.fCari)}">
+        <button type="button" class="sr-btn emas" data-act="unduh-daftar"><i class="fa-solid fa-file-pdf"></i> Unduh PDF (semua)</button></div>
+      <div id="sr-daftar-p">${htmlBarisPenerima()}</div></div>`;
+  }
+
+  // ---------- tab Kategori & Desain ----------
+  function htmlKartu(k, i) {
+    const u = uraiK(k), n = (G.penerima[k.id] || []).length, rank = k.tipe === 'peringkat_nilai' || k.tipe === 'peringkat_rajin';
+    const gOpt = (u.legacy ? `<option value="" selected>Bawaan lama: ${esc(P.namaDesain(k.desain, k.warna))}</option>` : '') + pilihan(P.infoGaya().map(g => [g.id, g.nama]), u.gaya);
+    const pNow = u.legacy ? '' : (adaSeed(u) ? 'xacak' : u.palet);
+    const pOpt = (u.legacy ? '<option value="" selected>Pilih palet…</option>' : '') + pilihan(P.infoPalet().map(p => [p.id, p.nama]).concat([['kustom', 'Warna Kustom'], ['xacak', 'Palet Acak (tak terbatas)']]), pNow);
+    const w = k.warna || WARNA_AWAL;
+    const seed = adaSeed(u) ? `<div class="sr-seed"><span>Palet acak</span><button type="button" class="sr-btn kecil" data-act="seed" data-i="${i}" data-d="-1" aria-label="Sebelumnya"><i class="fa-solid fa-chevron-left"></i></button><b>#${noSeed(u)}</b><button type="button" class="sr-btn kecil" data-act="seed" data-i="${i}" data-d="1" aria-label="Berikutnya"><i class="fa-solid fa-chevron-right"></i></button><button type="button" class="sr-btn kecil" data-act="seed" data-i="${i}" data-d="0"><i class="fa-solid fa-shuffle"></i> Acak</button></div>` : '';
+    const kus = (!u.legacy && u.palet === 'kustom') ? `<div class="sr-kustom on"><label>Warna utama <input type="color" data-kat="${i}" data-kf="wu" value="${esc(w.u)}"></label><label>Warna aksen <input type="color" data-kat="${i}" data-kf="wa" value="${esc(w.a)}"></label></div>` : '';
+    const param = rank ? `<div class="sr-f"><label>Jumlah peringkat</label><input type="number" min="1" max="50" data-kat="${i}" data-kf="n" value="${k.n}"></div>`
+      : ((k.tipe === 'ambang_nilai' || k.tipe === 'ambang_percobaan') ? `<div class="sr-f"><label>${k.tipe === 'ambang_nilai' ? 'Nilai minimal' : 'Percobaan minimal'}</label><input type="number" min="${k.tipe === 'ambang_nilai' ? 0 : 1}" data-kat="${i}" data-kf="ambang" value="${k.ambang}"></div>` : '');
+    const tipeOpt = Object.keys(TIPE).map(t => [t, TIPE[t]]);
+    return `<article class="sr-kc${k.aktif ? '' : ' mati'}" data-i="${i}">
+      <div class="sr-kc-sw" aria-hidden="true">${swatch(k)}</div>
+      <div class="sr-kc-hd"><label class="sr-sakelar"><input type="checkbox" data-kat="${i}" data-kf="aktif" ${k.aktif ? 'checked' : ''}><span class="sr-rel"></span><span><b>${esc(k.nama)}</b></span></label><span class="sr-tag${k.bawaan ? ' bawaan' : ''}">${k.bawaan ? 'Bawaan' : 'Kustom'}</span></div>
+      <p class="sr-kc-ket">${esc(ringkasAturan(k))} · <b>${k.aktif ? n + ' penerima' : 'nonaktif'}</b></p>
+      <div class="sr-kc-des"><div class="sr-lbl"><i class="fa-solid fa-palette"></i> Desain sertifikat</div>
+        <div class="sr-kc-grid">
+          <div class="sr-f"><label>Gaya bingkai</label><select data-kat="${i}" data-kf="gaya">${gOpt}</select></div>
+          <div class="sr-f"><label>Palet warna</label><select data-kat="${i}" data-kf="palet">${pOpt}</select></div>
+          <div class="sr-f"><label>Huruf</label><select data-kat="${i}" data-kf="huruf">${pilihan(P.infoHuruf().map(h => [h.id, h.nama]), k.huruf || 'klasik')}</select></div>
+          <div class="sr-f"><label>Hiasan penghargaan</label><select data-kat="${i}" data-kf="hiasan">${pilihan(P.infoHiasan().map(h => [h.id, h.nama]), k.hiasan || 'medali')}</select></div>
+          <div class="sr-f"><label>Judul</label><input type="text" maxlength="50" data-kat="${i}" data-kf="judul" value="${esc(k.judul)}"></div>
+          <div class="sr-f"><label>Syarat penerima</label><select data-kat="${i}" data-kf="tipe" ${k.bawaan ? 'disabled' : ''}>${pilihan(tipeOpt, k.tipe)}</select></div>
+        </div>${seed}${kus}${param ? `<div class="sr-kc-grid" style="margin-top:.6rem">${param}</div>` : ''}</div>
+      <div class="sr-kc-aksi"><button type="button" class="sr-btn" data-act="pv" data-i="${i}"><i class="fa-solid fa-eye"></i> Pratinjau besar</button>
+        <button type="button" class="sr-btn" data-act="acak-k" data-i="${i}"><i class="fa-solid fa-dice"></i> Acak desain</button>
+        <button type="button" class="sr-btn emas" data-act="galeri" data-i="${i}"><i class="fa-solid fa-wand-magic-sparkles"></i> Galeri tak terbatas</button>
+        <button type="button" class="sr-btn" data-act="gandakan" data-i="${i}"><i class="fa-solid fa-clone"></i> Gandakan</button>
+        <button type="button" class="sr-btn" data-act="edit" data-i="${i}"><i class="fa-solid fa-pen"></i> Atur lanjutan</button>
+        ${k.bawaan ? '' : `<button type="button" class="sr-btn bahaya" data-act="hapus-k" data-i="${i}"><i class="fa-solid fa-trash"></i> Hapus</button>`}</div></article>`;
+  }
+  function panelDesain() {
+    const c = G.cfg, tot = P.infoGaya().length * (P.infoPalet().length + 1) * P.infoHiasan().length * P.infoHuruf().length;
+    return `<div class="sr-panel"><p class="sr-sub">Tiap kategori punya desain sendiri. Tersedia <b>${P.infoGaya().length} gaya</b> × <b>${P.infoPalet().length} palet</b> × <b>${P.infoHiasan().length} hiasan</b> × <b>${P.infoHuruf().length} huruf</b> (± ${tot.toLocaleString('id-ID')} kombinasi) ditambah <b>palet acak tak terbatas</b> dan warna kustom bebas. Buka <b>Galeri tak terbatas</b> untuk menjelajah desain baru tanpa henti.</p>
+      <div class="sr-kc-wrap">${c.kategori.map(htmlKartu).join('')}</div>
+      <div class="sr-baris" style="justify-content:space-between"><button type="button" class="sr-btn" data-act="tambah" ${c.kategori.length >= 12 ? 'disabled' : ''}><i class="fa-solid fa-plus"></i> Tambah Kategori Khusus</button>${tombolSimpan('Simpan Kategori')}</div>
+      ${G.ubah ? '<div class="sr-info emas"><i class="fa-solid fa-triangle-exclamation"></i><span>Ada perubahan yang belum disimpan.</span></div>' : ''}</div>`;
+  }
+  function segarkanKartu(i) {
+    const isi = $('sr-isi'), el = isi && isi.querySelector('.sr-kc[data-i="' + i + '"]'), k = G.cfg.kategori[i]; if (!el || !k) return;
+    const t = document.createElement('div'); t.innerHTML = htmlKartu(k, i); el.replaceWith(t.firstElementChild);
+  }
+  function swatchTunda(i) {
+    clearTimeout(tundaSw[i]);
+    tundaSw[i] = setTimeout(() => { const isi = $('sr-isi'), el = isi && isi.querySelector('.sr-kc[data-i="' + i + '"] .sr-kc-sw'), k = G.cfg.kategori[i]; if (el && k) el.innerHTML = swatch(k); }, 160);
+  }
+  function ubahKat(e) {
+    const t = e.target, i = Number(t.getAttribute('data-kat')), kf = t.getAttribute('data-kf'), k = G.cfg.kategori[i]; if (!k) return;
+    const nilai = t.type === 'checkbox' ? t.checked : t.value, u = uraiK(k);
+    if (e.type === 'input' && (t.tagName === 'SELECT' || t.type === 'checkbox')) return;
+    if (kf === 'gaya') { if (!nilai) return; k.desain = nilai + '-' + (u.legacy ? 'emas' : u.palet); }
+    else if (kf === 'palet') {
+      if (!nilai) return; let v = nilai; if (v === 'xacak') v = 'x' + (1 + rand(99999));
+      if (v === 'kustom' && !k.warna) k.warna = Object.assign({}, WARNA_AWAL);
+      k.desain = (u.legacy ? 'klasik' : u.gaya) + '-' + v;
+    }
+    else if (kf === 'wu' || kf === 'wa') { k.warna = Object.assign({}, k.warna || WARNA_AWAL, { [kf === 'wu' ? 'u' : 'a']: nilai }); if (u.legacy || u.palet !== 'kustom') k.desain = (u.legacy ? 'klasik' : u.gaya) + '-kustom'; }
+    else if (kf === 'tipe') { k.tipe = nilai; if (nilai === 'ambang_nilai' && !(k.ambang > 0)) k.ambang = 85; if (nilai === 'ambang_percobaan' && !(k.ambang >= 1)) k.ambang = 5; }
+    else if (kf === 'n' || kf === 'ambang') k[kf] = Number(nilai);
+    else if (kf === 'aktif') k.aktif = !!nilai;
+    else k[kf] = nilai;
+    tandaiUbah();
+    if (e.type === 'input' || kf === 'judul' || kf === 'teks') { swatchTunda(i); return; }
+    segarkanKartu(i);
+  }
+  function acakKartu(i) { const k = G.cfg.kategori[i], a = desainAcak(); k.desain = a.id; k.hiasan = a.hiasan; tandaiUbah(); segarkanKartu(i); }
+  function geserSeed(i, d) {
+    const k = G.cfg.kategori[i], u = uraiK(k); if (!adaSeed(u)) return;
+    const n = d === 0 ? 1 + rand(99999) : Math.max(0, Math.min(999999, noSeed(u) + d));
+    k.desain = u.gaya + '-x' + n; tandaiUbah(); segarkanKartu(i);
+  }
+  function gandakan(i) {
+    if (G.cfg.kategori.length >= 12) { toast('Maksimal 12 kategori.', 'info'); return; }
+    const k = salin(G.cfg.kategori[i]); k.id = ''; k.bawaan = false; k.nama = (k.nama + ' (salinan)').slice(0, 60);
+    G.cfg.kategori.splice(i + 1, 0, k); tandaiUbah(); render(); toast('Kategori digandakan. Ubah desainnya lalu simpan.', 'success');
+  }
+  async function hapusLangsung(i) {
+    const k = G.cfg.kategori[i]; if (!k || k.bawaan) return;
+    const ya = await Dialog.konfirmasi({ judul: 'Hapus Kategori?', tipe: 'peringkat', ikon: 'fa-trash', pesan: `Kategori **${k.nama}** akan dihapus dari pengaturan (berlaku setelah Anda menyimpan).`, teksYa: 'Ya, Hapus' });
+    if (!ya) return; G.cfg.kategori.splice(i, 1); tandaiUbah(); render();
+  }
+
+  // ---------- galeri desain tak terbatas ----------
+  function bukaGaleri(i) {
+    GAL = { i, item: [] };
+    bukaModal({ lebar: true, ikon: 'fa-wand-magic-sparkles', judul: 'Galeri Desain Tak Terbatas', sub: 'Setiap kali memuat, muncul desain baru yang berbeda. Ketuk desain untuk memakainya.',
+      body: '<div class="sr-galeri" id="sr-gal"></div>',
+      foot: '<button type="button" class="sr-btn" data-act="gal-acak"><i class="fa-solid fa-shuffle"></i> Mulai ulang</button><span class="sr-sp"></span><button type="button" class="sr-btn" data-act="tutup">Tutup</button><button type="button" class="sr-btn utama" data-act="gal-lagi"><i class="fa-solid fa-plus"></i> Muat lebih banyak</button>' });
+    tambahGaleri(12);
+  }
+  function tambahGaleri(n) {
+    if (!GAL) return; const k = G.cfg.kategori[GAL.i], el = $('sr-gal'); if (!k || !el) return;
+    let h = '';
+    for (let j = 0; j < n; j++) {
+      const a = desainAcak(), huruf = P.infoHuruf()[rand(3)].id, idx = GAL.item.length;
+      GAL.item.push({ id: a.id, hiasan: a.hiasan, huruf });
+      const svg = P.pratinjauSvg(rakit(Object.assign({}, k, { desain: a.id, hiasan: a.hiasan, huruf }), Object.assign({ peringkat: contohPeringkat(k) }, CONTOH), tampilGuru()));
+      h += `<button type="button" class="sr-gal-i" data-act="gal-pilih" data-g="${idx}"><div class="sr-th">${svg}</div><small>${esc(P.namaDesain(a.id, k.warna))}</small></button>`;
+    }
+    el.insertAdjacentHTML('beforeend', h);
+  }
+  function pilihGaleri(g) {
+    const it = GAL && GAL.item[g], i = GAL && GAL.i, k = G.cfg.kategori[i]; if (!it || !k) return;
+    k.desain = it.id; k.hiasan = it.hiasan; k.huruf = it.huruf; tutupModal(); tandaiUbah(); segarkanKartu(i); toast('Desain dipakai. Jangan lupa simpan.', 'success');
+  }
+
+  // ---------- tab Penandatanganan ----------
+  function panelTtd() {
+    const c = G.cfg, p = c.penandatangan;
+    return `<div class="sr-panel"><div class="sr-dua2">
+      <div><div class="sr-lbl sr-judul-k">Data penandatangan</div><div class="sr-form">
+        <div class="sr-f"><label>Nama guru (beserta gelar)</label><input type="text" maxlength="80" data-f="penandatangan.nama" value="${esc(p.nama)}" placeholder="Contoh: Ni Made Sulastri, S.Pd."></div>
+        <div class="sr-f"><label>Label NIP</label><input type="text" list="sr-lbl-nip" maxlength="20" data-f="penandatangan.labelNip" value="${esc(p.labelNip)}"><datalist id="sr-lbl-nip"><option value="NIP PPPK"><option value="NIP"><option value="NIPPPK"><option value="NUPTK"></datalist></div>
+        <div class="sr-f"><label>Nomor NIP</label><input type="text" maxlength="30" data-f="penandatangan.nip" value="${esc(p.nip)}" placeholder="mis. 198805122022211009"></div>
+        <div class="sr-f"><label>Jabatan</label><input type="text" maxlength="60" data-f="penandatangan.jabatan" value="${esc(p.jabatan)}" placeholder="Guru Mata Pelajaran"></div>
+        <div class="sr-f"><label>Kota penerbitan</label><input type="text" maxlength="40" data-f="sekolah.kota" value="${esc(c.sekolah.kota)}"></div>
+        <div class="sr-f"><label>Tanggal terbit</label><input type="date" data-f="tanggal" value="${esc(c.tanggal)}"><small>Kosong = tanggal saat sertifikat diunduh.</small></div></div></div>
+      <div><div class="sr-lbl sr-judul-k">Tanda tangan guru</div><div class="sr-kotak">${c.ttd ? `<img src="${esc(c.ttd)}" alt="Tanda tangan">` : '<span class="sr-kosong-g">Belum ada tanda tangan</span>'}</div>
+        <div class="sr-baris"><button type="button" class="sr-btn kecil" data-act="ttd-unggah"><i class="fa-solid fa-upload"></i> Unggah</button><button type="button" class="sr-btn kecil" data-act="ttd-gambar"><i class="fa-solid fa-pen"></i> Gambar langsung</button>${c.ttd ? '<button type="button" class="sr-btn kecil bahaya" data-act="ttd-hapus"><i class="fa-solid fa-trash"></i> Hapus</button>' : ''}</div>
+        <div class="sr-lbl sr-judul-k" style="margin-top:1rem">Cap guru</div>
+        <div class="sr-seg" role="radiogroup"><label><input type="radio" name="sr-cap" data-f="cap.mode" value="otomatis" ${c.cap.mode === 'otomatis' ? 'checked' : ''}> Dibuat otomatis</label><label><input type="radio" name="sr-cap" data-f="cap.mode" value="unggah" ${c.cap.mode === 'unggah' ? 'checked' : ''}> Unggah cap sendiri</label><label><input type="radio" name="sr-cap" data-f="cap.mode" value="tanpa" ${c.cap.mode === 'tanpa' ? 'checked' : ''}> Tanpa cap</label></div>
+        <div class="sr-kotak">${c.cap.mode === 'unggah' ? (c.cap.img ? `<img src="${esc(c.cap.img)}" alt="Cap">` : '<span class="sr-kosong-g">Belum ada gambar cap</span>') : (c.cap.mode === 'otomatis' ? '<span class="sr-kosong-g"><i class="fa-solid fa-stamp"></i> Cap bundar bertuliskan nama sekolah &amp; nama guru dibuat otomatis (lihat Pratinjau).</span>' : '<span class="sr-kosong-g">Sertifikat tanpa cap</span>')}</div>
+        ${c.cap.mode === 'unggah' ? '<div class="sr-baris"><button type="button" class="sr-btn kecil" data-act="cap-unggah"><i class="fa-solid fa-upload"></i> Unggah cap</button></div>' : ''}
+        <input type="file" id="sr-berkas" accept="image/png,image/jpeg,image/webp" class="hidden" style="display:none"></div></div>
+      <div class="sr-baris" style="justify-content:flex-end;margin-top:1rem">${tombolSimpan('Simpan')}</div></div>`;
+  }
+
+  // ---------- tab Syarat & Teks ----------
+  function panelSyarat() {
+    const c = G.cfg;
+    return `<div class="sr-panel"><div class="sr-dua2">
+      <div><div class="sr-lbl sr-judul-k">Syarat penerima</div>
+        <div class="sr-f"><label for="sr-min">Nilai lulus minimal tiap paket</label><input id="sr-min" type="number" min="0" max="100" step="1" data-f="minNilai" data-num="1" value="${c.minNilai}"><small>0 = cukup menyelesaikan (mencoba) tiap paket. Isi mis. 60 bila nilai terbaik tiap paket harus ≥ 60.</small></div>
+        <div class="sr-lbl" style="margin:1rem 0 .4rem">Paket latihan yang dihitung</div>
+        <div class="sr-chips">${G.paket.length ? G.paket.map(x => `<span class="sr-chip"><i class="fa-solid fa-graduation-cap"></i>${esc(x.judul)}</span>`).join('') : '<span class="sr-sub" style="margin:0">Belum ada paket latihan. Jadikan ujian sebagai latihan lewat menu Kelola Ujian atau Latihan Siswa.</span>'}</div>
+        <p class="sr-sub" style="margin-top:.7rem">Hanya siswa yang lulus <b>semua paket yang dicentang</b> yang mendapat sertifikat.</p></div>
+      <div><div class="sr-lbl sr-judul-k">Teks pada sertifikat</div><div class="sr-form">
+        <div class="sr-f"><label>Nama sekolah</label><input type="text" maxlength="80" data-f="sekolah.nama" value="${esc(c.sekolah.nama)}"></div>
+        <div class="sr-f"><label>Tahun pelajaran</label><input type="text" maxlength="20" data-f="tahunAjaran" value="${esc(c.tahunAjaran)}" placeholder="2026/2027"></div></div>
+        <div class="sr-lbl" style="margin:1rem 0 .4rem">Judul &amp; uraian per kategori</div>
+        ${c.kategori.map((k, i) => `<details class="sr-lama"><summary>${esc(k.nama)}</summary><div class="sr-form" style="margin-top:.5rem"><div class="sr-f"><label>Judul</label><input type="text" maxlength="50" data-kat="${i}" data-kf="judul" value="${esc(k.judul)}"></div><div class="sr-f"><label>Uraian</label><textarea maxlength="320" data-kat="${i}" data-kf="teks">${esc(k.teks)}</textarea><small>Gunakan {nama}, {kelas}, {peringkat}, {rata}, {percobaan}, {kategori} untuk data otomatis.</small></div></div></details>`).join('')}</div></div>
+      <div class="sr-baris" style="justify-content:flex-end;margin-top:1rem">${tombolSimpan('Simpan')}</div></div>`;
+  }
+
   function render() {
     const isi = $('sr-isi'); if (!isi || !G.cfg) return;
-    const c = G.cfg, p = c.penandatangan, skrol = window.scrollY;
-    const r = G.ringkasan;
-    isi.innerHTML = `
-    <div class="sr-bar ${c.aktif ? 'aktif' : ''} ${G.ubah ? 'ubah' : ''}" id="sr-bar"><div class="sr-status"><span class="sr-dot"></span><span id="sr-status-teks">${statusTeks()}</span></div>
-      <div class="sr-aksi"><button type="button" class="sr-btn" data-act="segarkan"><i class="fa-solid fa-rotate"></i> Segarkan</button>
-      <button type="button" class="sr-btn utama" id="sr-simpan" data-act="simpan" ${G.ubah && !G.menyimpan ? '' : 'disabled'}>${G.menyimpan ? '<i class="fa-solid fa-circle-notch fa-spin"></i> Menyimpan...' : '<i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan'}</button></div></div>
-
-    <div class="sr-stat"><div><b>${r.jumlahPaket || 0}</b><span>Paket latihan Anda</span></div><div><b>${r.siswaKelas9 || 0}</b><span>Siswa Kelas 9</span></div><div><b>${r.siswaLulus || 0}</b><span>Lulus semua latihan</span></div></div>
-
-    <div class="sr-card"><h3><i class="fa-solid fa-power-off"></i> Aktivasi &amp; Syarat</h3>
-      <p class="sr-sub">Sertifikat hanya muncul di akun siswa <b>Kelas 9</b> yang sudah menyelesaikan <b>semua paket latihan</b> milik Anda (yang berlaku untuk kelasnya). Selama dinonaktifkan, menu Sertifikat siswa menampilkan "belum diaktifkan".</p>
-      <label class="sr-sakelar"><input type="checkbox" data-f="aktif" ${c.aktif ? 'checked' : ''}><span class="sr-rel"></span><span><b>Aktifkan sertifikat untuk siswa Kelas 9</b><small>Siswa dapat mengunduh PDF dari akunnya.</small></span></label>
-      <div class="sr-grid" style="margin-top:1rem"><div class="sr-f"><label for="sr-min">Nilai minimal tiap paket latihan</label><input id="sr-min" type="number" min="0" max="100" step="1" data-f="minNilai" data-num="1" value="${c.minNilai}"><small>0 = cukup menyelesaikan (mencoba) tiap paket. Isi mis. 70 bila nilai terbaik tiap paket harus ≥ 70.</small></div></div>
-      <div class="sr-lbl" style="margin-top:.9rem">Paket latihan yang dihitung</div>
-      <div class="sr-chips">${G.paket.length ? G.paket.map(x => `<span class="sr-chip"><i class="fa-solid fa-graduation-cap"></i>${esc(x.judul)}</span>`).join('') : '<span class="sr-sub" style="margin:0">Belum ada paket latihan. Jadikan ujian sebagai latihan lewat menu Kelola Ujian atau Latihan Siswa.</span>'}</div></div>
-
-    <div class="sr-card"><h3><i class="fa-solid fa-signature"></i> Penandatangan</h3>
-      <p class="sr-sub">Tampil di bagian kanan bawah sertifikat.</p>
-      <div class="sr-grid">
-        <div class="sr-f"><label>Nama guru (beserta gelar)</label><input type="text" maxlength="80" data-f="penandatangan.nama" value="${esc(p.nama)}" placeholder="Contoh: Ni Made Sulastri, S.Pd."></div>
-        <div class="sr-f"><label>Jenis nomor</label><input type="text" list="sr-lbl-nip" maxlength="20" data-f="penandatangan.labelNip" value="${esc(p.labelNip)}"><datalist id="sr-lbl-nip"><option value="NIP PPPK"><option value="NIP"><option value="NIPPPK"><option value="NUPTK"></datalist></div>
-        <div class="sr-f"><label>Nomor (NIP PPPK)</label><input type="text" maxlength="30" data-f="penandatangan.nip" value="${esc(p.nip)}" placeholder="Contoh: 19850512 202421 2 003"></div>
-        <div class="sr-f"><label>Jabatan</label><input type="text" maxlength="60" data-f="penandatangan.jabatan" value="${esc(p.jabatan)}" placeholder="Guru Mata Pelajaran IPA"></div>
-        <div class="sr-f"><label>Nama sekolah</label><input type="text" maxlength="80" data-f="sekolah.nama" value="${esc(c.sekolah.nama)}"></div>
-        <div class="sr-f"><label>Kota / tempat</label><input type="text" maxlength="40" data-f="sekolah.kota" value="${esc(c.sekolah.kota)}"></div>
-        <div class="sr-f"><label>Tanggal terbit</label><input type="date" data-f="tanggal" value="${esc(c.tanggal)}"><small>Kosong = tanggal saat sertifikat diunduh.</small></div>
-        <div class="sr-f"><label>Tahun pelajaran</label><input type="text" maxlength="20" data-f="tahunAjaran" value="${esc(c.tahunAjaran)}" placeholder="2026/2027"></div>
-      </div></div>
-
-    <div class="sr-card"><h3><i class="fa-solid fa-pen-nib"></i> Tanda Tangan &amp; Cap</h3>
-      <p class="sr-sub">Tanda tangan boleh diunggah dari foto/pindaian (latar putih otomatis dibuat transparan) atau digambar langsung. Bila dikosongkan, ruang tanda tangan dibiarkan kosong untuk ditandatangani manual setelah dicetak.</p>
-      <div class="sr-media"><div><div class="sr-lbl">Tanda tangan</div><div class="sr-kotak">${c.ttd ? `<img src="${esc(c.ttd)}" alt="Tanda tangan">` : '<span class="sr-kosong-g">Belum ada tanda tangan</span>'}</div>
-          <div class="sr-baris"><button type="button" class="sr-btn kecil" data-act="ttd-unggah"><i class="fa-solid fa-upload"></i> Unggah</button><button type="button" class="sr-btn kecil" data-act="ttd-gambar"><i class="fa-solid fa-pen"></i> Gambar langsung</button>${c.ttd ? '<button type="button" class="sr-btn kecil bahaya" data-act="ttd-hapus"><i class="fa-solid fa-trash"></i> Hapus</button>' : ''}</div></div>
-        <div><div class="sr-lbl">Cap guru</div>
-          <div class="sr-seg" role="radiogroup"><label><input type="radio" name="sr-cap" data-f="cap.mode" value="otomatis" ${c.cap.mode === 'otomatis' ? 'checked' : ''}> Dibuatkan otomatis</label><label><input type="radio" name="sr-cap" data-f="cap.mode" value="unggah" ${c.cap.mode === 'unggah' ? 'checked' : ''}> Unggah cap sendiri</label><label><input type="radio" name="sr-cap" data-f="cap.mode" value="tanpa" ${c.cap.mode === 'tanpa' ? 'checked' : ''}> Tanpa cap</label></div>
-          <div class="sr-kotak">${c.cap.mode === 'unggah' ? (c.cap.img ? `<img src="${esc(c.cap.img)}" alt="Cap">` : '<span class="sr-kosong-g">Belum ada gambar cap</span>') : (c.cap.mode === 'otomatis' ? '<span class="sr-kosong-g"><i class="fa-solid fa-stamp"></i> Cap bundar bertuliskan nama sekolah &amp; nama guru dibuat otomatis (lihat Pratinjau).</span>' : '<span class="sr-kosong-g">Sertifikat tanpa cap</span>')}</div>
-          ${c.cap.mode === 'unggah' ? '<div class="sr-baris"><button type="button" class="sr-btn kecil" data-act="cap-unggah"><i class="fa-solid fa-upload"></i> Unggah cap</button></div>' : ''}</div></div>
-      <input type="file" id="sr-berkas" accept="image/png,image/jpeg,image/webp" class="hidden" style="display:none"></div>
-
-    <div class="sr-card"><h3><i class="fa-solid fa-award"></i> Kategori Sertifikat</h3>
-      <p class="sr-sub">Tiap kategori punya aturan penerima, teks, dan <b>desain sendiri</b> — pilih dari ratusan kombinasi gaya &amp; warna (atau warna kustom). Kategori <b>Peserta Latihan TKA</b> untuk siswa yang telah menyelesaikan latihan TKA sudah tersedia; Anda juga bisa menambah kategori sendiri (maks. 12).</p>
-      ${c.kategori.map(htmlKategori).join('')}
-      <div class="sr-baris"><button type="button" class="sr-btn emas" data-act="tambah" ${c.kategori.length >= 12 ? 'disabled' : ''}><i class="fa-solid fa-plus"></i> Tambah Kategori Lain</button></div>
-      ${G.ubah ? '<div class="sr-info emas"><i class="fa-solid fa-triangle-exclamation"></i><span>Ada perubahan yang belum disimpan. Daftar penerima di atas dihitung dari pengaturan <b>tersimpan</b>; simpan dulu untuk memperbarui.</span></div>' : ''}
-      <div class="sr-info"><i class="fa-solid fa-circle-info"></i><span>Peringkat dihitung dari <b>rata-rata nilai terbaik tiap paket</b> (kategori nilai) dan <b>jumlah percobaan</b> (kategori terajin). Siswa dengan nilai sama mendapat peringkat yang sama. Hanya siswa yang lulus semua latihan yang dihitung.</span></div></div>`;
+    const skrol = window.scrollY;
+    const panel = G.tab === 'desain' ? panelDesain() : (G.tab === 'ttd' ? panelTtd() : (G.tab === 'syarat' ? panelSyarat() : panelPenerima()));
+    isi.innerHTML = htmlKepala() + htmlStat() + htmlTab() + panel;
     window.scrollTo(0, skrol);
   }
+  async function terbitkan() {
+    if (G.menyimpan) return;
+    if (!G.cfg.aktif) { G.cfg.aktif = true; G.ubah = true; }
+    if (!G.ubah) { toast('Semua pengaturan sudah tersimpan dan terbit untuk siswa.', 'success'); return; }
+    await simpan();
+  }
+  async function unduhDaftar(btn) {
+    const l = daftarPenerima(); if (!l.length) { toast('Belum ada penerima untuk diunduh.', 'info'); return; }
+    const teks = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Menyiapkan...';
+    try {
+      const tamp = tampilGuru(); await P.unduh(l.map(x => rakit(x.k, x.p, tamp)), 'Sertifikat_' + (G.fKat !== '' && G.cfg.kategori[Number(G.fKat)] ? G.cfg.kategori[Number(G.fKat)].nama : 'Semua_Kategori'));
+      toast(l.length + ' sertifikat dimasukkan ke satu berkas PDF.', 'success');
+    } catch (e) { toast((e && e.message) || 'PDF gagal dibuat.', 'error'); }
+    btn.disabled = false; btn.innerHTML = teks;
+  }
+  async function unduhSatu(ki, pj) {
+    const k = G.cfg.kategori[ki], p = k && (G.penerima[k.id] || [])[pj]; if (!p) return;
+    try { await P.unduh([rakit(k, p, tampilGuru())], 'Sertifikat_' + k.nama + '_' + p.nama); toast('PDF diunduh.', 'success'); } catch (e) { toast((e && e.message) || 'PDF gagal dibuat.', 'error'); }
+  }
+
   function statusTeks() {
     const c = G.cfg; if (!c) return '';
-    return (c.aktif ? '<b>Sertifikat AKTIF</b> untuk siswa Kelas 9' : '<b>Sertifikat belum aktif</b> — siswa belum melihat menunya') + (G.ubah ? ' · <span style="color:#b26a00">ada perubahan belum disimpan</span>' : '');
+    return (c.aktif ? 'Aktif — siswa kelas 9 yang memenuhi syarat dapat mengunduh sertifikat.' : 'Nonaktif — menu Sertifikat siswa kosong sampai Anda mengaktifkan.') + (G.ubah ? ' <span style="color:#b26a00">· ada perubahan belum disimpan</span>' : '');
   }
   function tandaiUbah() {
     G.ubah = true;
@@ -188,7 +362,8 @@ const Sertifikat = (function () {
   }
 
   async function simpan() {
-    if (G.menyimpan || !G.ubah) return;
+    if (G.menyimpan) return;
+    if (!G.ubah) { toast('Belum ada perubahan untuk disimpan.', 'info'); return; }
     G.menyimpan = true; render();
     const rs = await api('simpanSertifikatGuru', { guruId: state.user && state.user.id, config: G.cfg });
     G.menyimpan = false;
@@ -227,7 +402,7 @@ const Sertifikat = (function () {
     m.innerHTML = `<div class="sr-modal${o.lebar ? ' lebar' : ''}"><header><span class="sr-medali"><i class="fa-solid ${o.ikon || 'fa-award'}"></i></span><div><h3>${esc(o.judul)}</h3><small>${esc(o.sub || '')}</small></div><button type="button" class="sr-x" data-act="tutup" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></header><div class="sr-body" id="sr-mbody">${o.body}</div><footer>${o.foot || ''}</footer></div>`;
     m.classList.remove('hidden'); document.body.style.overflow = 'hidden';
   }
-  function tutupModal() { const m = $('sr-mb'); if (m) m.classList.add('hidden'); document.body.style.overflow = ''; E = null; PV = null; }
+  function tutupModal() { const m = $('sr-mb'); if (m) m.classList.add('hidden'); document.body.style.overflow = ''; E = null; PV = null; GAL = null; }
 
   // ---------------- pratinjau ----------------
   async function pratinjau(i) {
@@ -285,7 +460,7 @@ const Sertifikat = (function () {
   }
 
   // ---------------- edit kategori ----------------
-  function kategoriBaru() { return { id: '', bawaan: false, aktif: true, nama: 'Kategori Baru', tipe: 'ambang_nilai', n: 3, ambang: 85, skop: 'jenjang', siswaIds: [], desain: 'artdeco-rubi', warna: { u: '#7a540a', a: '#be9228' }, judul: 'SERTIFIKAT PENGHARGAAN', teks: 'atas pencapaiannya dalam kegiatan latihan soal Kelas IX.' }; }
+  function kategoriBaru() { return { id: '', bawaan: false, aktif: true, nama: 'Kategori Baru', tipe: 'ambang_nilai', n: 3, ambang: 85, skop: 'jenjang', siswaIds: [], desain: 'artdeco-rubi', warna: { u: '#7a540a', a: '#be9228' }, huruf: 'klasik', hiasan: 'medali', judul: 'SERTIFIKAT PENGHARGAAN', teks: 'atas pencapaiannya dalam kegiatan latihan soal Kelas IX.' }; }
   function bodyEdit() {
     const k = E.k, rank = k.tipe === 'peringkat_nilai' || k.tipe === 'peringkat_rajin';
     const tipeSel = k.bawaan ? `<div class="sr-f"><label>Aturan penerima</label><input type="text" value="${esc(TIPE[k.tipe])}" disabled></div>`
@@ -300,6 +475,8 @@ const Sertifikat = (function () {
         ${tipeSel}<div class="sr-grid">${param}</div>
         <label class="sr-sakelar"><input type="checkbox" data-e="aktif" ${k.aktif ? 'checked' : ''}><span class="sr-rel"></span><span><b>Kategori aktif</b></span></label>
         <div class="sr-f"><label>Judul sertifikat</label><input type="text" maxlength="50" data-e="judul" value="${esc(k.judul)}"></div>
+        <div class="sr-grid"><div class="sr-f"><label>Huruf</label><select data-e="huruf">${P.infoHuruf().map(h => `<option value="${h.id}" ${(k.huruf || 'klasik') === h.id ? 'selected' : ''}>${esc(h.nama)}</option>`).join('')}</select></div>
+        <div class="sr-f"><label>Hiasan penghargaan</label><select data-e="hiasan">${P.infoHiasan().map(h => `<option value="${h.id}" ${(k.hiasan || 'medali') === h.id ? 'selected' : ''}>${esc(h.nama)}</option>`).join('')}</select></div></div>
         <div class="sr-f"><label>Teks uraian</label><textarea maxlength="320" data-e="teks">${esc(k.teks)}</textarea>
           <div class="sr-phs">${['{peringkat}', '{rata}', '{percobaan}', '{kelas}', '{kategori}'].map(h => `<button type="button" data-act="ph" data-v="${h}">${h}</button>`).join('')}</div><small>Ketuk untuk menyisipkan data otomatis ke teks.</small></div>
       </div><div style="display:grid;gap:.6rem"><div class="sr-lbl">Pratinjau</div><div class="sr-kertas" id="sr-e-kertas"></div></div></div>
@@ -321,6 +498,7 @@ const Sertifikat = (function () {
     const chip = (id, nama, u1, a1) => `<button type="button" class="sr-chipw${!u.legacy && u.palet === id ? ' on' : ''}" data-act="palet" data-v="${id}" title="${esc(nama)}"><span class="sr-swc" style="background:linear-gradient(135deg, ${u1} 0 58%, ${a1} 58% 100%)"></span>${esc(nama)}</button>`;
     return P.infoPalet().map(p => chip(p.id, p.nama, p.u, p.a)).join('')
       + chip('kustom', 'Warna Kustom', w.u, w.a)
+      + `<button type="button" class="sr-chipw${!u.legacy && /^x\d+$/.test(u.palet) ? ' on' : ''}" data-act="palet" data-v="xacak" title="Palet acak tak terbatas"><span class="sr-swc" style="background:conic-gradient(#d9a83c,#12356e,#16a34a,#d6455d,#7c3aed,#d9a83c)"></span>Palet Acak ∞</button>`
       + `<span class="sr-kustom${!u.legacy && u.palet === 'kustom' ? ' on' : ''}"><label>Warna utama <input type="color" data-warna="u" value="${esc(w.u)}"></label><label>Warna aksen <input type="color" data-warna="a" value="${esc(w.a)}"></label></span>`;
   }
   function htmlLama() {
@@ -345,10 +523,10 @@ const Sertifikat = (function () {
   function pilihDesain(aksi, v) {
     const u = uraiE();
     if (aksi === 'gaya') E.k.desain = v + '-' + (u.legacy ? 'emas' : u.palet);
-    else if (aksi === 'palet') { if (v === 'kustom' && !E.k.warna) E.k.warna = Object.assign({}, WARNA_AWAL); E.k.desain = (u.legacy ? 'klasik' : u.gaya) + '-' + v; }
+    else if (aksi === 'palet') { if (v === 'xacak') v = 'x' + (1 + rand(99999)); if (v === 'kustom' && !E.k.warna) E.k.warna = Object.assign({}, WARNA_AWAL); E.k.desain = (u.legacy ? 'klasik' : u.gaya) + '-' + v; }
     else if (aksi === 'desain') E.k.desain = v;
     else if (aksi === 'acak') {
-      const g = P.infoGaya(), p = P.infoPalet(); E.k.desain = g[Math.floor(Math.random() * g.length)].id + '-' + p[Math.floor(Math.random() * p.length)].id;
+      const a = desainAcak(); E.k.desain = a.id; E.k.hiasan = a.hiasan;
     }
     segarkanDesain(true);
   }
@@ -388,20 +566,33 @@ const Sertifikat = (function () {
   function pasangPeristiwa() {
     const isi = $('sr-isi'); if (!isi || isi.dataset.sr) return; isi.dataset.sr = '1';
     isi.addEventListener('input', (e) => {
+      if (e.target.id === 'sr-cari-p') { G.fCari = e.target.value; const d = $('sr-daftar-p'); if (d) d.innerHTML = htmlBarisPenerima(); return; }
+      if (e.target.getAttribute && e.target.getAttribute('data-kf')) { ubahKat(e); return; }
       const f = e.target.getAttribute && e.target.getAttribute('data-f'); if (!f || e.target.type === 'checkbox' || e.target.type === 'radio') return;
       aturJalur(G.cfg, f, e.target.getAttribute('data-num') ? Number(e.target.value) : e.target.value); tandaiUbah();
     });
     isi.addEventListener('change', (e) => {
+      if (e.target.id === 'sr-saring') { G.fKat = e.target.value; const d = $('sr-daftar-p'); if (d) d.innerHTML = htmlBarisPenerima(); return; }
+      if (e.target.getAttribute && e.target.getAttribute('data-kf')) { ubahKat(e); return; }
       const f = e.target.getAttribute && e.target.getAttribute('data-f'); if (!f) return;
       if (e.target.type === 'checkbox') aturJalur(G.cfg, f, e.target.checked);
       else if (e.target.type === 'radio') { if (e.target.checked) aturJalur(G.cfg, f, e.target.value); }
       else return;
-      tandaiUbah(); if (f === 'cap.mode') render();
+      tandaiUbah(); if (f === 'cap.mode' || f === 'aktif') render();
     });
     isi.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-act]'); if (!b || !isi.contains(b)) return;
       const a = b.getAttribute('data-act'), i = Number(b.getAttribute('data-i'));
       if (a === 'simpan') simpan();
+      else if (a === 'tab') { G.tab = b.getAttribute('data-v'); render(); }
+      else if (a === 'terbitkan') terbitkan();
+      else if (a === 'seed') geserSeed(i, Number(b.getAttribute('data-d')));
+      else if (a === 'acak-k') acakKartu(i);
+      else if (a === 'galeri') bukaGaleri(i);
+      else if (a === 'gandakan') gandakan(i);
+      else if (a === 'hapus-k') hapusLangsung(i);
+      else if (a === 'unduh-daftar') unduhDaftar(b);
+      else if (a === 'unduh-satu') unduhSatu(Number(b.getAttribute('data-ki')), Number(b.getAttribute('data-pj')));
       else if (a === 'segarkan') { if (G.ubah) { const ya = await Dialog.konfirmasi({ judul: 'Muat Ulang?', tipe: 'peringkat', ikon: 'fa-rotate', pesan: 'Perubahan yang belum disimpan akan hilang.', teksYa: 'Ya, Muat Ulang' }); if (!ya) return; G.ubah = false; G.cfg = null; } muat(b); }
       else if (a === 'ttd-unggah') pilihBerkas('ttd');
       else if (a === 'cap-unggah') pilihBerkas('cap');
@@ -417,6 +608,9 @@ const Sertifikat = (function () {
       const b = e.target.closest('[data-act]'); if (!b || !m.contains(b)) return;
       const a = b.getAttribute('data-act');
       if (a === 'tutup') tutupModal();
+      else if (a === 'gal-lagi') tambahGaleri(12);
+      else if (a === 'gal-acak') { const el = $('sr-gal'); if (el && GAL) { el.innerHTML = ''; GAL.item = []; tambahGaleri(12); } }
+      else if (a === 'gal-pilih') pilihGaleri(Number(b.getAttribute('data-g')));
       else if (a === 'pv-unduh') unduhPv();
       else if (a === 'pad-hapus') { const c = $('sr-pad'); if (c) { c.getContext('2d').clearRect(0, 0, c.width, c.height); c.dataset.kosong = '1'; } }
       else if (a === 'pad-pakai') pakaiPad();
@@ -450,7 +644,7 @@ const Sertifikat = (function () {
       if (t.type === 'checkbox') { E.k[f] = t.checked; return; }
       E.k[f] = t.value;
       if (f === 'tipe') { if (t.value === 'ambang_nilai' && !(E.k.ambang > 0)) E.k.ambang = 85; if (t.value === 'ambang_percobaan' && !(E.k.ambang >= 1)) E.k.ambang = 5; $('sr-mbody').innerHTML = bodyEdit(); segarkanPvEdit(); }
-      else if (f === 'skop') segarkanPvEdit();
+      else if (f === 'skop' || f === 'huruf' || f === 'hiasan') segarkanPvEdit();
     });
   }
   pasangPeristiwa();
