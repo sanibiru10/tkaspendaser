@@ -356,7 +356,7 @@ const Leaderboard = (function () {
         }
       };
       const pf = muatFoto(), fotoSiap = F.dimuat;
-      await Promise.all([kerja(), kerja(), kerja(), kerja(), fotoSiap ? null : pf]);
+      await Promise.all([kerja(), kerja(), kerja(), kerja(), fotoSiap ? null : pf, window.LbKecuali ? LbKecuali.muat() : null]);
       if (fotoSiap) pf.then(b => { if (b && S.dimuat) { try { render(); } catch (e) { } } });
       S.rekap = baru; S.dimuat = true; S.waktu = Date.now();
       if (gagal) { ok = false; toast(gagal + ' ujian gagal dimuat; data sebelumnya (jika ada) tetap dipakai.', 'error'); }
@@ -455,6 +455,14 @@ const Leaderboard = (function () {
       const lengkap = lit != null && num != null;
       daftar.push({ id: s.id, nama: s.nama, kelas: s.kelas, lit, num, lengkap, akhir: lengkap ? (lit + num) / 2 : (lit != null ? lit : num), jml, wkt, skor: s.skor });
     });
+    // v43z189: siswa yang dikecualikan guru (terindikasi curang) tidak ikut peringkat; nilai di Rekap Nilai tetap.
+    const kecuali = window.LbKecuali ? LbKecuali.peta() : {};
+    const dikecualikan = [];
+    daftar = daftar.filter(x => {
+      x.sid = String(x.id).indexOf('id:') === 0 ? String(x.id).slice(3) : '';
+      if (x.sid && kecuali[x.sid]) { dikecualikan.push(x); return false; }
+      return true;
+    });
     if (S.jenjang) {
       daftar = daftar.filter(x => jenjangDariKelas_(x.kelas) === S.jenjang);
     }
@@ -468,7 +476,7 @@ const Leaderboard = (function () {
     const lits = daftar.filter(x => x.lit != null).map(x => x.lit), nums = daftar.filter(x => x.num != null).map(x => x.num);
     const labelTes = semuaMode ? 'Rata-rata Seluruh Tes' : ((g.tesList.find(t => t.key === S.tes) || {}).label || 'Tes');
     return {
-      g, rows: daftar, kelasList, nLengkap, labelTes, semuaMode,
+      g, rows: daftar, dikecualikan, kelasList, nLengkap, labelTes, semuaMode,
       tertinggi: daftar.length ? Math.max(...daftar.map(x => x.akhir)) : null,
       rataAkhir: rata(daftar.map(x => x.akhir)), rataLit: rata(lits), rataNum: rata(nums)
     };
@@ -534,11 +542,13 @@ const Leaderboard = (function () {
     const semuaKelas = !S.kelas, tampilBelum = h.nLengkap > 0;
     const sel = (n) => n == null ? '<span class="lb-kosong">–</span>' : `<span class="lb-ang">${fmt(n)}</span>${htmlBar(n)}`;
     const ketLit = h.semuaMode ? '<small>rata-rata tes</small>' : '';
-    const kepala = `<tr><th class="lb-c" style="width:64px">Rank</th><th>Nama Siswa</th><th>Kelas</th><th style="min-width:84px">Literasi${ketLit}</th><th style="min-width:84px">Numerasi${ketLit}</th><th style="min-width:88px">Nilai Akhir<small>rata-rata</small></th><th>Kategori</th>${semuaKelas ? '<th class="lb-c" title="Peringkat di dalam kelasnya">Rank Kelas</th>' : ''}${h.semuaMode ? '<th class="lb-c" title="Jumlah tes yang diikuti">Jml Tes</th>' : ''}</tr>`;
+    const kepala = `<tr>${window.LbKecuali ? '<th class="lb-c lbk-th"><input type="checkbox" class="lbk-cek-semua" title="Pilih semua yang tampil" aria-label="Pilih semua" onchange="LbKecuali.pilihSemua(this.checked)"></th>' : ''}<th class="lb-c" style="width:64px">Rank</th><th>Nama Siswa</th><th>Kelas</th><th style="min-width:84px">Literasi${ketLit}</th><th style="min-width:84px">Numerasi${ketLit}</th><th style="min-width:88px">Nilai Akhir<small>rata-rata</small></th><th>Kategori</th>${semuaKelas ? '<th class="lb-c" title="Peringkat di dalam kelasnya">Rank Kelas</th>' : ''}${h.semuaMode ? '<th class="lb-c" title="Jumlah tes yang diikuti">Jml Tes</th>' : ''}${window.LbKecuali ? '<th class="lb-c">Aksi</th>' : ''}</tr>`;
     const baris = rows.map(r => {
       const belum = tampilBelum && !r.lengkap;
       const cls = (r.rank <= 3 ? 'lb-r' + r.rank : '') + (belum ? ' lb-belum' : '');
-      return `<tr class="${cls.trim()}">
+      const adaKec = !!window.LbKecuali && !!r.sid;
+      return `<tr class="${(cls + (adaKec && LbKecuali.dipilih(r.sid) ? ' lbk-dipilih' : '')).trim()}">
+        ${window.LbKecuali ? `<td class="lb-c lbk-td">${adaKec ? `<input type="checkbox" class="lbk-cek" data-sid="${esc(r.sid)}" aria-label="Pilih ${esc(r.nama)}"${LbKecuali.dipilih(r.sid) ? ' checked' : ''} onchange="LbKecuali.pilihSatu(this.getAttribute('data-sid'), this.checked); this.closest('tr').classList.toggle('lbk-dipilih', this.checked)">` : ''}</td>` : ''}
         <td class="lb-c"><span class="lb-rk ${kelasRk(r.rank)}"${r.wkt != null ? ` title="Waktu pengerjaan: ${esc(fmtWkt(r.wkt))} (rata-rata per ujian)"` : ''}>${r.rank}</span></td>
         <td class="lb-nama">${esc(r.nama)}</td>
         <td>${esc(r.kelas)}</td>
@@ -547,6 +557,7 @@ const Leaderboard = (function () {
         <td>${belum ? '<span class="badge warn" title="Belum mengerjakan salah satu tes (Literasi atau Numerasi)">Belum lengkap</span>' : badgeKategori_(r.akhir)}</td>
         ${semuaKelas ? `<td class="lb-c">${r.rankKelas || '–'}</td>` : ''}
         ${h.semuaMode ? `<td class="lb-c">${r.jml}</td>` : ''}
+        ${window.LbKecuali ? `<td class="lb-c">${adaKec ? `<button type="button" class="lbk-tombol-baris" data-sid="${esc(r.sid)}" title="Keluarkan ${esc(r.nama)} dari peringkat" onclick="LbKecuali.bukaModal([this.getAttribute('data-sid')])"><i class="fa-solid fa-user-slash"></i> Kecualikan</button>` : ''}</td>` : ''}
       </tr>`;
     }).join('');
     return `<div class="lb-scroll"><table class="lb-table"><thead>${kepala}</thead><tbody>${baris}</tbody></table></div>`;
@@ -583,13 +594,13 @@ const Leaderboard = (function () {
 
     if (!h.rows.length) {
       stats.innerHTML = ''; pod.innerHTML = '';
-      tab.innerHTML = `<div class="lb-kosongan"><i class="fa-solid fa-users-slash"></i>Belum ada siswa yang menyelesaikan tes ini${S.kelas ? ' di kelas ' + esc(S.kelas) : ''}.</div>`;
+      tab.innerHTML = `<div class="lb-kosongan"><i class="fa-solid fa-users-slash"></i>Belum ada siswa yang menyelesaikan tes ini${S.kelas ? ' di kelas ' + esc(S.kelas) : ''}.</div>` + (window.LbKecuali ? LbKecuali.htmlPanel() : '');
       $('lb-info-filter').textContent = '';
       return;
     }
 
     stats.innerHTML = `<div class="lb-stats">
-      <div class="lb-stat"><b>${h.rows.length}</b><span>Siswa di peringkat</span></div>
+      <div class="lb-stat"><b>${h.rows.length}</b><span>Siswa di peringkat</span></div>${h.dikecualikan && h.dikecualikan.length ? `<div class="lb-stat"><b>${h.dikecualikan.length}</b><span>Dikecualikan</span></div>` : ''}
       <div class="lb-stat"><b>${h.nLengkap}</b><span>Sudah lengkap (L + N)</span></div>
       <div class="lb-stat"><b>${fmt(h.tertinggi)}</b><span>Nilai akhir tertinggi</span></div>
       <div class="lb-stat"><b>${fmt(h.rataAkhir)}</b><span>Rata-rata nilai akhir</span></div>
@@ -600,7 +611,7 @@ const Leaderboard = (function () {
     const tampil = q ? h.rows.filter(r => norm(r.nama + ' ' + r.kelas).includes(q)) : h.rows;
     pod.innerHTML = q ? '' : htmlPodium(h.rows);
     $('lb-info-filter').textContent = q ? `Menampilkan ${tampil.length} dari ${h.rows.length} siswa` : '';
-    tab.innerHTML = tampil.length ? htmlTabel(h, tampil) : '<p class="subtitle">Tidak ada siswa yang cocok dengan pencarian.</p>';
+    tab.innerHTML = (window.LbKecuali ? LbKecuali.htmlBar() : '') + (tampil.length ? htmlTabel(h, tampil) : '<p class="subtitle">Tidak ada siswa yang cocok dengan pencarian.</p>') + (window.LbKecuali ? LbKecuali.htmlPanel() : '');
   }
 
   // ---------------- unduh Excel ----------------

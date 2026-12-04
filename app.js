@@ -3180,6 +3180,36 @@ const LocalBackend = (function () {
         const ujPing = data.ujianId ? D.ujian.find(u => u.id === data.ujianId) : null;
         return { ok: true, blokir: blokirPing, antiCurang: ujPing ? antiCurangUjian_(ujPing) : null };
       }
+      // v43z189 — LEADERBOARD: kecualikan siswa terindikasi curang. Hanya peringkat yang berubah; nilai di Rekap Nilai tidak disentuh.
+      case 'getLbKecuali': return { ok: true, data: clone(D.config.lbKecuali || {}) };
+      case 'setLbKecuali': {
+        const ids = Array.isArray(data.siswaIds) ? [...new Set(data.siswaIds.map(String))].slice(0, 500) : [];
+        if (!ids.length) return { ok: false, error: 'Pilih minimal satu siswa.' };
+        const DAFTAR_ALASAN = ['Terdeteksi curang', 'Tidak jujur / dikerjakan orang lain', 'Menggunakan alat bantu terlarang', 'Pelanggaran tata tertib ujian', 'Lainnya'];
+        const alasan = DAFTAR_ALASAN.includes(String(data.alasan)) ? String(data.alasan) : 'Lainnya';
+        const catatan = String(data.catatan || '').slice(0, 300);
+        const peta = Object.assign({}, D.config.lbKecuali || {});
+        const sMap = {}; D.siswa.forEach(x => { sMap[String(x.id)] = x; });
+        let jumlah = 0;
+        ids.forEach(id => {
+          const sw = sMap[id]; if (!sw) return;
+          peta[id] = { alasan, catatan, waktu: new Date().toISOString(), nama: sw.nama || '', kelas: sw.kelas || '' };
+          jumlah++;
+        });
+        if (!jumlah) return { ok: false, error: 'Siswa tidak ditemukan.' };
+        D.config.lbKecuali = peta;
+        simpan();
+        return { ok: true, jumlah, data: clone(peta) };
+      }
+      case 'batalLbKecuali': {
+        const ids = Array.isArray(data.siswaIds) ? data.siswaIds.map(String) : [];
+        const peta = Object.assign({}, D.config.lbKecuali || {});
+        let jumlah = 0;
+        ids.forEach(id => { if (peta[id]) { delete peta[id]; jumlah++; } });
+        D.config.lbKecuali = peta;
+        simpan();
+        return { ok: true, jumlah, data: clone(peta) };
+      }
       case 'getPengaturanTokenSiswa': return { ok: true, aktif: D.config.tampilTokenSiswa !== false };
       case 'simpanPengaturanTokenSiswa': {
         D.config.tampilTokenSiswa = data.aktif === true || String(data.aktif).toLowerCase() === 'true';
@@ -3465,8 +3495,10 @@ const LocalBackend = (function () {
         const siswaMap = {}; D.siswa.forEach(x => { siswaMap[x.id] = x; });
         if (!data.siswaId || !siswaMap[data.siswaId]) return { ok: false, error: 'Akun siswa tidak dikenali.' };
         const ujianMap = {}; D.ujian.forEach(x => { ujianMap[x.id] = x; });
-        const sesiFinal = D.sesi.filter(s => s.status === 'selesai' && s.nilai !== '' && s.nilai !== null && s.nilai !== undefined && !isNaN(Number(s.nilai)));
-        return clone({ ok: true, riwayat: ptSusunRiwayat_(D.sesi, ujianMap, siswaMap, data.siswaId), lb: ptHitungLeaderboard_(sesiFinal, ujianMap, siswaMap, data.siswaId) });
+        // v43z189: siswa yang dikecualikan guru tidak ikut peringkat (riwayat & nilai asli tetap).
+        const lbKecualiPS = D.config.lbKecuali || {};
+        const sesiFinal = D.sesi.filter(s => s.status === 'selesai' && s.nilai !== '' && s.nilai !== null && s.nilai !== undefined && !isNaN(Number(s.nilai)) && !lbKecualiPS[String(s.siswa_id)]);
+        return clone({ ok: true, riwayat: ptSusunRiwayat_(D.sesi, ujianMap, siswaMap, data.siswaId), lb: ptHitungLeaderboard_(sesiFinal, ujianMap, siswaMap, data.siswaId), kecuali: lbKecualiPS[String(data.siswaId)] ? { waktu: lbKecualiPS[String(data.siswaId)].waktu || '' } : null });
       }
       // ANALISIS MATERI (per topik) -- setara actionGetAnalisisMateri_ di Code.gs (bentuk data sama persis).
       case 'getAnalisisMateri': {

@@ -550,7 +550,7 @@ const PortalSiswa = (function () {
     const labelScope = PS.lbScope === 'kelas' ? 'Kelas ' + (lb.kelas || 'Saya') : 'Seluruh sekolah';
     const me = blok.saya, top = blok.top;
     const persen = me && blok.total ? Math.max(1, Math.ceil(me.rank / blok.total * 100)) : null;
-    const kartuSaya = me
+    const kartuSaya = (PS.data.kecuali && window.LbKecualiSiswa) ? LbKecualiSiswa.kartu() : me
       ? `<div class="sw-card sw-me-card"><div class="sw-rank"><div><b>#${me.rank}</b><small>Peringkat</small></div></div><div style="flex:1 1 220px"><h3>Peringkat kamu: ${me.rank} dari ${blok.total} siswa</h3><p>Nilai akhir <b>${fmt(me.akhir)}</b> (Literasi ${fmt(me.lit)}, Numerasi ${fmt(me.num)}). ${persen <= 10 ? 'Luar biasa, kamu masuk 10% teratas! 🎉' : (persen <= 50 ? `Kamu berada di ${persen}% teratas. Terus tingkatkan!` : 'Terus berlatih, peringkatmu bisa naik di tes berikutnya.')}${me.lengkap ? '' : ' <i>(Peringkat sementara: tes Literasi/Numerasi belum lengkap.)</i>'}</p></div></div>`
       : `<div class="sw-card sw-me-card sw-me-kosong"><div class="sw-rank"><div><b>–</b><small>Peringkat</small></div></div><div style="flex:1 1 220px"><h3>Kamu belum punya peringkat di sini</h3><p>Selesaikan tes ini agar namamu masuk papan peringkat.</p></div></div>`;
     const stats = `<div class="lb-stats">
@@ -600,6 +600,7 @@ const PortalSiswa = (function () {
         ${kartuSaya}${stats}${podium}
         <div class="sw-card sw-panel">${tabel}<p class="sw-note">Nilai akhir = rata-rata nilai Literasi dan Numerasi (nilai tertinggi bila tes dikerjakan lebih dari sekali). Yang belum mengerjakan keduanya diurutkan setelah yang sudah lengkap. Nilai siswa di luar 10 besar tidak ditampilkan.</p></div>
       </div></div>`;
+    if (PS.data.kecuali && window.LbKecualiSiswa) LbKecualiSiswa.popup(PS.data.kecuali, PS.uid);
   }
   const lbPilihTes = (k) => { PS.lbTes = k; vLeaderboard($('sw-isi')); };
   const lbPilihScope = (k) => { PS.lbScope = k; vLeaderboard($('sw-isi')); };

@@ -1,0 +1,17 @@
+/* LEADERBOARD — pesan untuk siswa yang dikecualikan (v43z189): gading, emas, biru tua. */
+.lbks-kartu { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1.1rem 1.25rem; border-radius: 20px; border: 1px solid #e8cf8a; background: linear-gradient(135deg, #fffdf6, #fff4dc); box-shadow: 0 14px 30px -18px rgba(150,105,20,.6), inset 0 1px 0 #fff; }
+.lbks-medali, .lbks-lencana { display: grid; place-items: center; flex: none; color: #fff; background: radial-gradient(circle at 30% 25%, #f0cf74, #b4881a 72%); box-shadow: 0 0 0 3px #fff, 0 0 0 5px #e3c77a, 0 10px 20px -8px rgba(150,105,20,.8); }
+.lbks-medali { width: 54px; height: 54px; border-radius: 50%; font-size: 1.3rem; }
+.lbks-isi { flex: 1 1 240px; min-width: 0; }
+.lbks-eyebrow { font-size: .66rem; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: #a87a14; }
+.lbks-kartu h3 { margin: .1rem 0 .3rem; font-family: Georgia, 'Times New Roman', serif; font-size: 1.15rem; color: #1b2a47; }
+.lbks-kartu p { margin: 0; font-size: .86rem; line-height: 1.6; color: #5b5030; }
+.lbks-ov { position: fixed; inset: 0; z-index: 10060; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(12,26,52,.58); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; transition: opacity .18s; }
+.lbks-ov.tampil { opacity: 1; }
+.lbks-modal { width: min(440px, 100%); text-align: center; padding: 30px 26px 24px; border-radius: 26px; border: 1px solid #e8cf8a; background: linear-gradient(180deg, #fffdf8, #fff4dc); box-shadow: 0 0 0 5px rgba(255,255,255,.7), 0 0 0 6px #e3c77a, 0 40px 80px -20px rgba(0,0,0,.55); transform: translateY(14px) scale(.97); transition: transform .2s; }
+.lbks-ov.tampil .lbks-modal { transform: none; }
+.lbks-lencana { width: 68px; height: 68px; border-radius: 50%; font-size: 1.7rem; margin: 0 auto 12px; }
+.lbks-modal h3 { margin: .2rem 0 0; font-family: Georgia, 'Times New Roman', serif; font-size: 1.5rem; color: #1b2a47; }
+.lbks-garis { display: flex; align-items: center; gap: 10px; margin: 14px 0; } .lbks-garis::before, .lbks-garis::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #d9bd72, transparent); } .lbks-garis i { width: 8px; height: 8px; background: #d4a72c; transform: rotate(45deg); }
+.lbks-modal p { margin: 0 0 .6rem; font-size: .93rem; line-height: 1.65; color: #4a4026; } .lbks-modal p.lbks-kecil { font-size: .82rem; color: #7a6a3a; }
+.lbks-ok { margin-top: .6rem; width: 100%; cursor: pointer; border: 0; padding: .85rem 1rem; border-radius: 16px; color: #fff; font-weight: 800; letter-spacing: .18em; font-size: .82rem; text-transform: uppercase; background: linear-gradient(180deg, #2f5fa8, #1b3f7a); box-shadow: 0 14px 24px -12px rgba(27,63,122,.9), inset 0 1px 0 rgba(255,255,255,.3); }

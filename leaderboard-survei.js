@@ -113,7 +113,7 @@ const LeaderboardSurvei = (function () {
       };
       const LB = (typeof Leaderboard !== 'undefined') ? Leaderboard : null;
       const pf = (LB && LB.muatFoto) ? LB.muatFoto() : null, fotoSiap = !!(LB && LB._fotoSiap && LB._fotoSiap());
-      await Promise.all([kerja(), kerja(), kerja(), kerja(), fotoSiap ? null : pf]);
+      await Promise.all([kerja(), kerja(), kerja(), kerja(), fotoSiap ? null : pf, window.LbKecuali ? LbKecuali.muat() : null]);
       if (fotoSiap && pf) pf.then(b => { if (b && S.dimuat) { try { render(); } catch (e) { } } });
       S.data = baru; S.dimuat = true; S.waktu = Date.now();
       if (gagal) { ok = false; toast(gagal + ' ujian gagal dimuat; data sebelumnya (jika ada) tetap dipakai.', 'error'); }
@@ -202,6 +202,12 @@ const LeaderboardSurvei = (function () {
       const wkt = (W.length && W.every(v => v != null)) ? rata(W) : null; // rata-rata lama pengisian per survei
       daftar.push({ id: s.id, nama: s.nama, kelas: s.kelas, kar, sul, lengkap, akhir: lengkap ? (kar + sul) / 2 : (kar != null ? kar : sul), jml, wkt, kes: rata(kes), perluCek, dimK, dimS, skor: s.skor });
     });
+    // v43z189: siswa yang dikecualikan guru (terindikasi curang) tidak ikut peringkat survei; nilai asli tetap.
+    const kecuali = window.LbKecuali ? LbKecuali.peta() : {};
+    daftar = daftar.filter(x => {
+      x.sid = String(x.id).indexOf('id:') === 0 ? String(x.id).slice(3) : '';
+      return !(x.sid && kecuali[x.sid]);
+    });
     const kelasList = kelasUnikDari_(daftar);
     if (S.kelas && !kelasList.includes(S.kelas)) S.kelas = '';
     if (S.kelas) daftar = daftar.filter(x => String(x.kelas || '').trim() === S.kelas);
@@ -253,12 +259,14 @@ const LeaderboardSurvei = (function () {
     const semuaKelas = !S.kelas, tampilBelum = h.nLengkap > 0;
     const sel = (n, tip) => n == null ? '<span class="lb-kosong">–</span>' : `<span class="lb-ang"${tip ? ` title="${esc(tip)}"` : ''}>${fmt(n)}</span>${htmlBar(n)}`;
     const ket = h.semuaMode ? '<small>rata-rata tes</small>' : '';
-    const kepala = `<tr><th class="lb-c" style="width:64px">Rank</th><th>Nama Siswa</th><th>Kelas</th><th style="min-width:92px">Survei Karakter${ket}</th><th style="min-width:92px">Sulingjar${ket}</th><th style="min-width:88px">Nilai Akhir<small>rata-rata</small></th><th>Kategori</th><th class="lb-c" title="Nilai Kesungguhan mengisi survei (0-100): ketelitian, bukan baik/buruknya jawaban">Kesungguhan</th>${semuaKelas ? '<th class="lb-c" title="Peringkat di dalam kelasnya">Rank Kelas</th>' : ''}${h.semuaMode ? '<th class="lb-c" title="Jumlah tes yang diikuti">Jml Tes</th>' : ''}</tr>`;
+    const kepala = `<tr>${window.LbKecuali ? '<th class="lb-c lbk-th"><input type="checkbox" class="lbk-cek-semua" title="Pilih semua yang tampil" aria-label="Pilih semua" onchange="LbKecuali.pilihSemua(this.checked, \'ls\')"></th>' : ''}<th class="lb-c" style="width:64px">Rank</th><th>Nama Siswa</th><th>Kelas</th><th style="min-width:92px">Survei Karakter${ket}</th><th style="min-width:92px">Sulingjar${ket}</th><th style="min-width:88px">Nilai Akhir<small>rata-rata</small></th><th>Kategori</th><th class="lb-c" title="Nilai Kesungguhan mengisi survei (0-100): ketelitian, bukan baik/buruknya jawaban">Kesungguhan</th>${semuaKelas ? '<th class="lb-c" title="Peringkat di dalam kelasnya">Rank Kelas</th>' : ''}${h.semuaMode ? '<th class="lb-c" title="Jumlah tes yang diikuti">Jml Tes</th>' : ''}${window.LbKecuali ? '<th class="lb-c">Aksi</th>' : ''}</tr>`;
     const baris = rows.map(r => {
       const belum = tampilBelum && !r.lengkap;
       const cls = (r.rank <= 3 ? 'lb-r' + r.rank : '') + (belum ? ' lb-belum' : '');
       const kk = r.kes == null ? null : Survei.kategoriKesungguhan(Math.round(r.kes));
-      return `<tr class="${cls.trim()}">
+      const adaKec = !!window.LbKecuali && !!r.sid;
+      return `<tr class="${(cls + (adaKec && LbKecuali.dipilih(r.sid, 'ls') ? ' lbk-dipilih' : '')).trim()}">
+        ${window.LbKecuali ? `<td class="lb-c lbk-td">${adaKec ? `<input type="checkbox" class="lbk-cek" data-sid="${esc(r.sid)}" aria-label="Pilih ${esc(r.nama)}"${LbKecuali.dipilih(r.sid, 'ls') ? ' checked' : ''} onchange="LbKecuali.pilihSatu(this.getAttribute('data-sid'), this.checked, 'ls'); this.closest('tr').classList.toggle('lbk-dipilih', this.checked)">` : ''}</td>` : ''}
         <td class="lb-c"><span class="lb-rk ${kelasRk(r.rank)}"${r.wkt != null ? ` title="Waktu pengisian: ${Math.floor(Math.round(r.wkt) / 60)} mnt ${Math.round(r.wkt) % 60} dtk (rata-rata per survei)"` : ''}>${r.rank}</span></td>
         <td class="lb-nama">${esc(r.nama)}${r.perluCek ? ' <span class="badge no" title="Kualitas pengisian survei perlu dicek (terlalu cepat / jawaban seragam / bertentangan)">⚠ dicek</span>' : ''}</td>
         <td>${esc(r.kelas)}</td>
@@ -268,6 +276,7 @@ const LeaderboardSurvei = (function () {
         <td class="lb-c">${kk ? `<b style="color:${kk.warna}">${Math.round(r.kes)}</b><span class="ls-kes">${esc(kk.label)}</span>` : '<span class="lb-kosong">–</span>'}</td>
         ${semuaKelas ? `<td class="lb-c">${r.rankKelas || '–'}</td>` : ''}
         ${h.semuaMode ? `<td class="lb-c">${r.jml}</td>` : ''}
+        ${window.LbKecuali ? `<td class="lb-c">${adaKec ? `<button type="button" class="lbk-tombol-baris" data-sid="${esc(r.sid)}" title="Keluarkan ${esc(r.nama)} dari peringkat" onclick="LbKecuali.bukaModal([this.getAttribute('data-sid')], 'ls')"><i class="fa-solid fa-user-slash"></i> Kecualikan</button>` : ''}</td>` : ''}
       </tr>`;
     }).join('');
     return `<div class="lb-scroll"><table class="lb-table"><thead>${kepala}</thead><tbody>${baris}</tbody></table></div>`;
@@ -297,7 +306,7 @@ const LeaderboardSurvei = (function () {
       <p class="lb-sub">${S.kelas ? 'Kelas ' + esc(S.kelas) : 'Seluruh kelas'} • ${h.rows.length} siswa • ${g.tesList.length} tes dengan survei${waktu ? ' • data per ' + waktu : ''}</p></div>`;
     if (!h.rows.length) {
       stats.innerHTML = ''; pod.innerHTML = '';
-      tab.innerHTML = `<div class="lb-kosongan"><i class="fa-solid fa-users-slash"></i>Belum ada siswa yang mengisi survei pada pilihan ini${S.kelas ? ' (kelas ' + esc(S.kelas) + ')' : ''}.</div>`;
+      tab.innerHTML = `<div class="lb-kosongan"><i class="fa-solid fa-users-slash"></i>Belum ada siswa yang mengisi survei pada pilihan ini${S.kelas ? ' (kelas ' + esc(S.kelas) + ')' : ''}.</div>` + (window.LbKecuali ? LbKecuali.htmlPanel() : '');
       $('ls-info-filter').textContent = ''; return;
     }
     stats.innerHTML = `<div class="lb-stats">
@@ -313,7 +322,7 @@ const LeaderboardSurvei = (function () {
     const tampil = q ? h.rows.filter(r => norm(r.nama + ' ' + r.kelas).includes(q)) : h.rows;
     pod.innerHTML = q ? '' : htmlPodium(h.rows);
     $('ls-info-filter').textContent = q ? `Menampilkan ${tampil.length} dari ${h.rows.length} siswa` : '';
-    tab.innerHTML = tampil.length ? htmlTabel(h, tampil) : '<p class="subtitle">Tidak ada siswa yang cocok dengan pencarian.</p>';
+    tab.innerHTML = (window.LbKecuali ? LbKecuali.htmlBar('ls') : '') + (tampil.length ? htmlTabel(h, tampil) : '<p class="subtitle">Tidak ada siswa yang cocok dengan pencarian.</p>') + (window.LbKecuali ? LbKecuali.htmlPanel() : '');
   }
 
   // ---------------- unduh Excel ----------------
