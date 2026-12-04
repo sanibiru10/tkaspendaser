@@ -687,12 +687,12 @@ const Anbk = (function () {
         baru.push(Object.assign({ kelas: '' }, rec, { username, password }));
       });
       if (!baru.length && !ubah.length) { toast('Tidak ada baris valid. Pastikan ada kolom "Nama Peserta".', 'error'); ev.target.value = ''; return; }
-      let gagal = '';
-      if (baru.length) { const r = await api('importSiswa', { siswaList: JSON.stringify(baru) }); if (!r.ok) gagal = r.error; }
+      let gagal = '', nMasuk = baru.length, nLewat = 0;
+      if (baru.length) { const r = await api('importSiswa', { siswaList: JSON.stringify(baru) }); if (!r.ok) gagal = r.error; else { if (typeof r.count === 'number') nMasuk = r.count; nLewat = r.dilewati || 0; } }
       for (const u of ubah) { const r = await api('updateSiswa', { siswa: JSON.stringify(u) }); if (!r.ok) gagal = r.error; }
       if (gagal) toast('Gagal impor: ' + gagal, 'error');
       else {
-        let pesan = baru.length + ' siswa baru diimpor' + (ubah.length ? ', ' + ubah.length + ' siswa lama diperbarui' : '') + '.';
+        let pesan = nMasuk + ' siswa baru diimpor' + (ubah.length ? ', ' + ubah.length + ' siswa lama diperbarui' : '') + '.'; if (nLewat) pesan += ' ' + nLewat + ' dilewati karena sudah terdaftar (username atau nama+kelas sama).';
         if (nUser) pesan += ' ' + nUser + ' username dibuatkan otomatis.'; if (nPass) pesan += ' ' + nPass + ' password dibuatkan otomatis.';
         toast(pesan, 'success'); $('siswa-import-kelas').value = '';
       }
