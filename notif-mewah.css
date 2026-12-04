@@ -1,0 +1,89 @@
+/* ============================================================================
+   NOTIFIKASI MEWAH (v43z193) — pelengkap proses-mewah.css
+   Memakai kartu emas-krem yang sama dengan pop up proses (Selesai / Gagal), ditambah dua warna baru
+   (Perhatian = kuning, Informasi = biru) dan bentuk ringkas untuk layar ujian.
+   Berdiri sendiri (awalan .nt-). Kotak toast lama (pojok kanan atas) disembunyikan setelah notif-mewah.js aktif.
+   ============================================================================ */
+html.nt-aktif #toast { display: none !important; }
+
+.nt-backdrop { z-index: 10600; }
+
+/* ---- bentuk RINGAN (Berhasil / Informasi): tidak menghalangi klik di belakangnya ---- */
+.nt-backdrop.nt-ringan {
+  pointer-events: none;
+  background: radial-gradient(55% 45% at 50% 42%, rgba(255, 214, 120, .22), transparent 70%), rgba(10, 30, 76, .14);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.nt-backdrop.nt-ringan .nt-kartu { pointer-events: auto; cursor: pointer; width: min(370px, 100%); padding-bottom: 1.7rem; }
+.nt-backdrop.nt-ringan .nt-aksi { display: none !important; }
+.nt-backdrop.nt-ringan .pr-medali { width: 78px; height: 78px; font-size: 1.8rem; margin-bottom: 1.15rem; }
+
+/* ---- bentuk MODAL (Gagal / Perhatian): harus dibaca dulu ---- */
+.nt-backdrop.nt-modal .nt-aksi { display: block; animation: pr-masuk .4s ease both; }
+
+/* ---- isi pesan ---- */
+.nt-isi { margin: 0 auto; max-width: 40ch; }
+.nt-isi .pr-pesan { min-height: 0; max-width: none; }
+.nt-isi.nt-banyak .pr-pesan + .pr-pesan { margin-top: .5rem; padding-top: .5rem; border-top: 1px dashed rgba(217, 168, 60, .5); }
+.nt-kartu .pr-judul { margin-bottom: .45rem; }
+
+/* ---- garis waktu penutupan otomatis ---- */
+.nt-waktu { display: none; height: 4px; margin: 1.15rem -1.6rem -1.7rem; background: rgba(217, 168, 60, .18); }
+.nt-berwaktu .nt-waktu { display: block; }
+.nt-waktu i { display: block; height: 100%; transform-origin: left center; background: linear-gradient(90deg, #e8a92a, #f7d160 60%, #fff0b3); }
+.pr-sukses .nt-waktu i { background: linear-gradient(90deg, #12a06a, #5fe0a8, #c8fbe2); }
+.nt-i .nt-waktu i { background: linear-gradient(90deg, #2f6fd6, #8ec0ff); }
+@keyframes nt-susut { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* ---- PERHATIAN (kuning madu) ---- */
+.nt-w .pr-medali {
+  background: radial-gradient(circle at 32% 26%, #ffe9a6, #f2b434 48%, #a86a08 100%);
+  box-shadow: 0 0 0 4px #fff, 0 0 0 7px rgba(242, 180, 52, .9), 0 14px 26px -8px rgba(168, 106, 8, .65), inset 0 -5px 10px rgba(110, 66, 0, .4), inset 0 3px 6px rgba(255, 255, 255, .5);
+  animation: none;
+}
+.nt-w .pr-cincin { animation: none; border-color: rgba(242, 180, 52, .55); }
+.nt-w .pr-cincin.pr-dalam { border-color: rgba(242, 180, 52, .25); animation: pr-gema 1.8s ease-out infinite; }
+.nt-w .pr-ikon { animation: pr-getar .5s ease both; }
+.nt-w .pr-judul { background-image: linear-gradient(100deg, #8a5200 20%, #d9941c 50%, #8a5200 80%); background-size: 220% 100%; }
+.nt-w .pr-lencana { color: #6b4300; background: linear-gradient(180deg, #fff0c2, #fcd77a); border-color: #e9b13a; }
+
+/* ---- INFORMASI (biru safir) ---- */
+.nt-i .pr-cincin { animation: none; border-top-color: rgba(232, 185, 63, .6); }
+.nt-i .pr-cincin.pr-dalam { border-bottom-color: rgba(47, 111, 214, .35); }
+.nt-i .pr-ikon { animation: none; }
+.nt-i .pr-lencana { color: #12356e; background: linear-gradient(180deg, #e6f0ff, #b9d4fb); border-color: #6ea2ec; }
+
+/* ---- bentuk RINGKAS saat siswa mengerjakan ujian/survei: kecil di atas, tidak menutup soal ---- */
+.nt-backdrop.nt-ujian {
+  align-items: flex-start; justify-content: center; padding: max(10px, env(safe-area-inset-top)) 10px 0;
+  background: none; pointer-events: none; overflow: visible;
+}
+.nt-backdrop.nt-ujian.nt-ringan .nt-kartu {
+  width: min(390px, 100%); margin: 0 auto; padding: .85rem 1.1rem .85rem 1.3rem; border-radius: 18px; text-align: left;
+  display: grid; grid-template-columns: 50px 1fr; column-gap: 1.25rem; align-items: center; pointer-events: auto; cursor: pointer;
+}
+.nt-backdrop.nt-ujian.nt-ringan .nt-kartu::before { inset: 4px; border-radius: 14px; }
+.nt-backdrop.nt-ujian.nt-ringan .pr-medali { width: 48px; height: 48px; font-size: 1.1rem; margin: 0; grid-row: 1 / span 2; box-shadow: 0 0 0 3px #fff, 0 0 0 5px rgba(217, 168, 60, .85), 0 8px 14px -6px rgba(20, 54, 122, .6); }
+.nt-backdrop.nt-ujian.nt-ringan .pr-cincin, .nt-backdrop.nt-ujian.nt-ringan .pr-lencana, .nt-backdrop.nt-ujian.nt-ringan .pr-bintang, .nt-backdrop.nt-ujian.nt-ringan .nt-aksi { display: none !important; }
+.nt-backdrop.nt-ujian.nt-ringan .pr-judul { font-size: 1.02rem; margin: 0; align-self: end; }
+.nt-backdrop.nt-ujian.nt-ringan .nt-isi { max-width: none; margin: 0; align-self: start; }
+.nt-backdrop.nt-ujian.nt-ringan .pr-pesan { font-size: .8rem; line-height: 1.45; margin: 0; }
+.nt-backdrop.nt-ujian.nt-ringan .nt-waktu { grid-column: 1 / -1; margin: .7rem -1.1rem -.85rem -1.3rem; }
+
+/* ---- lencana "Diperbarui ..." di samping tombol Segarkan (menggantikan tulisan polos) ---- */
+.segar-info.nt-ada:not(#_) {
+  display: inline-flex; align-items: center; gap: .4rem; padding: .26rem .8rem; border-radius: 999px;
+  font: 600 .72rem/1.3 'Poppins', system-ui, sans-serif; letter-spacing: .02em; color: #7a5200; white-space: nowrap;
+  background: linear-gradient(180deg, #fffaf0, #fbeac0); border: 1px solid rgba(217, 168, 60, .75);
+  box-shadow: 0 3px 8px -4px rgba(217, 168, 60, .8), inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+.segar-info.nt-ada:not(#_)::before { content: "\f017"; font-family: 'Font Awesome 6 Free', 'Font Awesome 5 Free', sans-serif; font-weight: 900; font-size: .68rem; color: #d9a83c; }
+
+@media (max-width: 480px) {
+  .nt-backdrop.nt-ringan .pr-medali { width: 70px; height: 70px; font-size: 1.6rem; }
+  .nt-waktu { margin-left: -1.2rem; margin-right: -1.2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nt-kartu, .nt-kartu * { animation: none !important; }
+  .nt-waktu i { animation: none !important; transform: scaleX(.5); }
+}
