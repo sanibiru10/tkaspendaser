@@ -734,3 +734,5 @@ const Leaderboard = (function () {
 
   return { muatFoto, avatarSiswa, _urutkan: urutkan, _urutPodium: urutPodium_, galatFoto, _fotoSiap: () => F.dimuat, buka, muat, render, pilihJenjang, pilihTes, pilihKelas, unduh, cetak, bukaAtur, tutupAtur, simpanAtur, resetAtur, _hitung: hitung, _kelompok: kelompok, _S: S };
 })();
+
+window.Leaderboard = Leaderboard; // v43z190

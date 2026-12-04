@@ -126,3 +126,5 @@ const LbKecuali = (function () {
 
   return { muat, peta, jumlah, htmlBar, htmlPanel, togglePanel, pilihSatu, pilihSemua, dipilih, bukaModal, tutupModal, simpan, kembalikan, sidDari, _K: K };
 })();
+
+window.LbKecuali = LbKecuali; // v43z190: const global tidak otomatis jadi properti window

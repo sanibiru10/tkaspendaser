@@ -404,3 +404,5 @@ const LeaderboardSurvei = (function () {
 
   return { buka, muat, render, pilihTes, pilihKelas, unduh, cetak, atur, tandaiBasi, _S: S };
 })();
+
+window.LeaderboardSurvei = LeaderboardSurvei; // v43z190

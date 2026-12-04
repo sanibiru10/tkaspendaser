@@ -39,3 +39,5 @@ const LbKecualiSiswa = (function () {
   }
   return { kartu, popup };
 })();
+
+window.LbKecualiSiswa = LbKecualiSiswa; // v43z190
