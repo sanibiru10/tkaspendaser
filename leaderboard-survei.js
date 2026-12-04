@@ -41,7 +41,10 @@ const LeaderboardSurvei = (function () {
 #tab-lb-survei .ls-kes { font-size: .72rem; color: var(--c-muted); display: block; }
 #tab-lb-survei .ls-kes b { font-size: .85rem; }
 #tab-lb-survei .ls-cek { margin-left: .3rem; }
-#tab-lb-survei .lb-stats { grid-template-columns: repeat(auto-fit, minmax(122px, 1fr)); }`;
+#tab-lb-survei .lb-stats { grid-template-columns: repeat(auto-fit, minmax(122px, 1fr)); }
+#tab-lb-survei .ls-belum { margin: 1rem 0 0; border: 1px solid color-mix(in srgb, #d97706 40%, var(--c-line)); border-radius: 14px; background: color-mix(in srgb, #d97706 7%, var(--c-surface)); padding: .2rem .95rem .6rem; }
+#tab-lb-survei .ls-belum > summary { cursor: pointer; font-weight: 700; padding: .65rem 0; font-size: .9rem; }
+#tab-lb-survei .ls-belum p.ls-belum-cat { margin: 0 0 .6rem; font-size: .8rem; color: var(--c-muted); line-height: 1.5; }`;
     document.head.appendChild(st);
   })();
 
@@ -153,6 +156,27 @@ const LeaderboardSurvei = (function () {
     });
   }
 
+  // Siswa yang SUDAH mengerjakan tes (Literasi/Numerasi) tetapi belum punya pengisian survei sama sekali.
+  // Memakai data Leaderboard tes yang sudah dimuat; bila belum dimuat => null (tidak ditebak).
+  function tanpaSurvei(adaSurvei, kecuali) {
+    const LB = window.Leaderboard;
+    if (!LB || !LB._S || !LB._S.dimuat || !LB._kelompok) return null;
+    let tl; try { tl = LB._kelompok().tesList || []; } catch (e) { return null; }
+    const ids = new Set();
+    tl.forEach(t => { if (S.tes !== 'semua' && t.key !== S.tes) return; t.literasi.concat(t.numerasi).forEach(id => ids.add(id)); });
+    const out = new Map();
+    ids.forEach(id => (LB._S.rekap[id] || []).forEach(r => {
+      if (r.status === 'diblokir' || r.nilai === '' || r.nilai == null || isNaN(Number(r.nilai))) return;
+      const k = r.siswaId ? 'id:' + r.siswaId : 'nm:' + norm(r.nama) + '|' + norm(r.kelas);
+      if (adaSurvei.has(k) || out.has(k)) return;
+      if (r.siswaId && kecuali[String(r.siswaId)]) return;
+      const kelas = r.kelas || '-';
+      if (S.kelas && String(kelas).trim() !== S.kelas) return;
+      out.set(k, { nama: r.nama || '(tanpa nama)', kelas, ket: 'Belum mengisi survei (Karakter & Sulingjar)' });
+    }));
+    return [...out.values()];
+  }
+
   function hitung(g) {
     const peta = {};
     g.tesList.forEach(t => { t.karakter.forEach(id => { peta[id] = { tes: t.key, jenis: 'karakter' }; }); t.sulingjar.forEach(id => { peta[id] = { tes: t.key, jenis: 'sulingjar' }; }); });
@@ -202,6 +226,7 @@ const LeaderboardSurvei = (function () {
       const wkt = (W.length && W.every(v => v != null)) ? rata(W) : null; // rata-rata lama pengisian per survei
       daftar.push({ id: s.id, nama: s.nama, kelas: s.kelas, kar, sul, lengkap, akhir: lengkap ? (kar + sul) / 2 : (kar != null ? kar : sul), jml, wkt, kes: rata(kes), perluCek, dimK, dimS, skor: s.skor });
     });
+    const adaSurvei = new Set(daftar.map(x => x.id)); // semua siswa yang punya minimal satu pengisian survei (sebelum filter)
     // v43z189: siswa yang dikecualikan guru (terindikasi curang) tidak ikut peringkat survei; nilai asli tetap.
     const kecuali = window.LbKecuali ? LbKecuali.peta() : {};
     daftar = daftar.filter(x => {
@@ -211,12 +236,15 @@ const LeaderboardSurvei = (function () {
     const kelasList = kelasUnikDari_(daftar);
     if (S.kelas && !kelasList.includes(S.kelas)) S.kelas = '';
     if (S.kelas) daftar = daftar.filter(x => String(x.kelas || '').trim() === S.kelas);
+    // Daftar siswa yang belum mengisi survei lengkap (dihitung SEBELUM filter "Sembunyikan yang belum lengkap").
+    const belum = daftar.filter(x => !x.lengkap).map(x => ({ nama: x.nama, kelas: x.kelas, ket: x.kar == null ? 'Belum mengisi Survei Karakter' : 'Belum mengisi Sulingjar' }));
+    const tanpa = tanpaSurvei(adaSurvei, kecuali);
     if ($('ls-lengkap') && $('ls-lengkap').checked) daftar = daftar.filter(x => x.lengkap);
     urutkan(daftar);
     if (!S.kelas) peringkatKelas(daftar);
     const labelTes = semuaMode ? 'Rata-rata Seluruh Tes' : ((g.tesList.find(t => t.key === S.tes) || {}).label || 'Tes');
     return {
-      g, rows: daftar, kelasList, labelTes, semuaMode, nLengkap: daftar.filter(x => x.lengkap).length,
+      g, rows: daftar, kelasList, labelTes, semuaMode, nLengkap: daftar.filter(x => x.lengkap).length, belum, tanpa,
       nCek: daftar.filter(x => x.perluCek).length,
       tertinggi: daftar.length ? Math.max(...daftar.map(x => x.akhir)) : null, rataAkhir: rata(daftar.map(x => x.akhir)),
       rataKar: rata(daftar.filter(x => x.kar != null).map(x => x.kar)), rataSul: rata(daftar.filter(x => x.sul != null).map(x => x.sul)),
@@ -317,12 +345,23 @@ const LeaderboardSurvei = (function () {
       <div class="lb-stat"><b>${fmt(h.rataKar)}</b><span>Rata-rata Karakter</span></div>
       <div class="lb-stat"><b>${fmt(h.rataSul)}</b><span>Rata-rata Sulingjar</span></div>
       <div class="lb-stat"><b>${fmt(h.rataKes)}</b><span>Rata-rata Kesungguhan</span></div>
-      <div class="lb-stat"><b>${h.nCek}</b><span>Pengisian perlu dicek</span></div></div>`;
+      <div class="lb-stat"><b>${h.nCek}</b><span>Pengisian perlu dicek</span></div></div>
+      <div class="ls-catatan" style="margin-top:.85rem"><i class="fa-solid fa-circle-info"></i><div><strong>Sudah lengkap (K + S)</strong> = siswa yang sudah mengisi <strong>Survei Karakter dan Sulingjar</strong>. Ini berbeda dengan <em>Sudah lengkap (L + N)</em> di Leaderboard tes (Literasi dan Numerasi), jadi jumlahnya boleh berbeda. Siswa yang belum mengisi survei sama sekali tidak muncul di peringkat ini; namanya ada di daftar bawah tabel.</div></div>`;
     const q = norm($('ls-cari') ? $('ls-cari').value : '');
     const tampil = q ? h.rows.filter(r => norm(r.nama + ' ' + r.kelas).includes(q)) : h.rows;
     pod.innerHTML = q ? '' : htmlPodium(h.rows);
     $('ls-info-filter').textContent = q ? `Menampilkan ${tampil.length} dari ${h.rows.length} siswa` : '';
-    tab.innerHTML = (window.LbKecuali ? LbKecuali.htmlBar('ls') : '') + (tampil.length ? htmlTabel(h, tampil) : '<p class="subtitle">Tidak ada siswa yang cocok dengan pencarian.</p>') + (window.LbKecuali ? LbKecuali.htmlPanel() : '');
+    tab.innerHTML = (window.LbKecuali ? LbKecuali.htmlBar('ls') : '') + (tampil.length ? htmlTabel(h, tampil) : '<p class="subtitle">Tidak ada siswa yang cocok dengan pencarian.</p>') + htmlBelum(h) + (window.LbKecuali ? LbKecuali.htmlPanel() : '');
+  }
+
+  function htmlBelum(h) {
+    const semua = (h.belum || []).concat(h.tanpa || []).sort((a, b) => String(a.kelas).localeCompare(String(b.kelas), 'id', { numeric: true }) || String(a.nama).localeCompare(String(b.nama), 'id'));
+    const catTanpa = h.tanpa == null ? 'Untuk menampilkan juga siswa yang sudah mengerjakan tes tetapi belum mengisi survei sama sekali, buka menu <strong>Leaderboard</strong> sekali, lalu klik <strong>Segarkan</strong> di sini.' : '';
+    if (!semua.length) return catTanpa ? `<div class="ls-belum"><p class="ls-belum-cat" style="margin-top:.7rem">${catTanpa}</p></div>` : '';
+    const baris = semua.map((r, i) => `<tr><td class="lb-c">${i + 1}</td><td class="lb-nama">${esc(r.nama)}</td><td>${esc(r.kelas)}</td><td>${esc(r.ket)}</td></tr>`).join('');
+    return `<details class="ls-belum" open><summary>Siswa yang belum mengisi survei lengkap (${semua.length})</summary>
+      <p class="ls-belum-cat">Mengikuti pilihan tes dan kelas di atas. ${catTanpa}</p>
+      <div class="lb-scroll"><table class="lb-table"><thead><tr><th class="lb-c" style="width:48px">No</th><th>Nama Siswa</th><th>Kelas</th><th>Keterangan</th></tr></thead><tbody>${baris}</tbody></table></div></details>`;
   }
 
   // ---------------- unduh Excel ----------------
