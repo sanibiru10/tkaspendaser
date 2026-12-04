@@ -46,13 +46,48 @@ tes('kategori bawaan tidak bisa hilang & maksimal 12 kategori', () => {
 tes('gambar tanda tangan non-gambar ditolak', () => assert.equal(S.bersihkanConfig({ ttd: 'javascript:alert(1)' }, null, 'G').ttd, ''));
 
 console.log('PDF/pratinjau (sertifikat-pdf.js)');
-tes('semua 104 desain + 6 desain lama menghasilkan SVG', () => {
+tes('semua gaya x semua palet + 6 desain lama menghasilkan SVG (v43z188: 16 gaya x 32 palet)', () => {
+  assert.equal(P.infoGaya().length, 16); assert.equal(P.infoPalet().length, 32);
   const ids = [...P.DESAIN]; P.infoGaya().forEach(g => P.infoPalet().forEach(p => ids.push(g.id + '-' + p.id)));
-  assert.equal(ids.length, 110);
+  assert.equal(ids.length, 16 * 32 + 6);
   ids.forEach(id => { const svg = P.pratinjauSvg(data({ desain: id }), ukur); assert.ok(svg.startsWith('<svg') && svg.length > 2000, id); });
 });
 tes('warna kustom menghasilkan SVG', () => P.infoGaya().forEach(g => assert.ok(P.pratinjauSvg(data({ desain: g.id + '-kustom', warna: { u: '#ffffff', a: '#fefefe' } }), ukur).length > 2000)));
 tes('id desain tidak dikenal memakai desain cadangan tanpa galat', () => assert.ok(P.pratinjauSvg(data({ desain: 'ngawur-xyz' }), ukur).length > 2000));
 tes('huruf berdiakritik diganti huruf dasar', () => { assert.equal(P.aman('Śrī Dharmā'), 'Sri Dharma'); assert.equal(P.aman('José'), 'José'); assert.equal(P.aman('D’Arc'), "D'Arc"); });
 tes('tidakPersis mendeteksi nama yang berubah', () => { assert.equal(P.tidakPersis('Ni Made'), false); assert.equal(P.tidakPersis('Ōkawa'), true); });
+
+console.log('v43z188: desain tak terbatas, huruf, hiasan');
+tes('palet acak x<angka>: deterministik, valid di semua gaya, tiap angka beda warna', () => {
+  assert.deepEqual(P.paletAcakInfo(77), P.paletAcakInfo(77)); assert.notDeepEqual(P.paletAcakInfo(77), P.paletAcakInfo(78));
+  P.infoGaya().forEach(g => [0, 1, 7, 99999, 999999].forEach(n => { const id = g.id + '-x' + n; assert.ok(P.uraiDesain(id), id); assert.ok(P.pratinjauSvg(data({ desain: id }), ukur).length > 2000, id); }));
+  assert.equal(P.uraiDesain('klasik-x1234567'), null); assert.equal(P.uraiDesain('klasik-xabc'), null);
+});
+tes('palet acak: warna utama cukup gelap & aksen terbaca (1000 contoh)', () => {
+  const lum = (h) => { const n = parseInt(h.slice(1), 16); return ((n >> 16) & 255) * .299 + ((n >> 8) & 255) * .587 + (n & 255) * .114; };
+  for (let n = 0; n < 1000; n++) { const w = P.paletAcakInfo(n); assert.ok(lum(w.u) <= 125, 'u#' + n); assert.ok(lum(w.a) <= 175, 'a#' + n); }
+});
+tes('tiap huruf x tiap hiasan menghasilkan SVG (termasuk desain lama)', () => {
+  assert.equal(P.infoHuruf().length, 3); assert.equal(P.infoHiasan().length, 6);
+  P.infoHuruf().forEach(h => P.infoHiasan().forEach(a => ['klasik-emas', 'lengkung-x5', 'emas'].forEach(des => assert.ok(P.pratinjauSvg(data({ desain: des, huruf: h.id, hiasan: a.id, peringkat: 2 }), ukur).length > 2000))));
+});
+tes('huruf/hiasan tak dikenal memakai bawaan tanpa galat', () => assert.ok(P.pratinjauSvg(data({ huruf: 'ngawur', hiasan: '<x>' }), ukur).length > 2000));
+tes('server menerima gaya/palet baru & palet acak, menolak yang di luar batas', () => {
+  const c = S.configBawaan('G');
+  c.kategori.push({ id: 'K_1', nama: 'A', tipe: 'manual', desain: 'kristal-laut' }, { id: 'K_2', nama: 'B', tipe: 'manual', desain: 'daun-x424242' }, { id: 'K_3', nama: 'C', tipe: 'manual', desain: 'daun-x1234567' }, { id: 'K_4', nama: 'D', tipe: 'manual', desain: 'daun-xabc' });
+  const o = S.bersihkanConfig(c, null, 'G').kategori, d = (id) => o.find(k => k.id === id).desain;
+  assert.equal(d('K_1'), 'kristal-laut'); assert.equal(d('K_2'), 'daun-x424242'); assert.equal(d('K_3'), 'klasik-emas'); assert.equal(d('K_4'), 'klasik-emas');
+});
+tes('server menyimpan huruf & hiasan sah, menolak yang asing, dan default untuk data lama', () => {
+  const c = S.configBawaan('G');
+  c.kategori.push({ id: 'K_h', nama: 'H', tipe: 'manual', huruf: 'anggun', hiasan: 'segel' }, { id: 'K_i', nama: 'I', tipe: 'manual', huruf: '<script>', hiasan: 'x' }, { id: 'K_j', nama: 'J', tipe: 'manual' });
+  const o = S.bersihkanConfig(c, null, 'G').kategori, g = (id) => o.find(k => k.id === id);
+  assert.equal(g('K_h').huruf, 'anggun'); assert.equal(g('K_h').hiasan, 'segel');
+  assert.equal(g('K_i').huruf, 'klasik'); assert.equal(g('K_i').hiasan, 'medali');
+  assert.equal(g('K_j').huruf, 'klasik'); assert.equal(g('K_j').hiasan, 'medali');
+});
+tes('enam desain lama tetap sama persis (huruf/hiasan bawaan tidak mengubah tampilan)', () => {
+  P.DESAIN.forEach(id => assert.equal(P.pratinjauSvg(data({ desain: id }), ukur), P.pratinjauSvg(data({ desain: id, huruf: 'klasik', hiasan: 'medali' }), ukur), id));
+});
+
 console.log('\n' + lulus + ' tes lulus' + (process.exitCode ? ' — ADA YANG GAGAL' : ' — semua OK'));
