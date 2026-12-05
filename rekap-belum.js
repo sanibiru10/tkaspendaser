@@ -26,6 +26,7 @@
   const norm = (t) => String(t == null ? '' : t).trim().toLowerCase().replace(/\s+/g, ' ');
   const kelasDari = (s) => (String(s.kelas == null ? '' : s.kelas).trim() || '-');
   const urutKelas = (a, b) => String(a).localeCompare(String(b), 'id', { numeric: true });
+  const hurufAwal = (n) => (String(n || '?').trim()[0] || '?').toUpperCase();
   const inisial = (n) => { const p = String(n || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); };
   const ago = (v) => { try { return v ? formatSudahBerapaLama(v) : ''; } catch (e) { return ''; } };
   const PARALEL = 4;
@@ -62,7 +63,7 @@
     ujianId: '', ujian: null, judul: '', siswa: [], sesi: [], rows: [], infoSasaran: '',
     petaUjian: new Map(), serverBaru: false, dimuat: false, memuat: false, seq: 0, sibuk: false,
     kelas: '', saring: 'semua', cari: '', galat: '',
-    sumber: 'rekap', ujianSiswa: '', daftarUjian: []   // v43z196: 'siswa' = dibuka dari Daftar Siswa (ujian dipilih di dalam pop up)
+    sumber: 'rekap', ujianSiswa: '', daftarUjian: [], membuka: false   // v43z196: 'siswa' = dibuka dari Daftar Siswa (ujian dipilih di dalam pop up)
   };
   const idUjian = () => (modal && M.sumber === 'siswa') ? String(M.ujianSiswa || '') : String(($('pilih-ujian-rekap') || {}).value || '');
   let modal = null, sebelumFokus = null, tTunda = 0;
@@ -71,7 +72,7 @@
   async function muatData() {
     const ujianId = idUjian();
     M.ujianId = ujianId;
-    if (!ujianId) { M.dimuat = false; M.rows = []; M.galat = 'Pilih ujian terlebih dahulu.'; return false; }
+    if (!ujianId) { M.dimuat = false; M.memuat = false; M.rows = []; M.galat = 'Pilih ujian terlebih dahulu.'; return false; }
     const seq = ++M.seq; M.memuat = true; M.galat = '';
     try {
       const guruId = (state && state.user) ? state.user.id : '';
@@ -226,26 +227,35 @@
           </div>
           <button type="button" class="rb-tutup" data-rb="tutup" aria-label="Tutup" title="Tutup (Esc)"><i class="fa-solid fa-xmark"></i></button>
         </header>
-        <div class="rb-statistik" id="rb-statistik"></div>
-        <div class="rb-alat">
-          <label class="rb-ujian-baris" id="rb-ujian-baris" hidden><span><i class="fa-solid fa-file-pen"></i> Ujian</span><select id="rb-ujian" aria-label="Pilih ujian"></select></label>
-          <label class="rb-cari"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="rb-cari" placeholder="Cari nama siswa…" autocomplete="off"></label>
-          <select id="rb-kelas" aria-label="Filter kelas"></select>
-          <div class="rb-seg" id="rb-seg" role="group" aria-label="Filter status akun">
-            <button type="button" data-saring="semua" class="on">Semua</button>
-            <button type="button" data-saring="aman">Belum diblokir</button>
-            <button type="button" data-saring="blokir">Diblokir</button>
+        <div class="rb-badan">
+          <div class="rb-statistik" id="rb-statistik"></div>
+          <div class="rb-alat">
+            <label class="rb-ujian-baris" id="rb-ujian-baris" hidden><span><i class="fa-solid fa-file-pen"></i> Ujian</span><select id="rb-ujian" aria-label="Pilih ujian"></select></label>
+            <label class="rb-cari"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="rb-cari" placeholder="Cari nama siswa…" autocomplete="off"></label>
+            <select id="rb-kelas" aria-label="Filter kelas"></select>
+            <div class="rb-seg" id="rb-seg" role="group" aria-label="Filter status akun">
+              <button type="button" data-saring="semua" class="on">Semua</button>
+              <button type="button" data-saring="aman">Belum diblokir</button>
+              <button type="button" data-saring="blokir">Diblokir</button>
+            </div>
+            <button type="button" class="rb-btn rb-ghost rb-kecil" data-rb="segarkan" id="rb-segarkan" title="Ambil data terbaru"><i class="fa-solid fa-rotate"></i> Segarkan</button>
           </div>
-          <button type="button" class="rb-btn rb-ghost rb-kecil" data-rb="segarkan" id="rb-segarkan" title="Ambil data terbaru"><i class="fa-solid fa-rotate"></i> Segarkan</button>
+          <div class="rb-massal">
+            <button type="button" class="rb-ka rb-ka-blokir" data-rb="blokir-semua" id="rb-f-blokir">
+              <span class="rb-ka-ikon"><i class="fa-solid fa-user-lock"></i></span>
+              <span class="rb-ka-teks"><b>Blokir Semua yang Belum Mengerjakan</b><small></small></span>
+              <i class="fa-solid fa-chevron-right rb-ka-panah" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="rb-ka rb-ka-buka" data-rb="buka-semua" id="rb-f-buka">
+              <span class="rb-ka-ikon"><i class="fa-solid fa-lock-open"></i></span>
+              <span class="rb-ka-teks"><b>Buka Semua Blokir</b><small></small></span>
+              <i class="fa-solid fa-chevron-right rb-ka-panah" aria-hidden="true"></i>
+            </button>
+          </div>
+          <p class="rb-catatan" id="rb-kaki-info"></p>
+          <div class="rb-pemisah" aria-hidden="true"><i></i></div>
+          <div class="rb-daftar" id="rb-daftar"></div>
         </div>
-        <div class="rb-daftar" id="rb-daftar"></div>
-        <footer class="rb-kaki">
-          <span class="rb-kaki-info" id="rb-kaki-info"></span>
-          <div class="rb-kaki-aksi">
-            <button type="button" class="rb-btn rb-danger" data-rb="blokir-semua" id="rb-f-blokir"><i class="fa-solid fa-user-lock"></i> <span>Blokir Semua yang Belum Ikut</span></button>
-            <button type="button" class="rb-btn rb-ok" data-rb="buka-semua" id="rb-f-buka"><i class="fa-solid fa-lock-open"></i> <span>Buka Semua Blokir</span></button>
-          </div>
-        </footer>
       </div>`;
     document.body.appendChild(modal);
 
@@ -277,36 +287,40 @@
 
   function gambarModal() {
     if (!modal) return;
+    const r = hitungRingkas(M.kelas);
+    const lbl = M.kelas ? 'kelas ' + M.kelas : 'semua kelas';
     $('rb-sub').innerHTML = M.dimuat
-      ? `<i class="fa-solid fa-file-pen"></i> ${esc(M.judul)}<span class="rb-titik"></span><i class="fa-solid fa-people-group"></i> ${esc(M.infoSasaran)}`
-      : esc(M.galat || 'Memuat data…');
+      ? `<span class="rb-pilsub rb-pilsub-ujian"><i class="fa-solid fa-file-pen"></i>${esc(M.judul)}</span>`
+        + `<span class="rb-pilsub"><i class="fa-solid fa-people-group"></i>${esc(M.infoSasaran)}</span>`
+        + `<span class="rb-pilsub"><i class="fa-solid fa-users"></i>${r.sasaran} siswa sasaran</span>`
+      : `<span class="rb-pilsub">${esc(M.memuat ? 'Memuat data…' : (idUjian() ? (M.galat || 'Data belum dimuat.') : 'Belum ada ujian yang dipilih'))}</span>`;
     // opsi kelas dari siswa sasaran (bukan hanya yang sudah selesai)
     const sel = $('rb-kelas');
-    const daftarKelas = [...new Set(M.rows.map(r => r.kelas))].sort(urutKelas);
+    const daftarKelas = [...new Set(M.rows.map(x => x.kelas))].sort(urutKelas);
     if (M.kelas && daftarKelas.indexOf(M.kelas) < 0) M.kelas = '';
     sel.innerHTML = '<option value="">Semua Kelas</option>' + daftarKelas.map(k => `<option value="${esc(k)}"${k === M.kelas ? ' selected' : ''}>Kelas ${esc(k)}</option>`).join('');
     modal.querySelectorAll('#rb-seg button').forEach(b => b.classList.toggle('on', b.dataset.saring === M.saring));
 
-    const r = hitungRingkas(M.kelas);
     $('rb-statistik').innerHTML = [
-      ['sasaran', 'fa-users', r.sasaran, 'Siswa sasaran'],
-      ['sudah', 'fa-circle-check', r.sudah, 'Sudah selesai'],
+      ['belum', 'fa-user-clock', r.belum, 'Belum mengerjakan'],
+      ['sudah', 'fa-circle-check', r.sudah, 'Sudah mengerjakan'],
       ['sedang', 'fa-pen-to-square', r.sedang, 'Sedang mengerjakan'],
-      ['belum', 'fa-hourglass-start', r.belumMulai, 'Belum mulai'],
       ['blokir', 'fa-ban', r.diblokir, 'Akun diblokir']
     ].map(t => `<div class="rb-stat rb-s-${t[0]}"><i class="fa-solid ${t[1]}"></i><b>${t[2]}</b><span>${t[3]}</span></div>`).join('');
 
-    const lbl = M.kelas ? 'kelas ' + M.kelas : 'semua kelas';
-    $('rb-kaki-info').innerHTML = M.dimuat ? `Tombol massal berlaku untuk <strong>${esc(lbl)}</strong> pada ujian ini.` + ((r.manual.length + r.lain.length) ? ` <strong>${r.manual.length + r.lain.length}</strong> akun diblokir manual / karena ujian lain tidak ikut dibuka massal; buka satu per satu bila perlu.` : '') : '';
+    const lain = r.manual.length + r.lain.length;
+    $('rb-kaki-info').innerHTML = (M.dimuat && lain)
+      ? `<i class="fa-solid fa-circle-info"></i> <span><strong>${lain}</strong> akun diblokir manual / karena ujian lain tidak ikut dibuka massal; buka satu per satu bila perlu.</span>` : '';
     const fb = $('rb-f-blokir'), fo = $('rb-f-buka');
     fb.disabled = !r.targetBlokir.length; fo.disabled = !r.targetBuka.length;
-    fb.querySelector('span').textContent = 'Blokir Semua yang Belum Ikut (' + r.targetBlokir.length + ')';
-    fo.querySelector('span').textContent = 'Buka Semua Blokir (' + r.targetBuka.length + ')';
+    fb.querySelector('small').textContent = r.targetBlokir.length + ' akun · ' + lbl;
+    fo.querySelector('small').textContent = r.targetBuka.length + ' akun' + (lain ? ' (+' + lain + ' blokir lain tetap)' : '') + ' · ' + lbl;
     gambarDaftar();
   }
 
   function gambarDaftar() {
     const cont = $('rb-daftar'); if (!cont) return;
+    if (!M.dimuat && !M.memuat && !idUjian()) { cont.innerHTML = '<div class="rb-kosong rb-pilih"><i class="fa-solid fa-file-circle-question"></i><b>Pilih ujian terlebih dahulu</b><p>Pilih salah satu ujian pada kolom <strong>Ujian</strong> di atas untuk melihat siswa yang belum mengerjakannya.</p></div>'; return; }
     if (!M.dimuat) { cont.innerHTML = `<div class="rb-kosong"><i class="fa-solid ${M.memuat ? 'fa-spinner fa-spin' : 'fa-triangle-exclamation'}"></i><p>${esc(M.memuat ? 'Memuat data…' : (M.galat || 'Data belum dimuat.'))}</p></div>`; return; }
     const q = norm(M.cari);
     const data = M.rows.filter(r => r.st !== 'sudah' && (!M.kelas || r.kelas === M.kelas) && (!q || norm(r.s.nama).indexOf(q) >= 0)
@@ -318,7 +332,7 @@
     }
     cont.innerHTML = data.map((r, i) => {
       const s = r.s;
-      const meta = [`<span class="rb-kls">${esc(r.kelas)}</span>`];
+      const meta = [`<span class="rb-kls">Kelas ${esc(r.kelas)}</span>`];
       if (s.nisn) meta.push('NISN ' + esc(s.nisn));
       if (s.username) meta.push('<i class="fa-regular fa-user"></i> ' + esc(s.username));
       meta.push(s.lastPing ? '<i class="fa-regular fa-clock"></i> Aktif ' + esc(ago(s.lastPing)) : 'Belum pernah login');
@@ -342,12 +356,13 @@
           ? `<button type="button" class="rb-btn rb-ok rb-kecil" data-rb="buka" data-id="${esc(s.id)}"><i class="fa-solid fa-lock-open"></i> Buka Blokir</button>`
           : `<button type="button" class="rb-btn rb-danger rb-kecil" data-rb="blokir" data-id="${esc(s.id)}"><i class="fa-solid fa-user-lock"></i> Blokir Akun</button>`);
       return `<div class="rb-baris${r.blokir ? ' rb-diblokir' : ''}">
-        <span class="rb-no">${i + 1}</span>
-        <span class="rb-avatar">${esc(inisial(s.nama))}</span>
+        <span class="rb-no" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
+        <span class="rb-avatar" aria-hidden="true">${esc(hurufAwal(s.nama))}</span>
         <div class="rb-info">
-          <div class="rb-baris-atas"><b class="rb-nama" title="${esc(s.nama)}">${esc(s.nama)}</b><div class="rb-status">${stUjian}${stAkun}${asal}</div></div>
+          <b class="rb-nama" title="${esc(s.nama)}">${esc(s.nama)}</b>
           <div class="rb-meta">${meta.join('<span class="rb-sep">•</span>')}</div>${alasan}
         </div>
+        <div class="rb-status">${stUjian}${stAkun}${asal}</div>
         <div class="rb-aksi">${aksi}</div>
       </div>`;
     }).join('');
@@ -396,29 +411,113 @@
     if (modal) gambarModal();
   }
 
-  // v43z196: di mode Daftar Siswa ujian dipilih langsung di pop up (default: ujian yang terpilih di Rekap Nilai, jika ada)
-  async function siapkanUjianSiswa() {
-    const baris = $('rb-ujian-baris'), sel = $('rb-ujian'); if (!baris || !sel) return;
-    baris.hidden = false;
+  // v43z196: di mode Daftar Siswa ujian dipilih langsung di pop up.
+  // v43z197: TIDAK lagi memilihkan ujian pertama secara otomatis. Bawaan hanya ujian yang sudah dipilih pengguna
+  // (pilihan sebelumnya di pop up ini atau ujian yang terpilih di Rekap Nilai); bila belum ada, pengguna diminta memilih.
+  async function muatDaftarUjian() {
     const cadangan = (state && state.guru && state.guru.ujianList) || [];
     try {
       const ru = await api('getDaftarUjian', { guruId: (state && state.user) ? state.user.id : '' });
       M.daftarUjian = (ru && ru.ok && Array.isArray(ru.data)) ? ru.data : cadangan;
     } catch (e) { M.daftarUjian = cadangan; }
+    return M.daftarUjian;
+  }
+  async function siapkanUjianSiswa() {
+    const baris = $('rb-ujian-baris'), sel = $('rb-ujian'); if (!baris || !sel) return;
+    baris.hidden = false;
+    await muatDaftarUjian();
     const ada = (id) => !!id && M.daftarUjian.some(u => String(u.id) === String(id));
     const rekapId = ($('pilih-ujian-rekap') || {}).value || '';
-    if (!ada(M.ujianSiswa)) M.ujianSiswa = ada(rekapId) ? String(rekapId) : (M.daftarUjian[0] ? String(M.daftarUjian[0].id) : '');
-    sel.innerHTML = M.daftarUjian.length
-      ? M.daftarUjian.map(u => `<option value="${esc(u.id)}"${String(u.id) === String(M.ujianSiswa) ? ' selected' : ''}>${esc(u.judul || u.id)}</option>`).join('')
-      : '<option value="">Belum ada ujian</option>';
+    if (!ada(M.ujianSiswa)) M.ujianSiswa = ada(rekapId) ? String(rekapId) : '';
+    sel.innerHTML = '<option value="">Pilih ujian…</option>'
+      + M.daftarUjian.map(u => `<option value="${esc(u.id)}"${String(u.id) === String(M.ujianSiswa) ? ' selected' : ''}>${esc(u.judul || u.id)}</option>`).join('');
+  }
+
+  // v43z197: pop up peringatan "Pilih ujian terlebih dahulu".
+  // mode 'siswa' : berisi pilihan ujian; hasilnya (ID ujian) dikembalikan bila pengguna menekan Lanjutkan, null bila batal.
+  // mode 'rekap' : ujian dipilih di kolom Pilih ujian halaman Rekap Nilai; pop up hanya memberi tahu lalu menyorot kolom itu.
+  function peringatanPilihUjian(mode) {
+    return new Promise((resolve) => {
+      const bisaPilih = mode === 'siswa';
+      const el = document.createElement('div');
+      el.className = 'rb-backdrop rb-peringatan';
+      el.innerHTML = `<div class="rb-kartu rb-notif" role="alertdialog" aria-modal="true" aria-labelledby="rb-n-judul" aria-describedby="rb-n-pesan">
+        <span class="rb-medali rb-medali-peringatan" aria-hidden="true"><i class="fa-solid fa-file-circle-question"></i></span>
+        <h3 id="rb-n-judul">Pilih Ujian Terlebih Dahulu</h3>
+        <p class="rb-n-pesan" id="rb-n-pesan">${bisaPilih
+          ? 'Daftar siswa yang belum mengerjakan ditampilkan <strong>per ujian</strong>. Pilih ujiannya dahulu agar datanya bisa dimuat.'
+          : 'Daftar siswa yang belum mengerjakan ditampilkan <strong>per ujian</strong>. Pilih ujian pada kolom <strong>Pilih ujian</strong> di halaman Rekap Nilai, lalu tekan tombol ini lagi.'}</p>
+        ${bisaPilih ? '<label class="rb-n-pilih"><span><i class="fa-solid fa-file-pen"></i> Ujian</span><select id="rb-n-ujian" aria-label="Pilih ujian"><option value="">Memuat daftar ujian…</option></select></label><p class="rb-n-galat" id="rb-n-galat" role="alert" hidden></p>' : ''}
+        <div class="rb-n-aksi">
+          ${bisaPilih
+            ? '<button type="button" class="rb-btn rb-ghost" data-n="batal">Batal</button><button type="button" class="rb-btn rb-navy" data-n="lanjut" disabled><i class="fa-solid fa-arrow-right"></i> Lanjutkan</button>'
+            : '<button type="button" class="rb-btn rb-navy" data-n="batal"><i class="fa-solid fa-check"></i> Mengerti</button>'}
+        </div>
+      </div>`;
+      document.body.appendChild(el);
+      const sel = el.querySelector('#rb-n-ujian'), lanjut = el.querySelector('[data-n="lanjut"]'), galat = el.querySelector('#rb-n-galat');
+      let selesai = false;
+      const tutup = (hasil) => {
+        if (selesai) return; selesai = true;
+        document.removeEventListener('keydown', tombol, true);
+        el.classList.add('keluar'); setTimeout(() => el.remove(), 170);
+        resolve(hasil);
+      };
+      const tombol = (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tutup(null); }
+        else if (e.key === 'Enter' && sel && sel.value && e.target !== el.querySelector('[data-n="batal"]')) { e.preventDefault(); tutup(sel.value); }
+      };
+      document.addEventListener('keydown', tombol, true);
+      let mulaiDiLatar = false;
+      el.addEventListener('mousedown', (e) => { mulaiDiLatar = e.target === el; });
+      el.addEventListener('click', (e) => {
+        if (e.target === el && mulaiDiLatar) { tutup(null); return; }
+        const b = e.target.closest('[data-n]'); if (!b || b.disabled) return;
+        tutup(b.dataset.n === 'lanjut' && sel ? sel.value : null);
+      });
+      if (sel) {
+        sel.addEventListener('change', () => { lanjut.disabled = !sel.value; if (sel.value) galat.hidden = true; });
+        muatDaftarUjian().then((daftar) => {
+          if (selesai) return;
+          if (!daftar.length) { sel.innerHTML = '<option value="">Belum ada ujian</option>'; galat.textContent = 'Belum ada ujian yang bisa dipilih. Buat ujian terlebih dahulu.'; galat.hidden = false; return; }
+          sel.innerHTML = '<option value="">Pilih ujian…</option>' + daftar.map(u => `<option value="${esc(u.id)}">${esc(u.judul || u.id)}</option>`).join('');
+          sel.focus({ preventScroll: true });
+        });
+      }
+      const fokus = sel || el.querySelector('[data-n="batal"]');
+      if (fokus) fokus.focus({ preventScroll: true });
+    });
+  }
+  // sorot kolom "Pilih ujian" di Rekap Nilai agar pengguna langsung tahu harus memilih di mana
+  function sorotPilihUjianRekap() {
+    const sel = $('pilih-ujian-rekap'); if (!sel) return;
+    try { sel.scrollIntoView({ block: 'center', behavior: 'smooth' }); sel.focus({ preventScroll: true }); } catch (e) { }
+    sel.classList.remove('rb-sorot'); void sel.offsetWidth; sel.classList.add('rb-sorot');
+    setTimeout(() => sel.classList.remove('rb-sorot'), 3400);
   }
 
   // ---------------------------------------------------------------- API publik
   const RekapBelum = {
     async buka(sumber) {
+      if (modal || M.membuka) return;   // klik ganda / pop up sudah terbuka
+      M.membuka = true;
+      try { await RekapBelum._buka(sumber); } finally { M.membuka = false; }
+    },
+    async _buka(sumber) {
       M.sumber = sumber === 'siswa' ? 'siswa' : 'rekap';
-      pasangStrip(); bangunModal();
       sebelumFokus = document.activeElement;
+      // v43z197: belum ada ujian yang dipilih -> pop up peringatan dahulu (tidak langsung membuka daftar)
+      const rekapId = ($('pilih-ujian-rekap') || {}).value || '';
+      if (M.sumber === 'siswa') {
+        if (!M.ujianSiswa && !rekapId) {
+          const pilih = await peringatanPilihUjian('siswa');
+          if (!pilih) { M.sumber = 'rekap'; return; }
+          M.ujianSiswa = String(pilih);
+        }
+      } else if (!rekapId) {
+        await peringatanPilihUjian('rekap'); M.sumber = 'rekap'; sorotPilihUjianRekap(); return;
+      }
+      pasangStrip(); bangunModal();
       M.kelas = (M.sumber === 'siswa' ? ($('filter-kelas-siswa') || {}) : ($('kelas-rekap') || {})).value || ''; M.saring = 'semua'; M.cari = '';
       const c = $('rb-cari'); if (c) c.value = '';
       modal.classList.remove('keluar'); modal.classList.add('on');
