@@ -9051,10 +9051,12 @@ const Siswa = {
 
   async mulaiUjian() {
     const res = await api('mulaiUjian', { ujianId: state.ujian.id, siswaId: state.user.id, deviceId: state.deviceId });
-    if (!res.ok) { toast(res.error, 'error'); return; }
+    if (!res.ok) { toast(res.error, 'error'); try { Dialog.info({ judul: 'Ujian Belum Bisa Dimulai', pesan: String(res.error || 'Terjadi kesalahan.'), tipe: 'warning' }); } catch (e) { /* abaikan */ } return; }
     // v43z198: jangan buka layar ujian bila server tidak mengirim soal (kecuali alur pemulihan bukti/survei di bawah)
     if (!res.perluBukti && !res.perluSurvei && (!Array.isArray(res.soal) || !res.soal.length)) {
-      toast('Soal ujian ini tidak dapat dimuat (daftar soal kosong). Hubungi guru agar memeriksa soal pada ujian ini.', 'error'); return;
+      toast('Soal ujian ini tidak dapat dimuat (daftar soal kosong). Hubungi guru agar memeriksa soal pada ujian ini.', 'error');
+      try { Dialog.info({ judul: 'Soal Tidak Dapat Dimuat', pesan: 'Daftar soal ujian ini kosong. Hubungi guru agar memeriksa soal pada ujian ini.', tipe: 'warning' }); } catch (e) { /* abaikan */ }
+      return;
     }
     state.antiCurang = res.antiCurang !== false; // pengaturan anti-curang ujian ini (server); bawaan aktif
 
