@@ -205,3 +205,90 @@ body.rb-kunci { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .rb-backdrop, .rb-kartu, .rb-btn, .rb-tutup, .rb-bar i { animation: none !important; transition: none !important; }
 }
+
+/* ============================================================================
+   v43z195 — PENYEMPURNAAN POP UP "BELUM MENGERJAKAN": lebih rapi, mewah, tombol tutup (X) baru.
+   Hanya selektor berawalan "rb-" (tidak menyentuh tampilan lain). Hapus blok ini = kembali ke v43z194.
+   ============================================================================ */
+
+/* kepala: garis emas pemisah + tombol tutup mewah */
+.rb-kepala { position: relative; align-items: center; padding: 1.35rem 1.5rem 1.05rem; margin-bottom: .95rem; }
+.rb-kepala::after { content: ""; position: absolute; left: 1.5rem; right: 1.5rem; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, #d9a83c 18%, #f4d27a 50%, #d9a83c 82%, transparent); }
+.rb-kepala h3 { font-size: 1.6rem; }
+.rb-kepala .rb-medali { width: 54px; height: 54px; font-size: 1.25rem; }
+.rb-tutup {
+  width: 46px; height: 46px; align-self: flex-start; font-size: 1.1rem; color: #12356e; cursor: pointer;
+  border: 2px solid transparent; border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff, #fff4d6) padding-box, linear-gradient(135deg, #f8dc8a 0%, #c9961f 50%, #f4d27a 100%) border-box;
+  box-shadow: 0 8px 18px -8px rgba(133, 104, 76, .7), 0 0 0 4px rgba(255, 255, 255, .55), inset 0 -2px 4px rgba(185, 133, 29, .18);
+  transition: transform .25s cubic-bezier(.2, .8, .3, 1), box-shadow .2s ease, color .2s ease, background .2s ease;
+}
+.rb-tutup i { transition: transform .25s cubic-bezier(.2, .8, .3, 1); }
+.rb-tutup:hover {
+  transform: translateY(-1px); color: #fff;
+  background: linear-gradient(135deg, #e5596d 0%, #c0334a 55%, #a52640 100%) padding-box, linear-gradient(135deg, #f8dc8a 0%, #c9961f 50%, #f4d27a 100%) border-box;
+  box-shadow: 0 12px 22px -8px rgba(192, 51, 74, .75), 0 0 0 4px rgba(255, 255, 255, .55);
+}
+.rb-tutup:hover i { transform: rotate(90deg); }
+.rb-tutup:active { transform: scale(.94); }
+
+/* statistik: angka rata atas, label boleh 2 baris tanpa merusak tinggi kartu */
+.rb-statistik { gap: .75rem; padding: 0 1.5rem 1rem; }
+.rb-stat { align-items: start; align-content: start; padding: .8rem .9rem .75rem; border-radius: 16px; background: linear-gradient(180deg, #ffffff, #fffaf0); }
+.rb-stat i { grid-row: 1 / span 2; width: 38px; height: 38px; border-radius: 12px; font-size: .95rem; }
+.rb-stat b { font-size: 1.5rem; }
+.rb-stat span { font-size: .66rem; line-height: 1.25; }
+
+/* alat: satu panel rapi */
+.rb-alat { margin: 0 1.5rem 1rem; padding: .6rem; gap: .6rem; border-radius: 16px; border: 1px solid #ecd9a8; background: linear-gradient(180deg, rgba(255, 255, 255, .7), rgba(255, 244, 214, .6)); box-shadow: inset 0 1px 0 #fff; }
+.rb-seg { background: #fff; border-color: #e8d29a; }
+.rb-seg button.on { background: linear-gradient(180deg, #fff9e6, #f9e3a0); box-shadow: 0 2px 8px -2px rgba(133, 104, 76, .5), inset 0 0 0 1px #e3c377; }
+
+/* daftar: baris lebih lega, nama + lencana sebaris, alasan satu baris */
+.rb-daftar { margin: 0 1.5rem; border-radius: 18px; border-color: #e8d29a; box-shadow: inset 0 1px 3px rgba(133, 104, 76, .08); }
+.rb-baris { grid-template-columns: 2rem 48px minmax(0, 1fr) auto; gap: .9rem; padding: .95rem 1.1rem; }
+.rb-baris:nth-child(even) { background: rgba(255, 250, 235, .55); }
+.rb-baris:hover { background: #fffbef; }
+.rb-baris.rb-diblokir { background: linear-gradient(90deg, rgba(192, 51, 74, .07), transparent 55%); }
+.rb-avatar { width: 46px; height: 46px; font-size: .92rem; box-shadow: 0 6px 12px -5px rgba(18, 53, 110, .7), 0 0 0 2px #fff, 0 0 0 3.5px #e3c377; }
+.rb-baris-atas { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .65rem; min-width: 0; }
+.rb-baris-atas .rb-nama { flex: 0 1 auto; max-width: 100%; font-size: 1rem; }
+.rb-status { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: .35rem; }
+.rb-badge { padding: .2rem .65rem; box-shadow: 0 1px 2px rgba(133, 104, 76, .12); }
+.rb-meta { margin-top: .25rem; }
+.rb-alasan { display: flex; align-items: center; gap: .45rem; max-width: 100%; margin-top: .4rem; padding: .28rem .7rem; font-style: normal; font-size: .76rem; font-weight: 600; color: #a52640; border-radius: 9px; border-left: 3px solid #e08a98; background: linear-gradient(90deg, rgba(192, 51, 74, .09), rgba(192, 51, 74, .02)); }
+.rb-alasan i { flex: 0 0 auto; margin: 0; opacity: .75; font-size: .75rem; }
+.rb-alasan span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-aksi .rb-btn { min-width: 138px; }
+
+/* kaki */
+.rb-kaki { padding: 1rem 1.5rem 1.2rem; margin-top: 1rem; }
+
+/* HP */
+@media (max-width: 640px) {
+  .rb-kepala { padding: 1.05rem 1rem .85rem; margin-bottom: .75rem; }
+  .rb-kepala::after { left: 1rem; right: 1rem; }
+  .rb-kepala h3 { font-size: 1.3rem; }
+  .rb-kepala .rb-medali { width: 42px; height: 42px; font-size: 1rem; }
+  .rb-tutup { width: 42px; height: 42px; }
+  .rb-statistik { padding: 0 1rem .75rem; gap: .45rem; }
+  .rb-stat { padding: .55rem .3rem; }
+  .rb-stat b { font-size: 1.2rem; }
+  .rb-alat { margin: 0 1rem .75rem; padding: .5rem; }
+  .rb-daftar { margin: 0 1rem; }
+  .rb-baris { grid-template-columns: 44px minmax(0, 1fr); gap: .5rem .75rem; padding: .85rem .85rem; }
+  .rb-avatar { width: 44px; height: 44px; }
+  .rb-aksi { grid-column: 2; justify-content: flex-start; }
+  .rb-aksi .rb-btn { width: 100%; }
+  .rb-kaki { padding: .85rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px)); margin-top: .65rem; }
+}
+@media (max-width: 760px) and (min-width: 641px) { .rb-statistik { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* v43z196 — baris pilih ujian (hanya tampil bila pop up dibuka dari Daftar Siswa) */
+.rb-ujian-baris { flex: 1 1 100%; display: flex; align-items: center; gap: .75rem; margin: 0 0 .15rem; padding-bottom: .6rem; border-bottom: 1px dashed #e8d29a; }
+.rb-ujian-baris[hidden] { display: none; }
+.rb-ujian-baris > span { flex: 0 0 auto; font-weight: 800; font-size: .84rem; color: #12356e; letter-spacing: .02em; }
+.rb-ujian-baris > span i { color: #b9851d; margin-right: .3rem; }
+.rb-ujian-baris select { flex: 1 1 auto; min-width: 0; height: 42px; padding: 0 .9rem; border-radius: 12px; border: 1px solid #e3c377; background: #fff; color: #12356e; font-weight: 700; font-size: .88rem; font-family: inherit; cursor: pointer; box-shadow: inset 0 1px 2px rgba(133, 104, 76, .08); }
+.rb-ujian-baris select:focus { outline: none; border-color: #d9a83c; box-shadow: 0 0 0 3px rgba(217, 168, 60, .28); }
+@media (max-width: 640px) { .rb-ujian-baris { flex-direction: column; align-items: stretch; gap: .35rem; } }

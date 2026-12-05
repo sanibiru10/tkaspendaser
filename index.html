@@ -64,7 +64,8 @@
 <link rel="stylesheet" href="keterangan-mewah.css?v=1">
 <link rel="stylesheet" href="kunci-perangkat-hp.css?v=1">
 <link rel="stylesheet" href="alasan-blokir.css?v=1">
-<link rel="stylesheet" href="rekap-belum.css?v=3">
+<link rel="stylesheet" href="rekap-belum.css?v=5">
+<link rel="stylesheet" href="bilah-siswa.css?v=1">
 <link rel="stylesheet" href="lb-kecuali.css?v=2">
 <link rel="stylesheet" href="lb-kecuali-siswa.css?v=1">
 <link rel="stylesheet" href="naik-kelas.css?v=2">
@@ -1358,6 +1359,7 @@
             <button class="accent small" onclick="Anbk.bukaKartuLogin()" title="Cetak Kartu Login peserta (logo, QR, NISN, TTL, username, password) sesuai Filter Kelas"><i class="fa-solid fa-id-card"></i> Cetak Kartu Login</button>
             <button class="secondary small" onclick="Guru.unduhAkunSiswa()" title="Unduh username & password siswa (.xlsx), satu sheet per kelas. Ikuti Filter Kelas: pilih satu kelas untuk mengunduh kelas itu saja."><i class="fa-solid fa-file-excel"></i> Unduh Akun (.xlsx)</button>
             <button class="secondary small" onclick="Guru.resetDeviceKelas('filter-kelas-siswa')" title="Lepas kunci perangkat semua siswa di kelas yang sedang dipilih pada Filter Kelas"><i class="fa-solid fa-unlock-keyhole"></i> Lepas Semua Perangkat</button>
+            <button class="secondary small sw-belum" id="btn-belum-mengerjakan" onclick="RekapBelum.buka('siswa')" title="Lihat siswa yang belum mengerjakan ujian pilihan Anda, lalu blokir / buka blokir satu per satu atau massal. Mengikuti Filter Kelas."><i class="fa-solid fa-user-clock"></i> Belum Mengerjakan</button>
             <button class="danger small" id="btn-blokir-tidak-ikut" onclick="Guru.blokirTidakIkut()" title="Blokir semua siswa yang tidak pernah mengikuti ujian (alasan blokir bisa diisi). Mengikuti Filter Kelas."><i class="fa-solid fa-user-lock"></i> Blokir Tidak Ikut Ujian</button>
             <button class="secondary small" id="btn-buka-blokir-tidak-ikut" onclick="Guru.bukaBlokirTidakIkut()" title="Buka blokir yang dibuat tombol Blokir Tidak Ikut Ujian (apa pun alasannya). Mengikuti Filter Kelas."><i class="fa-solid fa-lock-open"></i> Buka Blokir Tidak Ikut</button>
             <button class="danger small" onclick="Guru.hapusKelas()" title="Hapus semua siswa di kelas yang sedang dipilih pada Filter Kelas"><i class="fa-solid fa-trash-can"></i> Hapus Kelas Ini</button>
@@ -2453,7 +2455,7 @@
 <script src="proses-mewah.js?v=2"></script>
 <script src="muat-popup.js?v=2"></script>
 <script src="alasan-blokir.js?v=1"></script>
-<script src="rekap-belum.js?v=4"></script>
+<script src="rekap-belum.js?v=6"></script>
 <script src="naik-kelas.js?v=3"></script>
 <script src="arsip-kelas.js?v=2"></script>
 <script src="nonaktif-siswa.js?v=1"></script>

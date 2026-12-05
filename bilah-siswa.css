@@ -1,0 +1,66 @@
+/* ============================================================================
+   v43z196 — DAFTAR SISWA: deretan tombol atas dirapikan (grid rata, ikon berlencana, urutan berkelompok)
+   + tombol baru "Belum Mengerjakan". Hanya menyentuh #tab-siswa .sw-bar. Hapus <link> berkas ini = kembali ke v43z195.
+   Urutan (lewat CSS order, tanpa memindahkan tombol): 1 data & kartu · 2 kontrol blokir · 3 akun/kelas · 4 hapus.
+   ============================================================================ */
+#guru-portal #tab-siswa .sw-bar:not(#_) { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 1rem; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions:not(#_) {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(218px, 1fr)); gap: .65rem .75rem; align-items: stretch; justify-content: stretch;
+  width: 100%; padding: .9rem; border-radius: 20px; border: 1px solid #ecd9a8;
+  background: radial-gradient(90% 140% at 0% 0%, rgba(255, 214, 120, .22), transparent 60%), linear-gradient(180deg, #ffffff, #fffaf0);
+  box-shadow: 0 10px 26px -16px rgba(133, 104, 76, .55), inset 0 1px 0 #fff;
+}
+/* filter kelas: baris sendiri di atas */
+#guru-portal #tab-siswa .sw-bar .toolbar-actions .sw-filter-kelas { grid-column: 1 / -1; order: 0; display: flex; align-items: center; gap: .75rem; margin: 0 0 .1rem; padding-bottom: .75rem; border-bottom: 1px dashed #e8d29a; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions .sw-filter-kelas > span { font-weight: 800; letter-spacing: .02em; color: #12356e; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions .sw-filter-kelas > select { flex: 0 1 260px; min-height: 42px; border-radius: 12px; border: 1px solid #e3c377; background: #fff; }
+
+/* seragam: semua tombol sama tinggi, ikon dalam lencana */
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button:not(#_):not(#__) {
+  position: relative; display: flex; align-items: center; justify-content: flex-start; gap: .65rem; width: 100%; min-height: 52px; padding: .45rem .95rem .45rem .6rem;
+  border-radius: 14px; text-align: left; font-size: .84rem; font-weight: 700; line-height: 1.2; white-space: normal; order: 20;
+  color: #12356e; border: 1px solid #e3c377; background: linear-gradient(180deg, #ffffff, #fff7e3);
+  box-shadow: 0 6px 14px -10px rgba(133, 104, 76, .7), inset 0 1px 0 #fff;
+}
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button > i:first-child {
+  flex: 0 0 auto; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; font-size: .95rem; color: #1f5fa8;
+  background: linear-gradient(180deg, #eef4ff, #dbe8fb); box-shadow: inset 0 0 0 1px rgba(31, 95, 168, .18);
+}
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button:hover:not(:disabled):not(#_):not(#__) { transform: translateY(-2px); border-color: #d9a83c; box-shadow: 0 14px 22px -12px rgba(133, 104, 76, .75), 0 0 0 3px rgba(226, 180, 74, .22); }
+
+/* varian warna */
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.accent:not(#_):not(#__) { color: #2b2100; border-color: #d9a83c; background: linear-gradient(135deg, #f9de93, #e0a100); box-shadow: 0 12px 20px -12px rgba(224, 161, 0, .95), inset 0 1px 0 rgba(255, 255, 255, .6); }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.accent > i:first-child { color: #5a3d00; background: rgba(255, 255, 255, .55); box-shadow: inset 0 0 0 1px rgba(122, 82, 0, .22); }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.danger:not(#_):not(#__) { color: #a52640; border-color: #efb3bd; background: linear-gradient(180deg, #ffffff, #fff1f3); }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.danger > i:first-child { color: #c0334a; background: linear-gradient(180deg, #ffeef1, #fcd7de); box-shadow: inset 0 0 0 1px rgba(192, 51, 74, .22); }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.danger:hover:not(:disabled):not(#_):not(#__) { border-color: #c0334a; box-shadow: 0 14px 22px -12px rgba(192, 51, 74, .7), 0 0 0 3px rgba(192, 51, 74, .14); }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.violet:not(#_):not(#__) { color: #4a2f94; border-color: #d4c7f1; background: linear-gradient(180deg, #ffffff, #f5f0ff); }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.violet > i:first-child { color: #6b46c1; background: linear-gradient(180deg, #f1ebff, #ddd0f7); box-shadow: inset 0 0 0 1px rgba(107, 70, 193, .22); }
+/* tombol baru: sorotan navy-emas */
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.sw-belum:not(#_):not(#__) { color: #fff; border-color: #d9a83c; background: linear-gradient(135deg, #2a5db8 0%, #12356e 70%, #0c2452 100%); box-shadow: 0 14px 24px -12px rgba(18, 53, 110, .9), inset 0 1px 0 rgba(255, 255, 255, .22); }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.sw-belum > i:first-child { color: #7a5200; background: radial-gradient(circle at 30% 25%, #fff3c9, #f2cf74 60%, #d9a83c); box-shadow: 0 2px 6px rgba(0, 0, 0, .3), inset 0 0 0 1px rgba(255, 255, 255, .5); }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.sw-belum:hover:not(:disabled):not(#_):not(#__) { filter: brightness(1.08); }
+
+/* urutan berkelompok */
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > [onclick*="bukaKartuLogin"] { order: 1; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > [onclick*="unduhAkunSiswa"] { order: 2; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > [onclick*="resetDeviceKelas"] { order: 3; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > #btn-belum-mengerjakan { order: 4; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > #btn-blokir-tidak-ikut { order: 5; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > #btn-buka-blokir-tidak-ikut { order: 6; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > #btn-nonaktif-siswa { order: 7; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > #btn-nonaktif-ujian { order: 8; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > #btn-naik-kelas { order: 10; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > #btn-arsip-kelas { order: 11; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > #btn-hapus-ganda { order: 12; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > [onclick*="hapusKelas"] { order: 30; }
+
+@media (max-width: 640px) {
+  #guru-portal #tab-siswa .sw-bar .toolbar-actions:not(#_) { grid-template-columns: 1fr 1fr; padding: .7rem; gap: .5rem; border-radius: 16px; }
+  #guru-portal #tab-siswa .sw-bar .toolbar-actions .sw-filter-kelas { flex-direction: column; align-items: stretch; gap: .35rem; }
+  #guru-portal #tab-siswa .sw-bar .toolbar-actions .sw-filter-kelas > select { flex: 1 1 auto; width: 100%; }
+  #guru-portal #tab-siswa .sw-bar .toolbar-actions > button:not(#_):not(#__) { min-height: 58px; font-size: .76rem; padding: .4rem .55rem .4rem .45rem; gap: .45rem; }
+  #guru-portal #tab-siswa .sw-bar .toolbar-actions > button > i:first-child { width: 30px; height: 30px; font-size: .85rem; }
+}
+@media (max-width: 400px) { #guru-portal #tab-siswa .sw-bar .toolbar-actions:not(#_) { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { #guru-portal #tab-siswa .sw-bar .toolbar-actions > button { transition: none !important; } }

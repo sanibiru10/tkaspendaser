@@ -61,13 +61,15 @@
   const M = {
     ujianId: '', ujian: null, judul: '', siswa: [], sesi: [], rows: [], infoSasaran: '',
     petaUjian: new Map(), serverBaru: false, dimuat: false, memuat: false, seq: 0, sibuk: false,
-    kelas: '', saring: 'semua', cari: '', galat: ''
+    kelas: '', saring: 'semua', cari: '', galat: '',
+    sumber: 'rekap', ujianSiswa: '', daftarUjian: []   // v43z196: 'siswa' = dibuka dari Daftar Siswa (ujian dipilih di dalam pop up)
   };
+  const idUjian = () => (modal && M.sumber === 'siswa') ? String(M.ujianSiswa || '') : String(($('pilih-ujian-rekap') || {}).value || '');
   let modal = null, sebelumFokus = null, tTunda = 0;
 
   // ---------------------------------------------------------------- data
   async function muatData() {
-    const ujianId = ($('pilih-ujian-rekap') || {}).value || '';
+    const ujianId = idUjian();
     M.ujianId = ujianId;
     if (!ujianId) { M.dimuat = false; M.rows = []; M.galat = 'Pilih ujian terlebih dahulu.'; return false; }
     const seq = ++M.seq; M.memuat = true; M.galat = '';
@@ -83,6 +85,7 @@
       const daftarUjian = (ru && ru.ok && Array.isArray(ru.data)) ? ru.data : ((state.guru && state.guru.ujianList) || []);
       M.ujian = daftarUjian.find(u => String(u.id) === String(ujianId)) || null;
       M.petaUjian = new Map(daftarUjian.map(u => [String(u.id), u.judul || '']));
+      M.daftarUjian = daftarUjian;
       const opt = ($('pilih-ujian-rekap') || {}).selectedOptions;
       if (!M.ujian) throw new Error('Data ujian tidak ditemukan. Klik Segarkan lalu pilih ujian lagi.'); // tanpa data sasaran, jangan hitung/blokir apa pun
       M.judul = (M.ujian && M.ujian.judul) || (opt && opt[0] ? opt[0].textContent.trim() : 'Ujian terpilih');
@@ -98,10 +101,24 @@
   function hitung() {
     const u = M.ujian;
     const aktif = u ? kelasAktifUjian_(u) : null;         // null = semua kelas
-    const status = new Map();                               // siswaId -> 'sudah' | 'sedang'
+    const status = new Map();                               // siswaId -> 'sudah' | 'sedang' | 'belum'
+    // v43z195: sesi berstatus "berlangsung" HANYA dihitung "sedang mengerjakan" bila siswanya benar-benar aktif:
+    // akun tidak diblokir, waktu pengerjaan belum habis, dan masih ada denyut (ping) dalam 10 menit terakhir.
+    // Sesi yang menggantung (mis. login direset / akun diblokir / waktu habis) dihitung "belum" seperti biasa.
+    const petaSiswa = new Map(M.siswa.map(x => [String(x.id), x]));
+    const benarAktif = (se) => {
+      const sw = petaSiswa.get(String(se.siswaId));
+      if (!sw || sw.blokir) return false;
+      if (se.sisaDetik !== null && se.sisaDetik !== undefined && Number(se.sisaDetik) <= 0) return false;
+      const t = Date.parse(String(sw.lastPing || ''));
+      return !isNaN(t) && (Date.now() - t) < 10 * 60 * 1000;
+    };
+    const PERINGKAT = { belum: 0, sedang: 1, sudah: 2 };
     M.sesi.forEach(s => {
-      const id = String(s.siswaId); const st = s.status === 'berlangsung' ? 'sedang' : 'sudah';
-      if (status.get(id) !== 'sudah') status.set(id, st);
+      const id = String(s.siswaId);
+      const st = s.status !== 'berlangsung' ? 'sudah' : (benarAktif(s) ? 'sedang' : 'belum');
+      const lama = status.has(id) ? PERINGKAT[status.get(id)] : -1;
+      if (PERINGKAT[st] > lama) status.set(id, st);
     });
     let terpilih = 0;
     const rows = [];
@@ -207,10 +224,11 @@
             <h3 id="rb-judul">Belum Mengerjakan</h3>
             <p class="rb-sub" id="rb-sub"></p>
           </div>
-          <button type="button" class="rb-tutup" data-rb="tutup" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" class="rb-tutup" data-rb="tutup" aria-label="Tutup" title="Tutup (Esc)"><i class="fa-solid fa-xmark"></i></button>
         </header>
         <div class="rb-statistik" id="rb-statistik"></div>
         <div class="rb-alat">
+          <label class="rb-ujian-baris" id="rb-ujian-baris" hidden><span><i class="fa-solid fa-file-pen"></i> Ujian</span><select id="rb-ujian" aria-label="Pilih ujian"></select></label>
           <label class="rb-cari"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="rb-cari" placeholder="Cari nama siswa…" autocomplete="off"></label>
           <select id="rb-kelas" aria-label="Filter kelas"></select>
           <div class="rb-seg" id="rb-seg" role="group" aria-label="Filter status akun">
@@ -248,6 +266,7 @@
     });
     $('rb-cari').addEventListener('input', (e) => { M.cari = e.target.value; gambarDaftar(); });
     $('rb-kelas').addEventListener('change', (e) => { M.kelas = e.target.value; gambarModal(); });
+    $('rb-ujian').addEventListener('change', (e) => { M.ujianSiswa = e.target.value; RekapBelum.segarkan(); });
   }
 
   const onKey = (e) => {
@@ -310,7 +329,7 @@
         ? `<span class="rb-badge rb-b-blokir ab-pemicu" role="button" tabindex="0" aria-label="Lihat alasan blokir ${esc(s.nama)}" data-ab-alasan="${enc(bersih(s.blokirAlasan))}" data-ab-sejak="${enc(s.blokirSejak ? ago(s.blokirSejak) : '')}"><i class="fa-solid fa-ban"></i> Diblokir</span>`
         : '';
       const alasanTeks = bersih(s.blokirAlasan).trim();
-      const alasan = (r.blokir && alasanTeks) ? `<div class="rb-alasan"><i class="fa-solid fa-quote-left"></i> ${esc(alasanTeks.slice(0, 110))}${alasanTeks.length > 110 ? '…' : ''}</div>` : '';
+      const alasan = (r.blokir && alasanTeks) ? `<div class="rb-alasan" title="${esc(alasanTeks)}"><i class="fa-solid fa-circle-info"></i><span>${esc(alasanTeks)}</span></div>` : '';
       const ib = infoBlokir(s);
       const asal = !r.blokir ? '' : (ib.jenis === 'manual'
         ? '<span class="rb-badge rb-b-manual" title="Diblokir manual dari Data Siswa: tidak ikut terbuka oleh Buka Semua Blokir"><i class="fa-solid fa-hand"></i> Manual</span>'
@@ -325,8 +344,10 @@
       return `<div class="rb-baris${r.blokir ? ' rb-diblokir' : ''}">
         <span class="rb-no">${i + 1}</span>
         <span class="rb-avatar">${esc(inisial(s.nama))}</span>
-        <div class="rb-info"><b class="rb-nama">${esc(s.nama)}</b><div class="rb-meta">${meta.join('<span class="rb-sep">•</span>')}</div>${alasan}</div>
-        <div class="rb-status">${stUjian}${stAkun}${asal}</div>
+        <div class="rb-info">
+          <div class="rb-baris-atas"><b class="rb-nama" title="${esc(s.nama)}">${esc(s.nama)}</b><div class="rb-status">${stUjian}${stAkun}${asal}</div></div>
+          <div class="rb-meta">${meta.join('<span class="rb-sep">•</span>')}</div>${alasan}
+        </div>
         <div class="rb-aksi">${aksi}</div>
       </div>`;
     }).join('');
@@ -375,17 +396,36 @@
     if (modal) gambarModal();
   }
 
+  // v43z196: di mode Daftar Siswa ujian dipilih langsung di pop up (default: ujian yang terpilih di Rekap Nilai, jika ada)
+  async function siapkanUjianSiswa() {
+    const baris = $('rb-ujian-baris'), sel = $('rb-ujian'); if (!baris || !sel) return;
+    baris.hidden = false;
+    const cadangan = (state && state.guru && state.guru.ujianList) || [];
+    try {
+      const ru = await api('getDaftarUjian', { guruId: (state && state.user) ? state.user.id : '' });
+      M.daftarUjian = (ru && ru.ok && Array.isArray(ru.data)) ? ru.data : cadangan;
+    } catch (e) { M.daftarUjian = cadangan; }
+    const ada = (id) => !!id && M.daftarUjian.some(u => String(u.id) === String(id));
+    const rekapId = ($('pilih-ujian-rekap') || {}).value || '';
+    if (!ada(M.ujianSiswa)) M.ujianSiswa = ada(rekapId) ? String(rekapId) : (M.daftarUjian[0] ? String(M.daftarUjian[0].id) : '');
+    sel.innerHTML = M.daftarUjian.length
+      ? M.daftarUjian.map(u => `<option value="${esc(u.id)}"${String(u.id) === String(M.ujianSiswa) ? ' selected' : ''}>${esc(u.judul || u.id)}</option>`).join('')
+      : '<option value="">Belum ada ujian</option>';
+  }
+
   // ---------------------------------------------------------------- API publik
   const RekapBelum = {
-    async buka() {
+    async buka(sumber) {
+      M.sumber = sumber === 'siswa' ? 'siswa' : 'rekap';
       pasangStrip(); bangunModal();
       sebelumFokus = document.activeElement;
-      M.kelas = ($('kelas-rekap') || {}).value || ''; M.saring = 'semua'; M.cari = '';
+      M.kelas = (M.sumber === 'siswa' ? ($('filter-kelas-siswa') || {}) : ($('kelas-rekap') || {})).value || ''; M.saring = 'semua'; M.cari = '';
       const c = $('rb-cari'); if (c) c.value = '';
       modal.classList.remove('keluar'); modal.classList.add('on');
       document.body.classList.add('rb-kunci');
       document.addEventListener('keydown', onKey, true);
       M.memuat = true; gambarModal();
+      if (M.sumber === 'siswa') { await siapkanUjianSiswa(); if (!modal) return; }
       await muatData(); gambarStrip(); gambarModal();
       const t = modal.querySelector('.rb-tutup'); if (t) t.focus({ preventScroll: true });
     },
@@ -394,6 +434,8 @@
       document.removeEventListener('keydown', onKey, true);
       document.body.classList.remove('rb-kunci');
       const m = modal; modal = null;
+      const dariSiswa = M.sumber === 'siswa'; M.sumber = 'rekap';
+      if (dariSiswa) { try { Guru.muatDaftarSiswa(); } catch (e) { } segarkanRingkasan(true); }   // tabel Daftar Siswa & ringkasan Rekap kembali sesuai
       m.classList.add('keluar'); setTimeout(() => m.remove(), 170);
       try { if (sebelumFokus && document.contains(sebelumFokus)) sebelumFokus.focus({ preventScroll: true }); } catch (e) { }
     },
