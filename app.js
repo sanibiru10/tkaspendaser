@@ -9052,6 +9052,10 @@ const Siswa = {
   async mulaiUjian() {
     const res = await api('mulaiUjian', { ujianId: state.ujian.id, siswaId: state.user.id, deviceId: state.deviceId });
     if (!res.ok) { toast(res.error, 'error'); return; }
+    // v43z198: jangan buka layar ujian bila server tidak mengirim soal (kecuali alur pemulihan bukti/survei di bawah)
+    if (!res.perluBukti && !res.perluSurvei && (!Array.isArray(res.soal) || !res.soal.length)) {
+      toast('Soal ujian ini tidak dapat dimuat (daftar soal kosong). Hubungi guru agar memeriksa soal pada ujian ini.', 'error'); return;
+    }
     state.antiCurang = res.antiCurang !== false; // pengaturan anti-curang ujian ini (server); bawaan aktif
 
     // Pemulihan: siswa sudah selesai tapi bukti orak-orik WAJIB belum terunggah (halaman sempat tertutup).
@@ -9096,6 +9100,7 @@ const Siswa = {
 
   soalSebelumnya() { if (state.idxSoal > 0) { state.idxSoal--; ExamEngine.renderSoal(); } },
   soalBerikutnya() {
+    if (!state.soal || !state.soal.length) { toast('Soal belum termuat. Tekan Muat Ulang atau hubungi guru.', 'error'); return; }
     if (typeof window.soalLengkap === 'function' && !window.soalLengkap(state.soal[state.idxSoal])) {
       toast('Soal ini wajib dijawab dulu sebelum lanjut.', 'error'); return;
     }
