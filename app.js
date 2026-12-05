@@ -7365,6 +7365,7 @@ const Guru = {
     isiOpsiKelas_('kelas-analisis', kelasUnikDari_(res.siswa));
     Guru.renderAnalisisSoal();
     Guru.renderAnalisisJawaban();
+    if ((document.getElementById('cakupan-sering-salah') || {}).value === 'ujian') Guru.muatSoalSeringSalah(); // v43z202
     return true;
   },
 
@@ -7395,6 +7396,76 @@ const Guru = {
         <td><strong>${s.persenBenar}%</strong></td>
         <td><span class="badge ${badgeKesulitan[s.kesulitanOtomatis] || ''}">${labelKesulitanOtomatis[s.kesulitanOtomatis] || s.kesulitanOtomatis}</span></td>
       </tr>`).join('') + `</tbody></table>`;
+  },
+
+  // ---------------- SOAL PALING SERING SALAH (v43z202) ----------------
+  async muatSoalSeringSalah() {
+    const cont = document.getElementById('tabel-sering-salah');
+    if (!cont) return false;
+    const cakupan = document.getElementById('cakupan-sering-salah').value;
+    const ujianId = document.getElementById('pilih-ujian-analisis').value;
+    if (cakupan === 'ujian' && !ujianId) { state.guru._seringSalah = null; cont.innerHTML = '<p class="subtitle">Pilih ujian di atas terlebih dahulu.</p>'; return false; }
+    const seq = Guru._ssSeq = (Guru._ssSeq || 0) + 1; // abaikan balasan lama bila cakupan diganti cepat-cepat
+    cont.innerHTML = '<p class="subtitle">Memuat...</p>';
+    const res = await api('getSoalSeringSalah', cakupan === 'ujian' ? { ujianId, guruId: state.user.id } : { jenis: cakupan, guruId: state.user.id });
+    if (seq !== Guru._ssSeq) return false;
+    if (!res.ok) return gagalMuat_(cont, 'Gagal memuat: ' + res.error);
+    state.guru._seringSalah = res;
+    state.guru._seringSalahCakupan = cakupan;
+    Guru.renderSoalSeringSalah();
+    return true;
+  },
+
+  renderSoalSeringSalah() {
+    const cont = document.getElementById('tabel-sering-salah');
+    const res = state.guru._seringSalah;
+    if (!cont || !res) return;
+    const semua = res.soal || [];
+    const cakupan = state.guru._seringSalahCakupan || 'ujian';
+    if (!res.totalPeserta || !semua.length) { cont.innerHTML = '<p class="subtitle">Belum ada siswa yang menyelesaikan ujian pada cakupan ini, atau jawaban sesinya tidak bisa dicocokkan dengan soal, jadi peringkat belum bisa dihitung.</p>'; return; }
+    const maks = Number(document.getElementById('jumlah-sering-salah').value) || 0; // 0 = semua
+    const data = maks ? semua.slice(0, maks) : semua;
+    const banyakUjian = cakupan !== 'ujian';
+    const namaCakupan = cakupan === 'literasi' ? 'seluruh soal Literasi' : cakupan === 'numerasi' ? 'seluruh soal Numerasi' : 'ujian ini';
+    const baris = data.map((s, i) => {
+      const persen = Number(s.persenBelumBenar) || 0;
+      const warna = persen >= 60 ? '#c0504d' : persen >= 30 ? '#d9962b' : '#4f9a6b';
+      const rincian = `<div style="margin-top:8px;padding:8px 10px;background:rgba(0,0,0,.035);border-radius:8px;font-size:.92em;line-height:1.5">
+          <div>${pratinjauSoalHtml_(s.pertanyaan, 4000)}</div>
+          <div style="margin-top:6px;color:#666">Soal no. ${s.nomor}${s.topik ? ' · Topik: ' + escapeHtml_(s.topik) : ''}${s.subkategori ? ' · ' + escapeHtml_(s.subkategori) : ''} · Sulit (Guru): ${labelKesulitan(s.tingkatKesulitanGuru)} · Salah ${s.persenSalah}%</div>
+        </div>`;
+      return `<tr>
+        <td>${i + 1}</td>
+        <td style="max-width:340px"><details><summary style="cursor:pointer">${pratinjauSoalHtml_(s.pertanyaan, 90)}</summary>${rincian}</details></td>
+        ${banyakUjian ? `<td>${escapeHtml_(s.ujian)}<div style="color:#888;font-size:.85em">No. ${s.nomor}</div></td>` : `<td>${s.nomor}</td>`}
+        <td>${escapeHtml_(s.topik || '-')}</td>
+        <td>${labelTipe(s.tipe)}</td>
+        <td>${s.peserta}</td>
+        <td>${s.benar}</td>
+        <td>${s.sebagian}</td>
+        <td>${s.salah}</td>
+        <td>${s.kosong}</td>
+        <td style="min-width:120px"><strong>${persen}%</strong><div style="background:#e8e8e8;border-radius:6px;height:7px;margin-top:4px"><div style="width:${Math.min(100, persen)}%;height:7px;border-radius:6px;background:${warna}"></div></div></td>
+      </tr>`;
+    }).join('');
+    cont.innerHTML = `<p class="subtitle">Cakupan: <strong>${namaCakupan}</strong>${banyakUjian ? ' (' + res.jumlahUjian + ' ujian)' : ''}, dari <strong>${res.totalPeserta}</strong> pengerjaan yang sudah selesai.
+        Menampilkan ${data.length} dari ${semua.length} soal, diurutkan dari yang paling banyak belum benar.</p>
+      <table class="ledger"><thead><tr>
+        <th>#</th><th>Pertanyaan</th><th>${banyakUjian ? 'Ujian' : 'No'}</th><th>Topik</th><th>Tipe</th><th>Peserta</th><th>Benar</th><th>Sebagian</th><th>Salah</th><th>Kosong</th><th>% Belum Benar</th>
+      </tr></thead><tbody>${baris}</tbody></table>`;
+  },
+
+  async unduhSoalSeringSalah() {
+    const res = state.guru._seringSalah;
+    const data = (res && res.soal) || [];
+    if (!data.length) { toast('Tidak ada data untuk diunduh.', 'error'); return; }
+    const cakupan = state.guru._seringSalahCakupan || 'ujian';
+    const headers = ['Peringkat', 'Ujian', 'No Soal', 'Pertanyaan', 'Topik', 'Tipe', 'Peserta', 'Benar', 'Sebagian Benar', 'Salah', 'Kosong', 'Persen Belum Benar (%)', 'Persen Salah (%)'];
+    const rows = data.map((s, i) => [i + 1, String(s.ujian || ''), s.nomor, String(teksSoalPolos_(s.pertanyaan)), String(s.topik || ''), labelTipe(s.tipe),
+      Number(s.peserta) || 0, Number(s.benar) || 0, Number(s.sebagian) || 0, Number(s.salah) || 0, Number(s.kosong) || 0, Number(s.persenBelumBenar) || 0, Number(s.persenSalah) || 0]);
+    const nama = cakupan === 'ujian' ? namaUjianUntukFile_('pilih-ujian-analisis') : cakupan;
+    const ok = await unduhXlsxRapi_('soal-sering-salah-' + nama + '.xlsx', 'Soal Sering Salah', headers, rows, [10, 30, 9, 60, 24, 16, 9, 9, 15, 9, 9, 20, 16]);
+    if (ok) toast(`${rows.length} soal berhasil diunduh.`, 'success');
   },
 
   async unduhAnalisisSoalCSV() {

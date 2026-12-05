@@ -1126,6 +1126,29 @@
         </div>
         <div id="tabel-analisis-jawaban"></div>
       </div>
+
+      <div class="panel" id="panel-soal-sering-salah">
+        <div class="toolbar">
+          <h3 style="margin:0">Soal Paling Sering Salah</h3>
+          <button class="secondary" onclick="Guru.unduhSoalSeringSalah()">⬇ Unduh Excel (.xlsx)</button>
+        </div>
+        <p class="subtitle">Peringkat soal yang paling banyak <strong>belum benar</strong> (salah + sebagian benar + kosong). Pilih cakupannya: ujian yang dipilih di atas,
+          atau seluruh soal <strong>Literasi</strong> / <strong>Numerasi</strong> dari semua ujiannya. Klik pertanyaan untuk melihat rinciannya.</p>
+        <div class="filter-bar">
+          <select id="cakupan-sering-salah" onchange="Guru.muatSoalSeringSalah()" title="Cakupan soal">
+            <option value="ujian">Ujian yang dipilih di atas</option>
+            <option value="literasi">Seluruh soal Literasi (semua ujian)</option>
+            <option value="numerasi">Seluruh soal Numerasi (semua ujian)</option>
+          </select>
+          <select id="jumlah-sering-salah" onchange="Guru.renderSoalSeringSalah()" title="Jumlah soal yang ditampilkan">
+            <option value="10">10 soal teratas</option>
+            <option value="20">20 soal teratas</option>
+            <option value="30">30 soal teratas</option>
+            <option value="0">Semua soal</option>
+          </select>
+        </div>
+        <div id="tabel-sering-salah"><p class="subtitle">Pilih ujian di atas terlebih dahulu.</p></div>
+      </div>
     </section>
 
     <!-- ---------- TAB: LOG PELANGGARAN ---------- -->
@@ -2418,7 +2441,7 @@
 </div>
 
 <script src="config.js"></script>
-<script src="app.js?v=120"></script>
+<script src="app.js?v=121"></script>
 <script src="anbk.js?v=70"></script>
 <script src="peringatan-cepat.js?v=4"></script>
 <script src="survei.js?v=35"></script>
