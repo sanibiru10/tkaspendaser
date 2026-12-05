@@ -7308,7 +7308,9 @@ const Guru = {
     toast('Menghitung ulang nilai...');
     const res = await api('hitungUlangNilaiUjian', { ujianId });
     if (res.ok) {
-      toast(`Selesai. ${res.totalDiperiksa} sesi diperiksa, ${res.totalBerubah} nilai diperbarui.`, 'success');
+      // v43z201: sesi hasil migrasi (id soal lama) dilewati server agar nilai aslinya tidak tertimpa.
+      const lewati = Number(res.totalDilewati) || 0;
+      toast(`Selesai. ${res.totalDiperiksa} sesi diperiksa, ${res.totalBerubah} nilai diperbarui.` + (lewati ? ` ${lewati} sesi lama (hasil migrasi) dilewati: nilai aslinya dipertahankan.` : ''), 'success');
       Guru.muatRekap();
     } else {
       toast('Gagal menghitung ulang: ' + res.error, 'error');
