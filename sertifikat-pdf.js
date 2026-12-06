@@ -705,6 +705,17 @@ const SertifikatPdf = (function () {
     doc.setFont('helvetica', 'bold'); doc.setFontSize(11); tinta(doc, T.aksen);
     const namaSekolah = aman((d.sekolah && d.sekolah.nama) || '').toUpperCase();
     teksSpasi(doc, namaSekolah, cx, T.judulY - 21, 1.3);
+    // v43z211: baris kop program (di atas nama sekolah) + logo Tut Wuri Handayani & sekolah (bila dimuat)
+    const kopTeks = aman(d.kop || (d.program ? 'Program ' + d.program + ' Kelas 9' : '')).trim();
+    if (kopTeks && T.judulY < 60) { doc.setFont('helvetica', 'normal'); doc.setFontSize(8.2); tinta(doc, campur(T.aksen, .1)); teksSpasi(doc, kopTeks.toUpperCase(), cx, T.judulY - 28.2, 0.8); }
+    if (d.logo && d.logoData) {
+      let kopHalf = 0;
+      if (kopTeks && T.judulY < 60) { doc.setFont('helvetica', 'normal'); doc.setFontSize(8.2); kopHalf = doc.getTextWidth(kopTeks.toUpperCase()) / 2 + kopTeks.length * 0.3 + 6; }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
+      const lw = Math.min(104, Math.max(52, doc.getTextWidth(namaSekolah) / 2 + 16, kopHalf));
+      if (d.logoData.tutwuri) gambarGambar(doc, d.logoData.tutwuri, cx - lw - 14, T.judulY - 35.5, 14, 14);
+      if (d.logoData.sekolah) gambarGambar(doc, d.logoData.sekolah, cx + lw, T.judulY - 35.5, 14, 14);
+    }
     // judul
     doc.setFont(Hf.j[0], Hf.j[1]); const judul = aman(d.judul || 'SERTIFIKAT');
     let uj = 36; doc.setFontSize(uj);
@@ -833,7 +844,7 @@ const SertifikatPdf = (function () {
     daftar.forEach((d, i) => { if (i > 0) doc.addPage('a4', 'landscape'); gambarHalaman(doc, d); });
     return doc;
   }
-  const namaBerkas = (s) => String(s || 'sertifikat').replace(/[^A-Za-z0-9_\- ]+/g, '').trim().replace(/\s+/g, '_').slice(0, 80) || 'sertifikat';
+  const namaBerkas = (s) => String(s || 'sertifikat').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9_\- ]+/g, '').trim().replace(/\s+/g, '_').slice(0, 80) || 'sertifikat';
   async function unduh(daftar, berkas) {
     const doc = await buatDokumen(daftar);
     doc.save(namaBerkas(berkas) + '.pdf');

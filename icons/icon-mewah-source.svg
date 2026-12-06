@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7ecb"/><stop offset=".55" stop-color="#1f62b0"/><stop offset="1" stop-color="#16478d"/></linearGradient>
+  <radialGradient id="glow" cx=".22" cy=".12" r=".75"><stop offset="0" stop-color="#ffffff" stop-opacity=".28"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glow2" cx=".9" cy=".95" r=".6"><stop offset="0" stop-color="#0b2f6a" stop-opacity=".35"/><stop offset="1" stop-color="#0b2f6a" stop-opacity="0"/></radialGradient>
+  <linearGradient id="emas" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b8"/><stop offset=".28" stop-color="#f3c64f"/><stop offset=".55" stop-color="#b9831a"/><stop offset=".78" stop-color="#f0cd68"/><stop offset="1" stop-color="#8a5a0b"/></linearGradient>
+  <linearGradient id="emas2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#c9921f"/><stop offset="1" stop-color="#f6d675"/></linearGradient>
+  <radialGradient id="gading" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#fbf3da"/><stop offset="1" stop-color="#ead9a6"/></radialGradient>
+  <pattern id="garis" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="22" stroke="#ffffff" stroke-opacity=".06" stroke-width="2"/></pattern>
+  <filter id="b1" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="22" stdDeviation="22" flood-color="#06255a" flood-opacity=".6"/></filter>
+  <filter id="b2" x="-40%" y="-40%" width="180%" height="190%"><feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#06255a" flood-opacity=".55"/></filter>
+  <clipPath id="c1"><circle cx="500" cy="486" r="262"/></clipPath>
+  <clipPath id="c2"><circle cx="772" cy="770" r="104"/></clipPath>
+</defs>
+<rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
+<rect width="1024" height="1024" rx="230" fill="url(#garis)"/>
+<rect width="1024" height="1024" rx="230" fill="url(#glow)"/>
+<rect width="1024" height="1024" rx="230" fill="url(#glow2)"/>
+<g transform="translate(512 512) scale(1.0) translate(-512 -512)">
+  <rect x="38" y="38" width="948" height="948" rx="192" fill="none" stroke="url(#emas)" stroke-width="7"/>
+  <rect x="62" y="62" width="900" height="900" rx="168" fill="none" stroke="#f3c64f" stroke-opacity=".38" stroke-width="2.5"/>
+  <circle cx="500" cy="486" r="352" fill="none" stroke="#f3c64f" stroke-opacity=".22" stroke-width="2"/>
+  <circle cx="500" cy="486" r="332" fill="none" stroke="#f3c64f" stroke-opacity=".14" stroke-width="2"/>
+  <g filter="url(#b1)">
+    <circle cx="500" cy="486" r="300" fill="url(#emas)"/>
+  </g>
+  <circle cx="500" cy="486" r="284" fill="#6b4300" fill-opacity=".55"/>
+  <circle cx="500" cy="486" r="278" fill="url(#gading)"/>
+  <circle cx="500" cy="486" r="268" fill="none" stroke="url(#emas2)" stroke-width="3"/>
+  <image xlink:href="tutwuri.png" x="238" y="224" width="524" height="524" clip-path="url(#c1)"/>
+  <g filter="url(#b2)"><circle cx="772" cy="770" r="132" fill="url(#emas)"/></g>
+  <circle cx="772" cy="770" r="120" fill="#6b4300" fill-opacity=".5"/>
+  <circle cx="772" cy="770" r="116" fill="url(#gading)"/>
+  <image xlink:href="smpn2.png" x="684" y="688" width="176" height="165" preserveAspectRatio="xMidYMid meet"/>
+  <circle cx="772" cy="770" r="109" fill="none" stroke="url(#emas2)" stroke-width="2.5"/>
+  <path d="M440 900 L500 884 L560 900 L500 916 Z" fill="url(#emas)"/>
+  <path d="M330 900 H416 M584 900 H670" stroke="url(#emas)" stroke-width="5" stroke-linecap="round"/>
+</g>
+</svg>

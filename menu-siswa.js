@@ -63,6 +63,7 @@
       if (!t) return;
       const aksi = t.getAttribute('data-ms');
       if (aksi === 'tutup') { tutup(); return; }
+      if (aksi === 'keluar') { tutup(true); try { PortalSiswa.keluar(); } catch (x) { /* abaikan */ } return; }
       if (aksi === 'mulai') { tutup(true); try { PortalSiswa.mulaiSimulasi(); } catch (x) { /* abaikan */ } return; }
       if (aksi === 'buka') { const v = t.getAttribute('data-v'); tutup(true); try { PortalSiswa.buka(v); } catch (x) { /* abaikan */ } }
     });
@@ -113,6 +114,9 @@
     const cta = el('button', 'ms-cta', { type: 'button', 'data-ms': 'mulai' });
     cta.innerHTML = '<i class="fa-solid fa-play" aria-hidden="true"></i> Mulai Simulasi';
     kaki.appendChild(cta);
+    const kel = el('button', 'ms-keluar', { type: 'button', 'data-ms': 'keluar' });   // v43z216
+    kel.innerHTML = '<i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Keluar';
+    kaki.appendChild(kel);
     laci.appendChild(kaki);
     return true;
   }

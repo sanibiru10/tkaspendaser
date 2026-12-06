@@ -318,8 +318,28 @@ const PortalSiswa = (function () {
     const u = state.user || {};
     $('sw-side').innerHTML = `<div class="sw-prof"><div class="sw-av">${esc(inisial(u.nama))}</div><div><b>${esc(u.nama || '-')}</b><small>${u.kelas ? 'Kelas ' + esc(u.kelas) + ' · ' : ''}${esc(u.username || '')}</small></div></div>
       <nav class="sw-nav" aria-label="Menu siswa">${MENU.filter(menuTampil).map(m => `<button type="button" data-v="${m[0]}" class="${PS.view === m[0] ? 'on' : ''}" ${PS.view === m[0] ? 'aria-current="page"' : ''} aria-label="${m[1]}" onclick="PortalSiswa.buka('${m[0]}')"><i class="fa-solid ${m[2]}"></i><span class="sw-tf">${m[1]}</span><span class="sw-ts">${m[3]}</span></button>`).join('')}</nav>
-      <div class="sw-extra"><button type="button" class="sw-profil-link ${PS.view === 'profil' ? 'on' : ''}" data-v="profil" ${PS.view === 'profil' ? 'aria-current="page"' : ''} onclick="PortalSiswa.buka('profil')"><i class="fa-solid fa-id-card"></i><span>Profil Saya</span></button></div>
+      <div class="sw-extra"><button type="button" class="sw-profil-link ${PS.view === 'profil' ? 'on' : ''}" data-v="profil" ${PS.view === 'profil' ? 'aria-current="page"' : ''} onclick="PortalSiswa.buka('profil')"><i class="fa-solid fa-id-card"></i><span>Profil Saya</span></button><button type="button" class="sw-keluar" onclick="PortalSiswa.keluar()" aria-label="Keluar dari aplikasi"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Keluar</span></button></div>
       <button type="button" class="sw-cta" onclick="PortalSiswa.mulaiSimulasi()"><i class="fa-solid fa-play"></i> Mulai Simulasi</button>`;
+  }
+  // v43z216: tombol Keluar di sidebar — selalu minta konfirmasi dulu
+  let _sedangKonfirmasiKeluar = false;
+  async function keluar() {
+    if (_sedangKonfirmasiKeluar) return;
+    _sedangKonfirmasiKeluar = true;
+    try {
+      const janji = Dialog.konfirmasi({
+        judul: 'Keluar dari Aplikasi',
+        pesan: 'Apakah Anda yakin ingin keluar dari aplikasi?\nSesi Anda akan diakhiri dan Anda perlu masuk kembali untuk mengakses portal siswa.',
+        tipe: 'warning',
+        ikon: 'fa-right-from-bracket',
+        teksYa: 'Ya, Keluar',
+        teksBatal: 'Batal'
+      });
+      const kartu = document.querySelector('.dlg-backdrop .dlg-card');   // dialog dibuat serentak; beri kelas tampilan mewah
+      if (kartu) kartu.classList.add('dlg-keluar');
+      const ya = await janji;
+      if (ya === true) await Auth.logout();
+    } finally { _sedangKonfirmasiKeluar = false; }
   }
   function judulHalaman(sub) {
     return `<div class="sw-head"><div><h2>${JUDUL[PS.view]}</h2>${sub ? `<p>${sub}</p>` : ''}</div><button type="button" class="sw-btn" id="sw-segarkan" onclick="PortalSiswa.segarkan()"${PS.memuat ? ' disabled' : ''}><i class="fa-solid fa-rotate"></i> Segarkan</button></div>`;
@@ -337,6 +357,7 @@ const PortalSiswa = (function () {
     if (!PS.data) { isi.innerHTML = skeleton(); return; }
     const fn = { dashboard: vDashboard, selesai: vSelesai, latihan: vLatihan, materi: vMateri, grafik: vGrafik, riwayat: vRiwayat, leaderboard: vLeaderboard, analisis: vAnalisis, sertifikat: vSertifikat }[PS.view];
     fn(isi);
+    if (PS.view !== 'sertifikat' && typeof Sertifikat !== 'undefined' && Sertifikat.cekBaru) Sertifikat.cekBaru();   // v43z212: tanda "baru" bila sertifikat sudah terbit
     window.scrollTo(0, 0);
   }
 
@@ -457,7 +478,7 @@ const PortalSiswa = (function () {
 
   // ---------------- SERTIFIKAT (Kelas 9) ----------------
   function vSertifikat(isi) {
-    isi.innerHTML = `<div class="sw-konten" style="display:grid;gap:1rem">${judulHalaman('Sertifikat untuk siswa Kelas 9 yang telah menyelesaikan semua latihan. Unduh dalam bentuk PDF dan cetak.')}<div id="sw-sertifikat"></div></div>`;
+    isi.innerHTML = `<div class="sw-konten" style="display:grid;gap:1rem">${judulHalaman('Sertifikat untuk siswa Kelas 9 yang telah menyelesaikan semua ujian Literasi dan Numerasi. Unduh dalam bentuk PDF dan cetak.')}<div id="sw-sertifikat"></div></div>`;
     if (typeof Sertifikat !== 'undefined') Sertifikat.pasangSiswa($('sw-sertifikat'));
     else $('sw-sertifikat').innerHTML = '<div class="sw-card sw-kosong"><i class="fa-solid fa-triangle-exclamation"></i>Menu Sertifikat belum termuat. Muat ulang halaman.</div>';
   }
@@ -528,23 +549,62 @@ const PortalSiswa = (function () {
   }
 
   // ---------------- LEADERBOARD ----------------
-  // Avatar podium: foto profil / karakter pilihan siswa (sama seperti di akun siswa); bila tak ada, inisial.
-  function avatarPodium(r, petaFoto) {
-    const ini = inisial(r.nama), polos = { html: esc(ini), cls: '', ini };
+  // Avatar leaderboard (podium & baris tabel): foto profil / karakter pilihan siswa, sama seperti di akunnya.
+  // Foto TIDAK ikut data peringkat; dimuat belakangan (muatFotoLb) lalu dipasang ke elemen [data-fk] tanpa menggambar ulang halaman.
+  // Sebelum foto tiba (atau bila gagal) yang tampil adalah inisial nama.
+  PS.fotoLb = {};      // fk -> { f: foto/spesifikasi karakter } (cache selama sesi)
+  PS.fotoLbMinta = {}; // fk -> true bila sedang/sudah diminta
+  function fotoUntuk(r) {
+    if (r.saya && state.user && state.user.role === 'siswa') return { f: String(state.user.foto || '') };   // akun sendiri: selalu yang terbaru
+    return r.fk ? PS.fotoLb[r.fk] : null;
+  }
+  function avatarHtmlLb(r, kelas) {
     const FP = (typeof FotoProfil !== 'undefined') ? FotoProfil : null;
-    const m = petaFoto && r.fk ? petaFoto[r.fk] : null;
-    if (!m || !FP || typeof FP.avatarHtml !== 'function') return polos;
+    const m = fotoUntuk(r);
+    if (!m || !FP || typeof FP.avatarHtml !== 'function') return null;
     const f = String(m.f || ''), kar = f.slice(0, 4) === 'kar:';
     try {
-      let h = FP.avatarHtml(r.nama, kar ? '' : f, 'fp-live', m.s || r.nama, kar ? f : '');
-      if (!h) return polos;
-      h = h.replace('<img ', '<img onerror="PortalSiswa.galatFoto(this)" ');
-      return { html: h, cls: ' lb-av-foto', ini };
-    } catch (e) { return polos; }
+      let h = FP.avatarHtml(r.nama, kar ? '' : f, kelas || 'fp-live', r.fk || r.nama, kar ? f : '');
+      return h ? h.replace('<img ', '<img onerror="PortalSiswa.galatFoto(this)" ') : null;
+    } catch (e) { return null; }
+  }
+  function avatarPodium(r) {
+    const ini = inisial(r.nama), h = avatarHtmlLb(r);
+    return h ? { html: h, cls: ' lb-av-foto', ini } : { html: esc(ini), cls: '', ini };
+  }
+  function avatarMini(r) {
+    const ini = inisial(r.nama), h = avatarHtmlLb(r);
+    return `<span class="lb-mini${h ? ' lb-av-foto' : ''}" data-fk="${esc(r.fk || '')}" data-ini="${esc(ini)}" data-saya="${r.saya ? 1 : 0}" data-nama="${esc(r.nama)}">${h || esc(ini)}</span>`;
   }
   // Foto rusak/gagal tampil -> kembali ke inisial.
   function galatFoto(img) {
-    try { const w = img.closest ? img.closest('.lb-pod-av') : null; if (!w) return; w.classList.remove('lb-av-foto'); w.textContent = w.getAttribute('data-ini') || '?'; } catch (e) { }
+    try { const w = img.closest ? img.closest('.lb-pod-av, .lb-mini') : null; if (!w) return; w.classList.remove('lb-av-foto'); w.textContent = w.getAttribute('data-ini') || '?'; } catch (e) { }
+  }
+  // Pasang foto yang sudah ada di cache ke semua avatar leaderboard yang sedang tampil.
+  function pasangFotoLb() {
+    document.querySelectorAll('#lb-siswa [data-fk]').forEach(el => {
+      const fk = el.getAttribute('data-fk'); if (!fk || el.dataset.terpasang === '1') return;
+      const saya = el.getAttribute('data-saya') === '1';
+      const r = { fk, saya, nama: el.getAttribute('data-nama') || (el.parentElement && el.parentElement.getAttribute('title')) || '' };
+      if (!saya && !PS.fotoLb[fk]) return;
+      const h = avatarHtmlLb(r, el.classList.contains('lb-mini') ? 'fp-live fp-mini-lb' : 'fp-live');
+      if (!h) return;
+      el.innerHTML = h; el.classList.add('lb-av-foto'); el.dataset.terpasang = '1';
+    });
+  }
+  // Minta foto siswa yang tampil (maks. 12) yang belum ada di cache, lalu pasang.
+  async function muatFotoLb(baris) {
+    const ids = [];
+    baris.forEach(r => { if (r && r.fk && !r.saya && !PS.fotoLb[r.fk] && !PS.fotoLbMinta[r.fk] && ids.indexOf(r.fk) < 0) ids.push(r.fk); });
+    pasangFotoLb();
+    if (!ids.length) return;
+    ids.forEach(id => { PS.fotoLbMinta[id] = true; });
+    try {
+      const res = await api('getFotoLeaderboard', { siswaId: state.user.id, ids: ids.slice(0, 12) });
+      if (res && res.ok && res.foto) Object.keys(res.foto).forEach(id => { PS.fotoLb[id] = res.foto[id] || { f: '' }; });
+      else ids.forEach(id => { delete PS.fotoLbMinta[id]; });   // gagal: boleh dicoba lagi nanti
+    } catch (e) { ids.forEach(id => { delete PS.fotoLbMinta[id]; }); }
+    if (PS.view === 'leaderboard') pasangFotoLb();
   }
   // Tampilan disamakan dengan Leaderboard guru (hero, statistik, podium, tabel). Data & logika peringkat tidak diubah.
   function vLeaderboard(isi) {
@@ -573,10 +633,10 @@ const PortalSiswa = (function () {
       return t.slice();
     };
     const kartuPod = (r) => {
-      const p = r.rank <= 1 ? 1 : (r.rank === 2 ? 2 : 3), av = avatarPodium(r, lb.foto);
+      const p = r.rank <= 1 ? 1 : (r.rank === 2 ? 2 : 3), av = avatarPodium(r);
       return `<div class="lb-pod g${p}${r.saya ? ' saya' : ''}" data-p="${p}">
         <div class="lb-pod-medal"><i class="fa-solid ${r.rank <= 1 ? 'fa-crown' : 'fa-medal'}"></i></div>
-        <div class="lb-pod-av${av.cls}" data-ini="${esc(av.ini)}">${av.html}</div>
+        <div class="lb-pod-av${av.cls}" data-ini="${esc(av.ini)}" data-fk="${esc(r.fk || '')}" data-saya="${r.saya ? 1 : 0}" data-nama="${esc(r.nama)}">${av.html}</div>
         <div class="lb-pod-nama" title="${esc(r.nama)}">${esc(r.nama)}${r.saya ? ' (Kamu)' : ''}</div>
         <div class="lb-pod-rank" aria-label="Peringkat ${r.rank}"><span class="lb-pr-label">Peringkat</span><b class="lb-pr-no">${r.rank}</b></div>
         <span class="lb-pod-kelas">Kelas ${esc(r.kelas)}</span>
@@ -595,7 +655,7 @@ const PortalSiswa = (function () {
     const rowLb = (r) => {
       const cls = [r.rank <= 3 ? 'lb-r' + r.rank : '', r.lengkap ? '' : 'lb-belum', r.saya ? 'lb-me' : ''].filter(Boolean).join(' ');
       const kat = r.lengkap ? (typeof badgeKategori_ === 'function' ? badgeKategori_(r.akhir) : '') : '<span class="badge warn" title="Belum mengerjakan salah satu tes (Literasi atau Numerasi)">Belum lengkap</span>';
-      return `<tr class="${cls}"><td class="lb-c"><span class="lb-rk ${kelasRk(r.rank)}">${r.rank}</span></td><td class="lb-nama">${esc(r.nama)}${r.saya ? ' <span class="lb-kamu">Kamu</span>' : ''}</td><td>${esc(r.kelas)}</td><td>${sel(r.lit)}</td><td>${sel(r.num)}</td><td><span class="lb-akhir">${fmt(r.akhir)}</span>${r.lengkap ? bar(r.akhir) : ''}</td><td>${kat}</td></tr>`;
+      return `<tr class="${cls}"><td class="lb-c"><span class="lb-rk ${kelasRk(r.rank)}">${r.rank}</span></td><td class="lb-nama"><span class="lb-nm-wrap">${avatarMini(r)}<span class="lb-nm-teks">${esc(r.nama)}${r.saya ? ' <span class="lb-kamu">Kamu</span>' : ''}</span></span></td><td>${esc(r.kelas)}</td><td>${sel(r.lit)}</td><td>${sel(r.num)}</td><td><span class="lb-akhir">${fmt(r.akhir)}</span>${r.lengkap ? bar(r.akhir) : ''}</td><td>${kat}</td></tr>`;
     };
     const tampilSaya = me && !top.some(r => r.saya);
     const tabel = top.length
@@ -609,6 +669,7 @@ const PortalSiswa = (function () {
         <div class="sw-card sw-panel">${tabel}<p class="sw-note">Nilai akhir = rata-rata nilai Literasi dan Numerasi (nilai tertinggi bila tes dikerjakan lebih dari sekali). Yang belum mengerjakan keduanya diurutkan setelah yang sudah lengkap. Nilai siswa di luar 10 besar tidak ditampilkan.</p></div>
       </div></div>`;
     if (PS.data.kecuali && window.LbKecualiSiswa) LbKecualiSiswa.popup(PS.data.kecuali, PS.uid);
+    muatFotoLb(top.concat(me ? [me] : []));   // v43z217: foto dimuat belakangan, hanya untuk yang tampil
   }
   const lbPilihTes = (k) => { PS.lbTes = k; vLeaderboard($('sw-isi')); };
   const lbPilihScope = (k) => { PS.lbScope = k; vLeaderboard($('sw-isi')); };
@@ -720,7 +781,7 @@ const PortalSiswa = (function () {
   function kembaliBeranda() { PS.nav = []; buka('dashboard', undefined, true); }
   // Dari layar token (Mulai Simulasi) kembali ke halaman portal yang terakhir dibuka.
   function bukaTerakhir() { buka(PS.view || 'dashboard', undefined, true); }
-  function segarkan() { if (PS.view === 'latihan' && typeof Latihan !== 'undefined') Latihan.segarkan(); muat(true); }
+  function segarkan() { PS.fotoLb = {}; PS.fotoLbMinta = {}; if (PS.view === 'latihan' && typeof Latihan !== 'undefined') Latihan.segarkan(); muat(true); }
   function mulaiSimulasi() { if (_konfirmasi) _konfirmasi(); }
   function toggleMenuUser(ev) { if (typeof Anbk !== 'undefined') Anbk.menuUser(ev); }
 
@@ -764,5 +825,5 @@ const PortalSiswa = (function () {
   function bukaSegar(v) { PS.waktu = 0; buka(v); }
   pasangPintuMasuk();
 
-  return { buka, bukaSegar, kembali, kembaliBeranda, bukaTerakhir, segarkan, mulaiSimulasi, toggleSeri, filterRiwayat, cariRiwayat, detail, lbPilihTes, lbPilihScope, galatFoto, toggleMenuUser, salinUsername, bukaProfil, _PS: PS };
+  return { buka, bukaSegar, kembali, kembaliBeranda, bukaTerakhir, segarkan, mulaiSimulasi, keluar, toggleSeri, filterRiwayat, cariRiwayat, detail, lbPilihTes, lbPilihScope, galatFoto, toggleMenuUser, salinUsername, bukaProfil, _PS: PS };
 })();

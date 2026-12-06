@@ -535,3 +535,23 @@
   #sw-screen .lb-root .lb-hero {padding: 18px 18px;}
   #sw-screen .lb-root .lb-hero h3 {font-size: 1.2rem;}
 }
+
+/* v43z216 — tombol Keluar di sidebar siswa (mewah: navy-emas; di HP tombol ini ada di laci menu) */
+#sw-screen .sw-keluar { all: unset; box-sizing: border-box; cursor: pointer; position: relative; overflow: hidden; display: flex; align-items: center; gap: .8rem; width: 100%; margin-top: 8px; padding: .4rem .9rem .4rem .45rem; min-height: 50px; border-radius: 16px; border: 1px solid rgba(214,160,30,.55); background: linear-gradient(180deg, #ffffff, #fbf6e8); box-shadow: inset 0 1px 0 #fff, 0 10px 18px -14px rgba(11,47,95,.6); font: 600 14px/1.2 'Poppins', sans-serif; letter-spacing: .02em; color: #0b2f5f; -webkit-tap-highlight-color: transparent; transition: background .25s ease, border-color .25s ease, box-shadow .25s ease, transform .2s ease, color .25s ease; }
+#sw-screen .sw-keluar > i { flex: 0 0 auto; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; font-size: .9rem; color: #ffe08a; background: linear-gradient(145deg, #1b4a8a, #0b2f5f); box-shadow: inset 0 0 0 1px rgba(226,180,74,.75), 0 8px 14px -6px rgba(11,47,95,.65); transition: transform .25s ease; }
+#sw-screen .sw-keluar > span { flex: 1 1 auto; }
+#sw-screen .sw-keluar::after { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; pointer-events: none; background: linear-gradient(100deg, transparent, rgba(255,255,255,.65), transparent); transform: skewX(-18deg); transition: left .6s ease; }
+#sw-screen .sw-keluar:hover { color: #fff; border-color: #e2b44a; background: linear-gradient(145deg, #1b4a8a, #0b2f5f 70%); box-shadow: 0 14px 24px -12px rgba(11,47,95,.8), 0 0 0 3px rgba(226,180,74,.22); transform: translateY(-1px); }
+#sw-screen .sw-keluar:hover > i { transform: translateX(2px); box-shadow: inset 0 0 0 1px #e2b44a, 0 6px 12px -6px rgba(0,0,0,.6); }
+#sw-screen .sw-keluar:hover::after { left: 130%; }
+#sw-screen .sw-keluar:active { transform: translateY(0); filter: brightness(.97); }
+#sw-screen .sw-keluar:focus-visible { outline: 3px solid rgba(226,180,74,.7); outline-offset: 2px; }
+
+/* v43z217 — avatar kecil di baris tabel leaderboard (foto / karakter / inisial) */
+#sw-screen .lb-root .lb-nm-wrap { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+#sw-screen .lb-root .lb-mini { flex: 0 0 auto; width: 32px; height: 32px; box-sizing: border-box; display: grid; place-items: center; border-radius: 50%; overflow: hidden; font: 700 11px/1 'Poppins', sans-serif; letter-spacing: .02em; color: #0b2f5f; background: linear-gradient(145deg, #fff3c4, #f1d98c); border: 1.5px solid rgba(214,160,30,.75); box-shadow: 0 3px 8px -4px rgba(11,47,95,.55); }
+#sw-screen .lb-root .lb-mini.lb-av-foto { background: none; padding: 0; }
+#sw-screen .lb-root .lb-mini .fp-av { width: 100%; height: 100%; border-radius: 50%; font-size: 17px; }
+#sw-screen .lb-root .lb-mini .fp-emo { font-size: 17px; line-height: 1; }
+#sw-screen .lb-root .lb-nm-teks { min-width: 0; overflow-wrap: anywhere; }
+#sw-screen .lb-root tr.lb-me .lb-mini { border-color: #e2b44a; box-shadow: 0 0 0 2px rgba(226,180,74,.35); }

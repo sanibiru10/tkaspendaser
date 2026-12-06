@@ -138,3 +138,23 @@
   .dlg-backdrop .dlg-card, .dlg-backdrop .dlg-card::after, .dlg-backdrop .dlg-ikon, .dlg-backdrop .dlg-ikon::before,
   .dlg-backdrop .dlg-ikon::after, .dlg-backdrop .dlg-judul, .dlg-backdrop .dlg-ya::after { animation: none !important; }
 }
+
+/* v43z216 — dialog "Keluar dari Aplikasi": navy-emas, hiasan garis emas (kelas dlg-keluar ditambahkan dari PortalSiswa.keluar) */
+.dlg-backdrop .dlg-card.dlg-keluar {
+  --dlg-a: #5b8fd6; --dlg-b: #1b4a8a; --dlg-c: #071c3d; --dlg-j1: #0b2f5f; --dlg-j2: #2a5ca8; --dlg-glow: 27, 74, 138;
+  --dlg-btn1: #1b4a8a; --dlg-btn2: #071c3d; --dlg-btn-teks: #ffe9a8; --dlg-btn-glow: 11, 47, 95;
+}
+.dlg-backdrop .dlg-card.dlg-keluar .dlg-ikon { color: #ffe08a; }
+.dlg-backdrop .dlg-card.dlg-keluar .dlg-judul { font-size: 1.6rem; letter-spacing: .02em; }
+.dlg-backdrop .dlg-card.dlg-keluar .dlg-judul::after { /* hiasan garis emas berlian */
+  content: ""; display: block; width: 120px; height: 10px; margin: .65rem auto 0; -webkit-text-fill-color: initial;
+  background:
+    radial-gradient(circle at 50% 50%, #e2b44a 0 3px, transparent 3.5px),
+    linear-gradient(90deg, transparent, #e2b44a 30%, #e2b44a 42%, transparent 42%, transparent 58%, #e2b44a 58%, #e2b44a 70%, transparent);
+  background-size: 100% 100%, 100% 1px; background-repeat: no-repeat; background-position: center, center;
+}
+.dlg-backdrop .dlg-card.dlg-keluar .dlg-pesan { margin-top: .9rem; font-size: .95rem; line-height: 1.75; color: #4a5875; }
+.dlg-backdrop .dlg-card.dlg-keluar .dlg-ya { border-color: rgba(226,180,74,.85); box-shadow: 0 14px 24px -10px rgba(11,47,95,.85), inset 0 0 0 1px rgba(226,180,74,.5), inset 0 1px 0 rgba(255,255,255,.25); }
+.dlg-backdrop .dlg-card.dlg-keluar .dlg-ya::after { background: linear-gradient(100deg, transparent, rgba(255,224,138,.55), transparent); }
+.dlg-backdrop .dlg-card.dlg-keluar .dlg-batal { border-color: rgba(214,160,30,.7); color: #0b2f5f; font-weight: 700; }
+.dlg-backdrop .dlg-card.dlg-keluar .dlg-btn { min-height: 46px; }

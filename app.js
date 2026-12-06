@@ -2668,7 +2668,7 @@ function ptHitungLeaderboard_(sesiFinal, ujianMap, siswaMap, sayaId) {
     rows.forEach(function (r, i) { r.rank = (prev && prev.lengkap === r.lengkap && ptR2_(prev.akhir) === ptR2_(r.akhir)) ? prev.rank : i + 1; prev = r; });
     return rows;
   };
-  var ringkas = function (r) { return { rank: r.rank, nama: r.nama, kelas: r.kelas, lit: r.lit === null ? null : ptR2_(r.lit), num: r.num === null ? null : ptR2_(r.num), akhir: ptR2_(r.akhir), lengkap: r.lengkap, saya: String(r.id) === String(sayaId) }; };
+  var ringkas = function (r) { return { rank: r.rank, nama: r.nama, kelas: r.kelas, lit: r.lit === null ? null : ptR2_(r.lit), num: r.num === null ? null : ptR2_(r.num), akhir: ptR2_(r.akhir), lengkap: r.lengkap, saya: String(r.id) === String(sayaId), _id: r.id }; };
   ['kelas', 'semua'].forEach(function (scope) {
     hasil.data[scope] = {};
     mode.forEach(function (m) {
@@ -2682,6 +2682,22 @@ function ptHitungLeaderboard_(sesiFinal, ujianMap, siswaMap, sayaId) {
     });
   });
   return hasil;
+}
+
+// v43z217: baris peringkat diberi kunci 'fk' (= id siswa) agar foto/karakternya bisa dimuat belakangan lewat aksi
+// getFotoLeaderboard (foto TIDAK ikut dikirim bersama data peringkat, jadi portal tetap ringan). _id sementara dibuang.
+function ptTambahFotoLb_(lb, siswaMap) {
+  Object.keys(lb.data || {}).forEach(function (sc) {
+    Object.keys(lb.data[sc]).forEach(function (m) {
+      var blok = lb.data[sc][m];
+      [blok.saya].concat(blok.top || []).forEach(function (r) {
+        if (!r) return;
+        if (r._id !== undefined && r._id !== null) r.fk = String(r._id);
+        delete r._id;
+      });
+    });
+  });
+  return lb;
 }
 
 // Susun riwayat milik siswa + rata-rata kelas per ujian. `sesiSemua` = semua sesi (sudah digabung dg cache).
@@ -3200,6 +3216,10 @@ const LocalBackend = (function () {
         return { ok: true, blokir: blokirPing, antiCurang: ujPing ? antiCurangUjian_(ujPing) : null, pemeliharaan: data.role === 'siswa' ? infoPemeliharaan_() : null };
       }
       // v43z189 — LEADERBOARD: kecualikan siswa terindikasi curang. Hanya peringkat yang berubah; nilai di Rekap Nilai tidak disentuh.
+      // v43z212 — SERTIFIKAT (mode lokal): logika yang sama dengan server, dari sertifikat-lokal.js (alih bahasa sertifikat.ts)
+      case 'getSertifikatGuru': case 'simpanSertifikatGuru': case 'getSertifikatSiswa':
+        if (!window.SertifikatLokal) return { ok: false, error: 'Modul sertifikat lokal belum termuat. Muat ulang halaman.' };
+        return window.SertifikatLokal.aksi(action, data, D, simpan);
       case 'getLbKecuali': return { ok: true, data: clone(D.config.lbKecuali || {}) };
       case 'setLbKecuali': {
         const ids = Array.isArray(data.siswaIds) ? [...new Set(data.siswaIds.map(String))].slice(0, 500) : [];
@@ -3534,7 +3554,14 @@ const LocalBackend = (function () {
         // v43z189: siswa yang dikecualikan guru tidak ikut peringkat (riwayat & nilai asli tetap).
         const lbKecualiPS = D.config.lbKecuali || {};
         const sesiFinal = D.sesi.filter(s => s.status === 'selesai' && s.nilai !== '' && s.nilai !== null && s.nilai !== undefined && !isNaN(Number(s.nilai)) && !lbKecualiPS[String(s.siswa_id)]);
-        return clone({ ok: true, riwayat: ptSusunRiwayat_(D.sesi, ujianMap, siswaMap, data.siswaId), lb: ptHitungLeaderboard_(sesiFinal, ujianMap, siswaMap, data.siswaId), kecuali: lbKecualiPS[String(data.siswaId)] ? { waktu: lbKecualiPS[String(data.siswaId)].waktu || '' } : null });
+        return clone({ ok: true, riwayat: ptSusunRiwayat_(D.sesi, ujianMap, siswaMap, data.siswaId), lb: ptTambahFotoLb_(ptHitungLeaderboard_(sesiFinal, ujianMap, siswaMap, data.siswaId), siswaMap), kecuali: lbKecualiPS[String(data.siswaId)] ? { waktu: lbKecualiPS[String(data.siswaId)].waktu || '' } : null });
+      }
+      // v43z217: foto/karakter siswa untuk leaderboard (maks. 12 id per permintaan; hanya thumbnail kecil)
+      case 'getFotoLeaderboard': {
+        const ids = Array.isArray(data.ids) ? data.ids.slice(0, 12).map(String) : [];
+        const peta = {}; D.siswa.forEach(x => { peta[String(x.id)] = x; });
+        const foto = {}; ids.forEach(id => { const s = peta[id]; if (s) foto[id] = { f: s.foto ? String(s.foto) : '' }; });
+        return { ok: true, foto: foto };
       }
       // ANALISIS MATERI (per topik) -- setara actionGetAnalisisMateri_ di Code.gs (bentuk data sama persis).
       case 'getAnalisisMateri': {
