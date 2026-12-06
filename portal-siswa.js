@@ -23,6 +23,7 @@ const PortalSiswa = (function () {
     ['dashboard', 'Dashboard', 'fa-gauge-high', 'Beranda'],
     ['selesai', 'Simulasi Selesai', 'fa-circle-check', 'Selesai'],
     ['latihan', 'Latihan', 'fa-graduation-cap', 'Latihan'],
+    ['materi', 'Materi', 'fa-book-open', 'Materi'],
     ['grafik', 'Grafik Perkembangan', 'fa-chart-line', 'Grafik'],
     ['riwayat', 'Riwayat Simulasi', 'fa-clock-rotate-left', 'Riwayat'],
     ['leaderboard', 'Leaderboard', 'fa-trophy', 'Peringkat'],
@@ -31,7 +32,7 @@ const PortalSiswa = (function () {
   ];
   // menu Sertifikat hanya tampil untuk siswa Kelas 9
   const menuTampil = (m) => m[0] !== 'sertifikat' || (typeof Sertifikat !== 'undefined' && Sertifikat.menuSiswaTampil());
-  const JUDUL = { dashboard: 'Dashboard', selesai: 'Simulasi yang Telah Diselesaikan', latihan: 'Latihan Soal', grafik: 'Grafik Perkembangan Skor', riwayat: 'Riwayat Simulasi', leaderboard: 'Leaderboard', analisis: 'Analisis Materi', sertifikat: 'Sertifikat', profil: 'Profil Siswa' };
+  const JUDUL = { dashboard: 'Dashboard', selesai: 'Simulasi yang Telah Diselesaikan', latihan: 'Latihan Soal', materi: 'Materi Pembelajaran', grafik: 'Grafik Perkembangan Skor', riwayat: 'Riwayat Simulasi', leaderboard: 'Leaderboard', analisis: 'Analisis Materi', sertifikat: 'Sertifikat', profil: 'Profil Siswa' };
   const VIEW_LAIN = ['profil']; // halaman yang tidak tampil di bilah menu bawah
 
   // ---------------- gaya ----------------
@@ -334,7 +335,7 @@ const PortalSiswa = (function () {
       return;
     }
     if (!PS.data) { isi.innerHTML = skeleton(); return; }
-    const fn = { dashboard: vDashboard, selesai: vSelesai, latihan: vLatihan, grafik: vGrafik, riwayat: vRiwayat, leaderboard: vLeaderboard, analisis: vAnalisis, sertifikat: vSertifikat }[PS.view];
+    const fn = { dashboard: vDashboard, selesai: vSelesai, latihan: vLatihan, materi: vMateri, grafik: vGrafik, riwayat: vRiwayat, leaderboard: vLeaderboard, analisis: vAnalisis, sertifikat: vSertifikat }[PS.view];
     fn(isi);
     window.scrollTo(0, 0);
   }
@@ -445,6 +446,13 @@ const PortalSiswa = (function () {
     isi.innerHTML = `<div class="sw-konten" style="display:grid;gap:1rem">${judulHalaman('Kerjakan ulang soal ujian yang sudah kamu selesaikan, lengkap dengan nilai dan pembahasan. Boleh berkali-kali; lihat naik-turun nilaimu di tab Riwayat &amp; Grafik (gurumu juga dapat melihatnya).')}<div id="sw-latihan"></div></div>`;
     if (typeof Latihan !== 'undefined') Latihan.pasang($('sw-latihan'));
     else $('sw-latihan').innerHTML = '<div class="sw-card sw-kosong"><i class="fa-solid fa-triangle-exclamation"></i>Menu Latihan belum termuat. Muat ulang halaman.</div>';
+  }
+
+  // ---------------- MATERI (v43z204) ----------------
+  function vMateri(isi) {
+    isi.innerHTML = `<div class="sw-konten" style="display:grid;gap:1rem">${judulHalaman('Materi pembelajaran dari gurumu. Baca atau tonton langsung di sini, atau unduh berkasnya. Kamu hanya melihat materi untuk jenjang kelasmu, kecuali guru membuka akses ke jenjang lain.')}<div id="sw-materi"></div></div>`;
+    if (typeof Materi !== 'undefined') Materi.pasangSiswa($('sw-materi'));
+    else $('sw-materi').innerHTML = '<div class="sw-card sw-kosong"><i class="fa-solid fa-triangle-exclamation"></i>Menu Materi belum termuat. Muat ulang halaman.</div>';
   }
 
   // ---------------- SERTIFIKAT (Kelas 9) ----------------

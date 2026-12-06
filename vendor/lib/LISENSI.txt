@@ -1,0 +1,5 @@
+Salinan lokal pustaka pihak ketiga (diambil dari npm, tanpa perubahan):
+- mammoth 1.6.0 (BSD-2-Clause)
+- SheetJS xlsx 0.18.5 (Apache-2.0)
+- JSZip 3.10.1 (MIT atau GPLv3)
+Lisensi lengkap ada di paket npm masing-masing.

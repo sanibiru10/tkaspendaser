@@ -65,10 +65,10 @@ function toggleLihatSandi(idInput, tombol) {
 // (atau di latar belakang setelah guru login), bukan di <head>, supaya halaman login &
 // layar ujian siswa tidak menunggu ~1,5 MB skrip yang tidak mereka pakai.
 const PUSTAKA_EKSTERNAL = {
-  xlsx: { url: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', siap: () => typeof XLSX !== 'undefined' },
-  mammoth: { url: 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js', siap: () => typeof mammoth !== 'undefined' },
+  xlsx: { url: 'vendor/lib/xlsx.full.min.js', cadangan: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', siap: () => typeof XLSX !== 'undefined' },
+  mammoth: { url: 'vendor/lib/mammoth.browser.min.js', cadangan: 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js', siap: () => typeof mammoth !== 'undefined' },
   // JSZip: dipakai untuk membuka .docx & mengubah rumus Word (OMML) -> LaTeX sebelum dibaca mammoth
-  jszip: { url: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', siap: () => typeof JSZip !== 'undefined' },
+  jszip: { url: 'vendor/lib/jszip.min.js', cadangan: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', siap: () => typeof JSZip !== 'undefined' },
   // jsPDF: membuat laporan PDF per siswa (menu Analisis Materi > Laporan PDF). Digambar langsung (vektor), bukan tangkapan layar.
   jspdf: { url: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', cadangan: 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', siap: () => !!(window.jspdf && window.jspdf.jsPDF) },
   // heic2any: mengonversi foto HEIC/HEIF (iPhone) -> JPEG di browser yang belum bisa membacanya (Chrome/Firefox/Android).
@@ -3044,7 +3044,7 @@ const LocalBackend = (function () {
     return 'Akun Anda dinonaktifkan sementara karena tidak mengikuti ujian.' + (a && a !== bawaan ? ' Alasan: ' + a + '.' : '') + ' Silakan hubungi guru untuk mengaktifkan kembali.';
   }
   // ---- v43z203 — NONAKTIFKAN APLIKASI SEMENTARA (mode pemeliharaan) -- sama dengan core.ts ----
-  const AKSI_SISWA_DITUTUP = new Set(['getPortalSiswa', 'getPengumumanSiswa', 'getDaftarLatihan', 'mulaiLatihan', 'getRiwayatLatihan', 'getSertifikatSiswa', 'kirimSaran', 'uploadFotoProfil', 'simpanKarakterProfil', 'hapusFotoProfil']);
+  const AKSI_SISWA_DITUTUP = new Set(['getPortalSiswa', 'getPengumumanSiswa', 'getDaftarLatihan', 'mulaiLatihan', 'getRiwayatLatihan', 'getSertifikatSiswa', 'getMateriSiswa', 'unduhMateri', 'kirimSaran', 'uploadFotoProfil', 'simpanKarakterProfil', 'hapusFotoProfil']);
   const PESAN_PEMELIHARAAN = 'Aplikasi sedang dinonaktifkan sementara untuk pembaruan sistem. Silakan coba lagi beberapa saat lagi.';
   function infoPemeliharaan_() {
     const c = muat().config.aplikasiNonaktif;

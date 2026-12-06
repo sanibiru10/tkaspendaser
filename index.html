@@ -75,6 +75,7 @@
 <link rel="stylesheet" href="nonaktif-ujian.css?v=1">
 <link rel="stylesheet" href="notif-mewah.css?v=1">
 <link rel="stylesheet" href="pemeliharaan.css?v=2">
+<link rel="stylesheet" href="materi.css?v=4">
 <link rel="stylesheet" href="latihan-akses.css?v=1">
 <link rel="stylesheet" href="sertifikat.css?v=3">
 <!-- Font Awesome: ikon sidebar & tombol (gaya dashboard modern) -->
@@ -430,6 +431,7 @@
     <nav class="nav-scroll">
       <button class="nav-tab active" data-tab="tab-dashboard" onclick="UI.gantiTabGuru('tab-dashboard')"><i class="fa-solid fa-gauge-high nav-ico"></i><span>Dashboard</span></button>
       <button class="nav-tab" data-tab="tab-bank-soal" onclick="UI.gantiTabGuru('tab-bank-soal')"><i class="fa-solid fa-layer-group nav-ico"></i><span>Bank Soal</span></button>
+      <button class="nav-tab" data-tab="tab-materi" onclick="UI.gantiTabGuru('tab-materi')"><i class="fa-solid fa-book-open nav-ico"></i><span>Materi</span></button>
       <button class="nav-tab" data-tab="tab-ujian" onclick="UI.gantiTabGuru('tab-ujian')"><i class="fa-solid fa-calendar-days nav-ico"></i><span>Kelola Ujian</span></button>
       <button class="nav-tab" data-tab="tab-rekap" onclick="UI.gantiTabGuru('tab-rekap')"><i class="fa-solid fa-clipboard-check nav-ico"></i><span>Rekap Nilai</span></button>
       <button class="nav-tab" data-tab="tab-rekap-ikut" onclick="UI.gantiTabGuru('tab-rekap-ikut')"><i class="fa-solid fa-user-check nav-ico"></i><span>Rekap Keikutsertaan</span></button>
@@ -792,6 +794,18 @@
     </section>
 
     <!-- ---------- TAB: LATIHAN SISWA (pantau paket latihan & riwayat percobaan siswa) ---------- -->
+    <!-- ---------- TAB: MATERI (v43z204) ---------- -->
+    <section id="tab-materi" class="hidden am-scope">
+      <header class="menu-hero">
+        <div class="menu-hero-teks">
+        <h2>Materi</h2>
+        <p class="subtitle">Unggah materi pembelajaran (<strong>Word, PDF, Excel, PowerPoint</strong>, atau <strong>tautan</strong>) untuk kelas <strong>7, 8, dan 9</strong>. Berkas tersimpan di <strong>Google Drive</strong>. Siswa hanya melihat materi jenjang kelasnya, kecuali Anda mengaktifkan akses lintas jenjang.</p>
+        </div>
+        <span class="menu-hero-medali" aria-hidden="true"><i class="fa-solid fa-book-open"></i></span>
+      </header>
+      <div id="mt-guru"><div class="mt-kosong" style="padding:2rem;text-align:center">Memuat Materi... Jika tidak muncul, pastikan berkas <code>materi.js</code> dan <code>materi.css</code> ikut diunggah.</div></div>
+    </section>
+
     <section id="tab-sertifikat" class="hidden am-scope">
       <header class="menu-hero">
         <div class="menu-hero-teks">
@@ -2477,7 +2491,7 @@
 </div>
 
 <script src="config.js"></script>
-<script src="app.js?v=122"></script>
+<script src="app.js?v=123"></script>
 <script src="anbk.js?v=70"></script>
 <script src="peringatan-cepat.js?v=4"></script>
 <script src="survei.js?v=35"></script>
@@ -2524,6 +2538,7 @@
 <script src="migrasi.js?v=1"></script>
 <script src="notif-mewah.js?v=1"></script>
 <script src="menu-siswa.js?v=1"></script>
+<script src="materi.js?v=3"></script>
 <script src="pemeliharaan.js?v=2"></script>
 <script src="pwa.js?v=1"></script>
 </body>
