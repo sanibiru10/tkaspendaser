@@ -74,6 +74,7 @@
 <link rel="stylesheet" href="nonaktif-siswa.css?v=1">
 <link rel="stylesheet" href="nonaktif-ujian.css?v=1">
 <link rel="stylesheet" href="notif-mewah.css?v=1">
+<link rel="stylesheet" href="pemeliharaan.css?v=2">
 <link rel="stylesheet" href="latihan-akses.css?v=1">
 <link rel="stylesheet" href="sertifikat.css?v=3">
 <!-- Font Awesome: ikon sidebar & tombol (gaya dashboard modern) -->
@@ -1712,6 +1713,41 @@
           </div>
         </div>
       </div>
+
+      <div class="pg-grup"><span>Pemeliharaan</span></div>
+
+      <div class="panel pg-panel" id="pmh-panel">
+        <div class="pg-kepala">
+          <span class="pg-ikon"><i class="fa-solid fa-screwdriver-wrench"></i></span>
+          <div><h3>Nonaktifkan Aplikasi Sementara</h3><p>Hentikan akses seluruh siswa selama aplikasi diperbarui. Guru tetap bisa login.</p></div>
+        </div>
+        <details class="pg-lipat">
+          <summary><span class="pg-lipat-ikon"><i class="fa-solid fa-circle-info"></i></span>Penjelasan lengkap<span class="pg-lipat-hint">Klik untuk membuka</span></summary>
+          <p>Pakai fitur ini sebelum memperbarui aplikasi (mengunggah berkas baru atau men-deploy server) supaya tidak ada siswa yang sedang memakai versi lama. Selama aplikasi <strong>dinonaktifkan</strong>:<br>
+          &bull; Siswa <strong>tidak bisa login</strong>; pop up pemeliharaan tampil di halaman login. Guru tetap bisa masuk seperti biasa.<br>
+          &bull; Siswa yang sedang di portal diminta keluar lewat pop up, biasanya dalam sekitar 1 menit.<br>
+          &bull; Siswa yang <strong>sedang mengerjakan ujian tidak diputus</strong>, supaya jawabannya tidak hilang. Pop up baru muncul setelah ujiannya selesai.<br>
+          &bull; Opsi <strong>Keluarkan semua siswa sekarang</strong> (bila dicentang) juga mengeluarkan yang sedang ujian: jawaban terakhir disimpan otomatis, ujian bisa dilanjutkan setelah aplikasi aktif, tetapi waktu ujian tetap berjalan.<br>
+          &bull; Memasukkan <strong>token ujian</strong> juga ditolak oleh server.<br>
+          &bull; Catatan di bawah (opsional) tampil di pop up siswa, misalnya perkiraan waktu aplikasi aktif kembali. Tombol <strong>Pratinjau Pop Up</strong> menampilkannya tanpa memengaruhi siswa.<br>
+          Jangan lupa menekan <strong>Aktifkan Kembali Aplikasi</strong> setelah pembaruan selesai.</p>
+        </details>
+        <div class="pmh-status memuat" id="pmh-status" role="status" aria-live="polite">
+          <span class="pmh-chip" id="pmh-chip"><i class="fa-solid fa-spinner fa-spin-pulse"></i> Memeriksa</span>
+          <span class="pmh-status-teks" id="pmh-status-teks">Memeriksa status aplikasi…</span>
+        </div>
+        <div class="pmh-isian">
+          <label for="pmh-catatan">Catatan untuk siswa <small>(opsional, tampil di pop up)</small></label>
+          <textarea id="pmh-catatan" class="pmh-isi" rows="3" maxlength="300" placeholder="Contoh: Layanan diperkirakan kembali aktif pukul 15.00 WIB."></textarea>
+          <div class="pmh-hitung" id="pmh-hitung">0 / 300</div>
+        </div>
+        <label class="pmh-paksa" for="pmh-paksa"><input type="checkbox" id="pmh-paksa"><span><strong>Keluarkan semua siswa sekarang</strong>, termasuk yang sedang mengerjakan ujian. Jawaban terakhir disimpan otomatis dan bisa dilanjutkan setelah aplikasi aktif, tetapi waktu ujian tetap berjalan. Biarkan kosong untuk membiarkan yang sedang ujian menyelesaikannya.</span></label>
+        <div class="pmh-aksi">
+          <button type="button" id="pmh-btn-toggle" class="pmh-mati pmh-toggle" disabled><i class="fa-solid fa-screwdriver-wrench"></i> Nonaktifkan Aplikasi</button>
+          <button type="button" id="pmh-btn-pratinjau" class="secondary"><i class="fa-solid fa-eye"></i> Pratinjau Pop Up</button>
+          <button type="button" id="pmh-btn-simpan" class="secondary pmh-simpan" hidden><i class="fa-solid fa-floppy-disk"></i> Simpan Catatan</button>
+        </div>
+      </div>
     </section>
   </main>
 </div>
@@ -2441,7 +2477,7 @@
 </div>
 
 <script src="config.js"></script>
-<script src="app.js?v=121"></script>
+<script src="app.js?v=122"></script>
 <script src="anbk.js?v=70"></script>
 <script src="peringatan-cepat.js?v=4"></script>
 <script src="survei.js?v=35"></script>
@@ -2488,6 +2524,7 @@
 <script src="migrasi.js?v=1"></script>
 <script src="notif-mewah.js?v=1"></script>
 <script src="menu-siswa.js?v=1"></script>
+<script src="pemeliharaan.js?v=2"></script>
 <script src="pwa.js?v=1"></script>
 </body>
 </html>

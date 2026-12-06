@@ -2723,6 +2723,12 @@ function sesiGuruBerakhir_(hasil) {
   setTimeout(() => { try { sessionStorage.removeItem('cbt_user'); } catch (e) { /* abaikan */ } location.reload(); }, 1500);
 }
 
+// v43z203: setiap jawaban server diperiksa oleh modul pemeliharaan.js (pop up "Layanan Dinonaktifkan Sementara" untuk siswa).
+function pengaitPemeliharaan_(action, hasil) {
+  try { if (hasil && window.Pemeliharaan) window.Pemeliharaan.dariRespons(action, hasil); } catch (e) { /* abaikan */ }
+  return hasil;
+}
+
 async function api(action, payload) {
   const body = Object.assign({ action }, payload || {});
   // MODE LATIHAN (v43z150): permintaan milik latihan (ujianId 'LAT:...' / sesiId 'LAT_...') dikerjakan di perangkat, tidak dikirim ke server.
@@ -2735,7 +2741,7 @@ async function api(action, payload) {
   try {
     if (!modeServerAktif()) {
       try {
-        return await LocalBackend.route(action, body);
+        return pengaitPemeliharaan_(action, await LocalBackend.route(action, body));
       } catch (err) {
         console.error(err);
         return { ok: false, error: 'Kesalahan lokal: ' + (err && err.message ? err.message : String(err)) };
@@ -2751,7 +2757,7 @@ async function api(action, payload) {
         });
         const hasilJson = await res.json();
         sesiGuruBerakhir_(hasilJson);
-        return hasilJson;
+        return pengaitPemeliharaan_(action, hasilJson);
       } catch (err) {
         errTerakhir = err;
         if (percobaan < MAKS_PERCOBAAN_API) {
@@ -3037,6 +3043,17 @@ const LocalBackend = (function () {
     const a = String(n.alasan || '').trim().replace(/[.\s]+$/, ''), bawaan = ALASAN_NONAKTIF_BAWAAN.replace(/[.\s]+$/, '');
     return 'Akun Anda dinonaktifkan sementara karena tidak mengikuti ujian.' + (a && a !== bawaan ? ' Alasan: ' + a + '.' : '') + ' Silakan hubungi guru untuk mengaktifkan kembali.';
   }
+  // ---- v43z203 — NONAKTIFKAN APLIKASI SEMENTARA (mode pemeliharaan) -- sama dengan core.ts ----
+  const AKSI_SISWA_DITUTUP = new Set(['getPortalSiswa', 'getPengumumanSiswa', 'getDaftarLatihan', 'mulaiLatihan', 'getRiwayatLatihan', 'getSertifikatSiswa', 'kirimSaran', 'uploadFotoProfil', 'simpanKarakterProfil', 'hapusFotoProfil']);
+  const PESAN_PEMELIHARAAN = 'Aplikasi sedang dinonaktifkan sementara untuk pembaruan sistem. Silakan coba lagi beberapa saat lagi.';
+  function infoPemeliharaan_() {
+    const c = muat().config.aplikasiNonaktif;
+    if (!c || c.aktif !== true) return null;
+    return { aktif: true, catatan: String(c.catatan || '').slice(0, 300), sejak: String(c.sejak || ''), paksa: c.paksa === true };
+  }
+  function tolakPemeliharaan_(info) {
+    return { ok: false, error: PESAN_PEMELIHARAAN + (info.catatan ? ' Catatan dari guru: ' + info.catatan : ''), pemeliharaan: info };
+  }
   function pesanBlokirLokal(b) {
     return 'Akun Anda sedang diblokir oleh guru, jadi belum bisa mengikuti ujian.' + (b.alasan ? ' Alasan: ' + b.alasan + '.' : '') + ' Hubungi guru untuk membuka blokir.';
   }
@@ -3126,6 +3143,7 @@ const LocalBackend = (function () {
 
   async function route(action, data) {
     const D = muat();
+    if (AKSI_SISWA_DITUTUP.has(action)) { const mtTutup = infoPemeliharaan_(); if (mtTutup) return tolakPemeliharaan_(mtTutup); }
     switch (action) {
       case 'login': {
         const role = data.role;
@@ -3138,6 +3156,7 @@ const LocalBackend = (function () {
           return { ok: true, user: { id: guru.id, nama: guru.nama, username: guru.username, role: 'guru' } };
         }
         if (role === 'siswa') {
+          const mtLogin = infoPemeliharaan_(); if (mtLogin) return tolakPemeliharaan_(mtLogin);   // aplikasi dinonaktifkan: siswa tidak bisa login (guru tetap bisa)
           const siswa = D.siswa.find(s => String(s.username).trim().toLowerCase() === username.toLowerCase() && String(s.password).trim() === password.trim());
           if (!siswa) return { ok: false, error: 'Username atau password siswa salah.' };
           // Akun nonaktif: login ditolak; pop up yang sama dengan blokir menampilkan alasan guru.
@@ -3178,7 +3197,7 @@ const LocalBackend = (function () {
           }
         }
         const ujPing = data.ujianId ? D.ujian.find(u => u.id === data.ujianId) : null;
-        return { ok: true, blokir: blokirPing, antiCurang: ujPing ? antiCurangUjian_(ujPing) : null };
+        return { ok: true, blokir: blokirPing, antiCurang: ujPing ? antiCurangUjian_(ujPing) : null, pemeliharaan: data.role === 'siswa' ? infoPemeliharaan_() : null };
       }
       // v43z189 — LEADERBOARD: kecualikan siswa terindikasi curang. Hanya peringkat yang berubah; nilai di Rekap Nilai tidak disentuh.
       case 'getLbKecuali': return { ok: true, data: clone(D.config.lbKecuali || {}) };
@@ -3327,6 +3346,23 @@ const LocalBackend = (function () {
         const tampil = data.tampil === true || String(data.tampil).toLowerCase() === 'true' || String(data.tampil) === '1';
         D.ujian[ix].tampil_token = tampil ? '1' : '0'; simpan();
         return { ok: true, tampil };
+      }
+      case 'getPemeliharaan': {
+        const c = D.config.aplikasiNonaktif || {};
+        return { ok: true, aktif: c.aktif === true, catatan: String(c.catatan || ''), sejak: String(c.sejak || ''), oleh: String(c.oleh || ''), paksa: c.aktif === true && c.paksa === true };
+      }
+      case 'simpanPemeliharaan': {
+        const aktif = data.aktif === true || String(data.aktif).toLowerCase() === 'true' || String(data.aktif) === '1';
+        const catatan = String(data.catatan || '').replace(/\r/g, '').trim().slice(0, 300);
+        const paksa = aktif && (data.paksa === true || String(data.paksa).toLowerCase() === 'true' || String(data.paksa) === '1');   // true = siswa yang sedang ujian ikut dikeluarkan
+        const lama = D.config.aplikasiNonaktif || {};
+        const guru = data.guruId ? D.guru.find(g => g.id === data.guruId) : null;
+        D.config.aplikasiNonaktif = aktif
+          ? { aktif: true, catatan, paksa, sejak: (lama.aktif === true && lama.sejak) ? String(lama.sejak) : new Date().toISOString(), oleh: guru ? String(guru.nama || guru.username || '') : String(lama.oleh || '') }
+          : { aktif: false, catatan: '', paksa: false, sejak: '', oleh: '' };
+        simpan();
+        const c = D.config.aplikasiNonaktif;
+        return { ok: true, aktif: c.aktif, catatan: c.catatan, sejak: c.sejak, oleh: c.oleh, paksa: c.paksa };
       }
       case 'getPengaturanLock': {
         return { ok: true, aktif: D.config.deviceLockAktif !== false };
@@ -3935,6 +3971,12 @@ const LocalBackend = (function () {
         return { ok: true, branding: { namaAplikasi: c.namaAplikasi || '', logoUrl: c.logoUrl || '' } };
       }
       case 'cekToken': {
+        const mtCek = infoPemeliharaan_();
+        if (mtCek) {   // token ditolak selama aplikasi nonaktif, kecuali melanjutkan sesi yang MASIH berlangsung (supaya yang sedang ujian tidak terputus)
+          const ujCek = pilihUjianByToken_(D.ujian, data.token);
+          const lanjutCek = !!(ujCek && data.siswaId && D.sesi.find(s => s.ujian_id === ujCek.id && s.siswa_id === data.siswaId && s.status !== 'selesai' && s.status !== 'diblokir'));
+          if (!lanjutCek || mtCek.paksa) return tolakPemeliharaan_(mtCek);
+        }
         const sBlokirCek = data.siswaId ? D.siswa.find(x => x.id === data.siswaId) : null;
         if (sBlokirCek && infoNonaktifLokal(sBlokirCek).aktif) return { ok: false, error: pesanNonaktifLokal(infoNonaktifTampil_(sBlokirCek)) };
         if (sBlokirCek && infoBlokirLokal(sBlokirCek).aktif) return { ok: false, error: pesanBlokirLokal(infoBlokirLokal(sBlokirCek)) };
@@ -3953,6 +3995,8 @@ const LocalBackend = (function () {
         return { ok: true, ujian: { id: ujian.id, judul: ujian.judul, durasiMenit: ujian.durasi_menit, kategori: ujian.kategori, lanjutan } };
       }
       case 'mulaiUjian': {
+        const mtMulai = infoPemeliharaan_();
+        if (mtMulai && (mtMulai.paksa || !D.sesi.find(s => s.ujian_id === data.ujianId && s.siswa_id === data.siswaId && s.status === 'berlangsung'))) return tolakPemeliharaan_(mtMulai);   // sesi yang sedang berjalan boleh tersambung lagi
         const sBlokirMulai = D.siswa.find(x => x.id === data.siswaId);
         if (sBlokirMulai && infoNonaktifLokal(sBlokirMulai).aktif) return { ok: false, error: pesanNonaktifLokal(infoNonaktifTampil_(sBlokirMulai)) };
         if (sBlokirMulai && infoBlokirLokal(sBlokirMulai).aktif) return { ok: false, error: pesanBlokirLokal(infoBlokirLokal(sBlokirMulai)) };
@@ -4289,6 +4333,8 @@ const Auth = {
     try {
       const res = await api('login', { role: state.role, username, password, deviceId: state.deviceId });
       if (!res.ok) {
+        // Aplikasi dinonaktifkan sementara: pop up pemeliharaan sudah ditampilkan oleh pengaitPemeliharaan_ (pemeliharaan.js)
+        if (res.pemeliharaan) { errEl.textContent = ''; document.getElementById('login-password').value = ''; return; }
         // Akun diblokir: login ditolak (tidak ada sesi/dashboard), tetapi alasan guru tampil sebagai pop up di halaman login.
         if (res.blokir && res.blokirInfo && typeof PopupBlokir !== 'undefined') {
           errEl.textContent = '';
@@ -9124,6 +9170,7 @@ const Siswa = {
 
   async mulaiUjian() {
     const res = await api('mulaiUjian', { ujianId: state.ujian.id, siswaId: state.user.id, deviceId: state.deviceId });
+    if (!res.ok && res.pemeliharaan) return;   // aplikasi dinonaktifkan: pop up pemeliharaan sudah tampil, tidak perlu dialog galat lagi
     if (!res.ok) { toast(res.error, 'error'); try { Dialog.info({ judul: 'Ujian Belum Bisa Dimulai', pesan: String(res.error || 'Terjadi kesalahan.'), tipe: 'warning' }); } catch (e) { /* abaikan */ } return; }
     // v43z198: jangan buka layar ujian bila server tidak mengirim soal (kecuali alur pemulihan bukti/survei di bawah)
     if (!res.perluBukti && !res.perluSurvei && (!Array.isArray(res.soal) || !res.soal.length)) {
