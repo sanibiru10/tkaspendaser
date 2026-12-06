@@ -1,6 +1,6 @@
 /* ============================================================================
    SOAL SERING SALAH — ANALISIS LATIHAN (portal guru) — v43z154 (tahap 2)
-   Menu baru di Portal Guru (setelah Latihan Siswa). Menampilkan, untuk satu paket latihan, soal mana yang paling sering salah:
+   Bagian dari halaman Latihan Siswa di Portal Guru (sejak v43z210 tidak lagi menu sendiri; dibuka lewat pengalih di halaman itu). Menampilkan, untuk satu paket latihan, soal mana yang paling sering salah:
    - Ringkasan: percobaan dianalisis, siswa terlibat, jumlah soal sangat sering / sering salah, rata-rata % belum benar.
    - Tabel soal: benar / sebagian / salah / kosong, % belum benar, kategori, siswa yang MASIH salah di percobaan terakhirnya,
      klik baris untuk melihat teks soal lengkap dan nama siswa tersebut.
@@ -320,7 +320,16 @@ const AnalisisLatihan = (function () {
 
   const buka = () => { if (!R.dimuat || Date.now() - R.waktu > 60000) muat(); else render(); };
   const _gantiTab = UI.gantiTabGuru;
-  UI.gantiTabGuru = function (tabId) { _gantiTab.call(UI, tabId); if (tabId === 'tab-analisis-latihan') buka(); };
+  UI.gantiTabGuru = function (tabId) {
+    _gantiTab.call(UI, tabId);
+    if (tabId === 'tab-analisis-latihan') {
+      // v43z210: menu ini kini bagian dari halaman Latihan Siswa (tombol menu samping sudah dihapus),
+      // jadi yang disorot di menu samping dan judul top bar HP adalah "Latihan Siswa".
+      document.querySelectorAll('#guru-portal .nav-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === 'tab-latihan-guru'));
+      const jd = document.getElementById('mobile-title-guru'); if (jd) jd.textContent = 'Latihan Siswa';
+      buka();
+    }
+  };
 
   return { buka, muat, render, ganti, pilihPaket, pilihKelas, pilihMode, pilihTampil, pilihUrut, unduhPdf, unduhExcel };
 })();

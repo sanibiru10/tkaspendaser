@@ -83,6 +83,13 @@ const LatihanGuru = (function () {
 #tab-latihan-guru .lg-kosong { text-align: center; padding: 1.6rem 1rem; color: #5b7396; font-weight: 600; }
 #tab-latihan-guru .lg-catatan { margin: .8rem 0 0; padding: .7rem .9rem; border-radius: 12px; background: #fff7e0; border: 1px solid #f0dca0; color: #6b5200; font-size: .8rem; line-height: 1.55; }
 #tab-latihan-guru .lg-filter { margin-bottom: 0; }
+/* pengalih bagian di halaman Latihan Siswa (Data Latihan | Soal Sering Salah) — v43z210 */
+#guru-portal .lg-sub { display: inline-flex; gap: .3rem; margin: 0 0 1rem; padding: .3rem; border-radius: 999px; background: #eef2f8; border: 1px solid #e0e7f2; max-width: 100%; }
+#guru-portal .lg-sub .lg-sub-btn:not(#_) { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 38px; padding: 0 1.15rem; border-radius: 999px; font: 700 .82rem/1 inherit; font-family: inherit; color: #3d5278; white-space: nowrap; transition: background .18s ease, color .18s ease, box-shadow .18s ease; }
+#guru-portal .lg-sub .lg-sub-btn:hover:not(.on):not(#_) { color: #14284b; background: rgba(255,255,255,.7); }
+#guru-portal .lg-sub .lg-sub-btn.on:not(#_) { color: #fff; background: linear-gradient(135deg, #14284b, #1f5fa8); box-shadow: 0 8px 16px -8px rgba(20,40,75,.7); }
+#guru-portal .lg-sub .lg-sub-btn:focus-visible:not(#_) { outline: 2px solid #e2b44a; outline-offset: 2px; }
+@media (max-width: 560px) { #guru-portal .lg-sub { display: flex; } #guru-portal .lg-sub .lg-sub-btn:not(#_) { flex: 1 1 0; padding: 0 .6rem; font-size: .78rem; } }
 @media (max-width: 560px) { #tab-latihan-guru .lg-grid { grid-template-columns: minmax(0, 1fr); } #tab-latihan-guru .lg-filter select, #tab-latihan-guru .lg-filter input[type="search"] { width: 100%; flex: 1 1 100%; } }`;
     document.head.appendChild(st);
   })();

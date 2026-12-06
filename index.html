@@ -437,7 +437,6 @@
       <button class="nav-tab" data-tab="tab-rekap-ikut" onclick="UI.gantiTabGuru('tab-rekap-ikut')"><i class="fa-solid fa-user-check nav-ico"></i><span>Rekap Keikutsertaan</span></button>
       <button class="nav-tab" data-tab="tab-latihan-guru" onclick="UI.gantiTabGuru('tab-latihan-guru')"><i class="fa-solid fa-graduation-cap nav-ico"></i><span>Latihan Siswa</span></button>
       <button class="nav-tab" data-tab="tab-sertifikat" onclick="UI.gantiTabGuru('tab-sertifikat')"><i class="fa-solid fa-award nav-ico"></i><span>Sertifikat</span></button>
-      <button class="nav-tab" data-tab="tab-analisis-latihan" onclick="UI.gantiTabGuru('tab-analisis-latihan')"><i class="fa-solid fa-circle-question nav-ico"></i><span>Soal Sering Salah</span></button>
       <button class="nav-tab" data-tab="tab-leaderboard" onclick="UI.gantiTabGuru('tab-leaderboard')"><i class="fa-solid fa-trophy nav-ico"></i><span>Leaderboard</span></button>
       <button class="nav-tab" data-tab="tab-lb-survei" onclick="UI.gantiTabGuru('tab-lb-survei')"><i class="fa-solid fa-ranking-star nav-ico"></i><span>Leaderboard Survei</span></button>
       <button class="nav-tab" data-tab="tab-survei" onclick="UI.gantiTabGuru('tab-survei')"><i class="fa-solid fa-square-poll-vertical nav-ico"></i><span>Hasil Survei</span></button>
@@ -825,6 +824,10 @@
         </div>
         <span class="menu-hero-medali" aria-hidden="true"><i class="fa-solid fa-graduation-cap"></i></span>
       </header>
+      <div class="lg-sub" role="tablist" aria-label="Bagian Latihan Siswa">
+        <button type="button" role="tab" class="lg-sub-btn on" aria-selected="true" onclick="UI.gantiTabGuru('tab-latihan-guru')"><i class="fa-solid fa-users"></i> Data Latihan</button>
+        <button type="button" role="tab" class="lg-sub-btn" aria-selected="false" onclick="UI.gantiTabGuru('tab-analisis-latihan')"><i class="fa-solid fa-circle-question"></i> Soal Sering Salah</button>
+      </div>
       <div class="panel">
         <div class="toolbar">
           <div class="toolbar-actions" style="align-items:center">
@@ -856,6 +859,10 @@
         </div>
         <span class="menu-hero-medali" aria-hidden="true"><i class="fa-solid fa-circle-question"></i></span>
       </header>
+      <div class="lg-sub" role="tablist" aria-label="Bagian Latihan Siswa">
+        <button type="button" role="tab" class="lg-sub-btn" aria-selected="false" onclick="UI.gantiTabGuru('tab-latihan-guru')"><i class="fa-solid fa-users"></i> Data Latihan</button>
+        <button type="button" role="tab" class="lg-sub-btn on" aria-selected="true" onclick="UI.gantiTabGuru('tab-analisis-latihan')"><i class="fa-solid fa-circle-question"></i> Soal Sering Salah</button>
+      </div>
       <div class="panel">
         <div class="toolbar">
           <div class="toolbar-actions" style="align-items:center">
@@ -2508,11 +2515,11 @@
 <script src="portal-siswa.js?v=20"></script>
 <script src="lb-kecuali-siswa.js?v=2"></script>
 <script src="latihan.js?v=7"></script>
-<script src="latihan-guru.js?v=3"></script>
+<script src="latihan-guru.js?v=4"></script>
 <script src="latihan-akses.js?v=1"></script>
 <script src="sertifikat-pdf.js?v=4"></script>
 <script src="sertifikat.js?v=4"></script>
-<script src="analisis-latihan.js?v=2"></script>
+<script src="analisis-latihan.js?v=3"></script>
 <script src="tombol-kembali.js?v=7"></script>
 <script src="foto-profil.js?v=3"></script>
 <script src="tombol.js?v=5"></script>
