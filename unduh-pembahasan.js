@@ -114,10 +114,10 @@ const UnduhPembahasan = (() => {
   function gambarKeJpeg_(im) {
     const w0 = im.naturalWidth, h0 = im.naturalHeight;
     if (!w0 || !h0) throw new Error('Gambar kosong.');
-    const k = Math.min(1, 1200 / Math.max(w0, h0));
+    const k = Math.min(1, 800 / Math.max(w0, h0)); // v43z246: 800 px cukup untuk ukuran tampil di PDF (lebih kecil & cepat)
     const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.85);
+    return c.toDataURL('image/jpeg', 0.78);
   }
   function dataUrlDariBlob_(blob) {
     return new Promise((ok, gagal) => {
@@ -295,8 +295,47 @@ const UnduhPembahasan = (() => {
   // v43z242: saat menggambar kanvas, pemisah halaman bawaan html2pdf HARUS dimatikan. Bila aktif, html2pdf menyisipkan ruang
   // kosong ke dokumen sebelum digambar, sehingga posisi kartu yang sudah diukur meleset: soal terbelah dan halaman banyak kosong.
   const tanpaPemisah_ = (opt) => Object.assign({}, opt, { pagebreak: { mode: [], before: [], after: [], avoid: [] } });
+
+  // ---------- v43z246: PDF lebih kecil & cepat (terutama HP siswa / jaringan lemah) ----------
+  // Ukuran berkas & waktu proses ditentukan oleh resolusi gambar halaman. Perangkat sentuh / memori kecil / jaringan lambat memakai profil ringan.
+  function profilUnduh_() {
+    let ringan = false;
+    try {
+      const k = navigator.connection || {};
+      ringan = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1 && !(window.matchMedia && window.matchMedia('(hover: hover)').matches)) ||
+        (navigator.deviceMemory && navigator.deviceMemory <= 4) || !!k.saveData || /(^|-)(slow-)?2g|3g/.test(k.effectiveType || '');
+    } catch (e) { ringan = true; }
+    return ringan ? { skala: 1.2, kualitas: 0.66, hal: 4 } : { skala: 1.4, kualitas: 0.76, hal: 5 };
+  }
+  let profAktif_ = { skala: 1.4, kualitas: 0.76, hal: 5 };
+  let modePolos_ = false; // true = percobaan ulang tanpa jalan pintas html2canvas
+  // html2canvas menyalin SELURUH dokumen aplikasi (DOM + CSS) tiap kali dipanggil; itu yang membuat penyusunan halaman lama di HP.
+  // Elemen lain di <body> diabaikan sehingga yang disalin hanya wadah PDF. Bila hasilnya kosong/gagal, diulang dengan cara biasa.
+  const hanyaWadahPdf_ = (el) => !!(el && el.parentNode === document.body && !(el.classList && el.classList.contains('html2pdf__overlay')));
+  function kanvasKosong_(c) {
+    try {
+      const w = 48, h = Math.max(1, Math.min(4000, Math.round(w * c.height / c.width)));
+      const t = document.createElement('canvas'); t.width = w; t.height = h;
+      const g = t.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(c, 0, 0, w, h);
+      const d = g.getImageData(0, 0, w, h).data;
+      for (let i = 0; i < d.length; i += 4) { if (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < 240) return false; }
+      return true;
+    } catch (e) { return false; }
+  }
+  async function gambarKanvas_(el, opt) {
+    const polos = tanpaPemisah_(opt);
+    if (!modePolos_) {
+      try {
+        const cepat = Object.assign({}, polos, { html2canvas: Object.assign({}, polos.html2canvas, { ignoreElements: hanyaWadahPdf_ }) });
+        const c = await window.html2pdf().set(cepat).from(el).toCanvas().get('canvas');
+        if (c && c.width && c.height && !kanvasKosong_(c)) return c;
+        console.warn('Jalan pintas html2canvas menghasilkan kanvas kosong, diulang dengan cara biasa.');
+      } catch (e) { console.warn('Jalan pintas html2canvas gagal, diulang dengan cara biasa:', e); }
+    }
+    return await window.html2pdf().set(polos).from(el).toCanvas().get('canvas');
+  }
   async function buatPdfKanvasTunggal_(area, opt, beriFooter) {
-    const canvas = await window.html2pdf().set(tanpaPemisah_(opt)).from(area).toCanvas().get('canvas');
+    const canvas = await gambarKanvas_(area, opt);
     if (!canvas || !canvas.width || !canvas.height) throw new Error('Kanvas dokumen kosong.');
     const kecil = document.createElement('canvas'); kecil.width = 8; kecil.height = 8;
     const kg = kecil.getContext('2d'); kg.fillStyle = '#fff'; kg.fillRect(0, 0, 8, 8);
@@ -364,7 +403,7 @@ const UnduhPembahasan = (() => {
     });
     return { kel, lebarCss: r0.width };
   }
-  async function buatPdfPotongan_(area, opt, beriFooter, lapor) {
+  async function buatPdfPotongan_(area, opt, beriFooter, lapor, halPerBagian) {
     const nisbahHal = (297 - opt.margin[0] - opt.margin[2]) / (210 - opt.margin[1] - opt.margin[3]); // tinggi : lebar area cetak (A4)
     const { kel, lebarCss } = kelompokkanBlok_(area, nisbahHal);
     if (!kel.length) throw new Error('Dokumen kosong.');
@@ -374,7 +413,7 @@ const UnduhPembahasan = (() => {
     if (!pdf || typeof pdf.addImage !== 'function') throw new Error('Objek PDF tidak tersedia.');
     const mt = opt.margin[0], ml = opt.margin[1], mb = opt.margin[2], mr = opt.margin[3];
     const lebarMm = pdf.internal.pageSize.getWidth() - ml - mr, tinggiMm = pdf.internal.pageSize.getHeight() - mt - mb;
-    const batasCss = lebarCss * tinggiMm / lebarMm * 3; // tinggi satu bagian: maks. ~3 halaman
+    const batasCss = lebarCss * tinggiMm / lebarMm * (halPerBagian || profAktif_.hal || 3); // tinggi satu bagian: maks. ~3 halaman (percobaan ulang: lebih kecil)
     const bagian = []; let cur = [];
     kel.forEach((g) => { if (cur.length && g.b - cur[0].a > batasCss) { bagian.push(cur); cur = []; } cur.push(g); });
     if (cur.length) bagian.push(cur);
@@ -401,7 +440,7 @@ const UnduhPembahasan = (() => {
           const f = els[0].getBoundingClientRect(), l = els[els.length - 1].getBoundingClientRect(), kt = els.find((e) => e.classList.contains('dj-card'));
           ukur.push({ a: f.top - rw.top, b: l.bottom - rw.top, titik: kt ? window.PdfSusun.titik(kt, f.top) : [], gambar: window.PdfSusun.gambar(els, f.top) });
         });
-        c = await window.html2pdf().set(tanpaPemisah_(opt)).from(wr).toCanvas().get('canvas');
+        c = await gambarKanvas_(wr, opt);
       } finally { penampung.remove(); }
       if (!c || !c.width || !c.height) throw new Error('Kanvas bagian dokumen kosong.');
       const k = c.width / lebarCss;
@@ -416,9 +455,19 @@ const UnduhPembahasan = (() => {
     beriFooter(pdf);
     return pdf.output('blob');
   }
+  let alasanCadangan_ = '';
   async function buatPdfPintar_(area, opt, beriFooter, lapor) {
+    alasanCadangan_ = '';
+    const galat = (e) => String((e && e.message) || e || 'tidak diketahui').slice(0, 120);
     try { return await buatPdfPotongan_(area, opt, beriFooter, lapor); }
-    catch (e) { console.warn('PDF per bagian gagal, memakai cara kanvas tunggal:', e); }
+    catch (e) { console.warn('PDF per bagian gagal:', e); alasanCadangan_ = galat(e); }
+    // v43z245/46: percobaan ulang yang lebih ringan (kanvas kecil, bagian pendek, tanpa jalan pintas) sebelum turun ke cara cadangan
+    try {
+      modePolos_ = true;
+      const ringan = Object.assign({}, opt, { html2canvas: Object.assign({}, opt.html2canvas, { scale: Math.min(1.0, (opt.html2canvas && opt.html2canvas.scale) || 1.0) }) });
+      return await buatPdfPotongan_(area, ringan, beriFooter, lapor, 2);
+    } catch (e) { console.warn('PDF per bagian (ringan) gagal, memakai cara kanvas tunggal:', e); alasanCadangan_ = alasanCadangan_ || galat(e); }
+    finally { modePolos_ = false; }
     return await buatPdfKanvasTunggal_(area, opt, beriFooter);
   }
 
@@ -447,9 +496,10 @@ const UnduhPembahasan = (() => {
       if (sub) sub.textContent = 'Menyiapkan PDF, mohon tunggu...';
       const gambar = Array.from(area.querySelectorAll('img')).filter((im) => !im.complete).map((im) => new Promise((r) => { im.addEventListener('load', r); im.addEventListener('error', r); }));
       await Promise.race([Promise.all(gambar), new Promise((r) => setTimeout(r, 6000))]);
+      profAktif_ = profilUnduh_();
       const opt = {
-        margin: [13, 14, 18, 14], image: { type: 'jpeg', quality: 0.88 },
-        html2canvas: { scale: 1.7, useCORS: true, backgroundColor: '#ffffff', logging: false },
+        margin: [13, 14, 18, 14], image: { type: 'jpeg', quality: profAktif_.kualitas },
+        html2canvas: { scale: profAktif_.skala, useCORS: true, backgroundColor: '#ffffff', logging: false },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
         pagebreak: { mode: ['css', 'legacy'], avoid: ['.dj-card', '.up-cover', '.up-peserta', '.up-sekat', '.up-ringkas', '.dj-head', '.opsi-item', '.dj-jodoh-row', '.dj-uraian', '.katex-display', 'img'] }
       };
@@ -469,6 +519,7 @@ const UnduhPembahasan = (() => {
       try { blob = await buatPdfPintar_(area, opt, beriFooter, (a, b) => { if (sub) sub.textContent = 'Menyusun halaman PDF (' + a + '/' + b + ')...'; }); }
       catch (e) { console.warn('Pemotong halaman cerdas gagal, memakai cara standar:', e); blob = null; }
       if (!blob) { // cadangan: cara lama (potong per tinggi halaman)
+        toast('PDF dibuat dengan cara cadangan, tata letak bisa kurang rapi. Penyebab: ' + (alasanCadangan_ || 'tidak diketahui') + '.', 'info');
         const kerja = window.html2pdf().set(opt).from(area).toPdf();
         await kerja.get('pdf').then(beriFooter);
         blob = await kerja.outputPdf('blob');

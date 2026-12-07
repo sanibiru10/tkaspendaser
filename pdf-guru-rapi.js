@@ -115,10 +115,10 @@ const PdfGuruRapi = (() => {
     try {
       const im = await new Promise((ok, gagal) => { const g = new Image(); g.onload = () => ok(g); g.onerror = () => gagal(new Error('Gambar rusak.')); g.src = url; });
       const sisi = Math.max(im.naturalWidth, im.naturalHeight); if (!sisi) throw new Error('Ukuran gambar nol.');
-      const f = Math.min(1, 1400 / sisi), c = document.createElement('canvas');
+      const f = Math.min(1, 1000 / sisi), c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(im.naturalWidth * f)); c.height = Math.max(1, Math.round(im.naturalHeight * f));
       const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
-      return c.toDataURL('image/jpeg', 0.85);
+      return c.toDataURL('image/jpeg', 0.8);
     } finally { URL.revokeObjectURL(url); }
   }
   async function ambilGambar_(url) {
@@ -230,3 +230,5 @@ const PdfGuruRapi = (() => {
 
   return { buat };
 })();
+// v43z245: const tingkat-atas TIDAK menjadi window.PdfGuruRapi; hasil-tes.js memeriksa window.PdfGuruRapi sehingga jalur rapi tak pernah berjalan.
+window.PdfGuruRapi = PdfGuruRapi;
