@@ -37,7 +37,7 @@ const UnduhPembahasan = (() => {
     const items = ExamEngine.detailItems || [];
     const semua = ExamEngine.detailFilter === 'semua';
     const n = semua ? items.length : items.filter((it) => it.status !== 'benar').length;
-    sub.textContent = (semua ? 'Semua soal' : 'Soal yang salah / belum benar') + ' · ' + n + ' soal · simpan untuk belajar';
+    sub.innerHTML = '<span class="dj-pdf-ket">' + (semua ? 'Semua soal' : 'Soal yang salah / belum benar') + '</span><span class="dj-pdf-chip">' + n + ' soal</span><strong class="dj-pdf-ajak">Simpan untuk belajar</strong>';
   }
 
   // ---------- pemuat pustaka ----------
