@@ -383,7 +383,7 @@ input:focus-visible + .sr-cek { outline: 3px solid rgba(26, 79, 147, .35); outli
 #tab-sertifikat .sr-kc::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, #0b2150, #1a4f93 35%, #d9a83c 70%, #f6dc94); }
 #tab-sertifikat .sr-kc.mati { opacity: 1; border-style: dashed; border-color: #d8cfb4; background: linear-gradient(180deg, #fbfaf6, #f4f1e6); box-shadow: none; }
 #tab-sertifikat .sr-kc.mati::before { background: linear-gradient(90deg, #c9c3ad, #e5e0cd); }
-#tab-sertifikat .sr-kc.mati .sr-kc-sw { filter: grayscale(.85) opacity(.7); }
+#tab-sertifikat .sr-kc.mati .sr-kc-sw { filter: none; } /* v43z226: warna desain tetap tampil walau kategori nonaktif */
 #tab-sertifikat .sr-kc.mati .sr-kc-hd b { color: #7b7a6c; }
 #tab-sertifikat .sr-kc-sw { margin-top: .3rem; padding: 7px; border-radius: 16px; border: 1px solid #e3cf93; background: linear-gradient(145deg, #fbe7a6, #e8c46a 55%, #f6dc94);
   box-shadow: 0 18px 30px -20px rgba(90, 62, 8, .85), inset 0 1px 0 rgba(255, 255, 255, .7); aspect-ratio: auto; overflow: visible; }
