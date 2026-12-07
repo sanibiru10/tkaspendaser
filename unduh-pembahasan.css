@@ -79,7 +79,7 @@
 #up-area .dj-badge-salah, #up-area .dj-badge-kosong { color: #b91c1c; }
 #up-area .dj-badge-sebagian, #up-area .dj-badge-manual { color: #8a5a00; }
 #up-area .pertanyaan { margin: 0 0 2mm; line-height: 1.45; color: #111827; font-size: 9.5pt; overflow-wrap: anywhere; }
-#up-area .dj-card img { display: inline-block; vertical-align: top; width: auto; height: auto; max-width: 70%; max-height: 55mm; margin: 1mm 0; padding: 0; object-fit: contain; background: #fff; border: .2mm solid #bbb; border-radius: 0; box-shadow: none; outline: 0; }
+#up-area .dj-card img { display: inline-block; vertical-align: top; width: auto; height: auto; max-width: 70%; max-height: 46mm; margin: 1mm 0; padding: 0; object-fit: contain; background: #fff; border: .2mm solid #bbb; border-radius: 0; box-shadow: none; outline: 0; }
 #up-area .dj-card .opsi-konten img { max-height: 28mm; max-width: 100%; margin: .6mm 2mm 0 0; }
 #up-area .dj-zoom-hint { display: none; }
 

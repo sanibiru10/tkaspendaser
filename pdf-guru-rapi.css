@@ -24,3 +24,6 @@
   /* keterangan "Dicetak dari ..." ikut kartu terakhir, tidak sendirian di halaman baru */
   #cetak-area .cp-foot { break-before: avoid; page-break-before: avoid; }
 }
+
+/* v43z244: gambar soal tidak boleh terbelah saat cetak */
+@media print { #cetak-area img { break-inside: avoid; page-break-inside: avoid; } }

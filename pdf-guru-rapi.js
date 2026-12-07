@@ -80,43 +80,6 @@ const PdfGuruRapi = (() => {
     return y0 + terbaik.akhir - Math.min(Math.floor((terbaik.akhir - terbaik.mulai) / 2), 8);
   }
 
-  // Batas baris teks di dalam satu elemen (koordinat relatif terhadap top0). Rect yang saling menimpa vertikal digabung menjadi satu baris.
-  function barisTeks_(el, top0) {
-    const rg = document.createRange(); rg.selectNodeContents(el);
-    const rs = Array.from(rg.getClientRects()).filter((r) => r.height > 1 && r.width > 0).sort((p, q) => p.top - q.top);
-    const baris = [];
-    rs.forEach((r) => {
-      const l = baris[baris.length - 1];
-      if (l && r.top < l.b - 1) { l.b = Math.max(l.b, r.bottom); l.a = Math.min(l.a, r.top); } else baris.push({ a: r.top, b: r.bottom });
-    });
-    return baris.map((l) => ({ a: l.a - top0, b: l.b - top0 }));
-  }
-
-  // Bagian-bagian dalam satu kartu soal yang boleh menjadi tempat pembelahan (koordinat relatif terhadap atas elemen acuan).
-  function unitKartu_(kartu, top0, maksUtuh) {
-    const hasil = [];
-    const tambah = (el) => { const r = el.getBoundingClientRect(); if (r.height > 0) hasil.push({ a: r.top - top0, b: r.bottom - top0 }); };
-    // bagian yang sangat besar (paragraf/tabel panjang) dipecah per baris teks; bila barisnya tidak terbaca, tetap satu bagian
-    const tambahBesar = (el) => {
-      if (el.getBoundingClientRect().height > maksUtuh * 0.5) {
-        let baris = []; try { baris = barisTeks_(el, top0); } catch (e) { baris = []; }
-        if (baris.length > 1) { baris.forEach((b) => hasil.push(b)); return; }
-      }
-      tambah(el);
-    };
-    const pecah = (el) => {
-      const ch = Array.from(el.children).filter((c) => c.getBoundingClientRect().height > 0);
-      if (!ch.length) { tambahBesar(el); return; }
-      ch.forEach((c) => { if (/^(UL|OL)$/.test(c.tagName) && c.children.length) Array.from(c.children).forEach(tambahBesar); else tambahBesar(c); });
-    };
-    kartu.querySelectorAll('.dj-head, .opsi-item, .dj-jodoh-row, .dj-uraian, .dj-catatan, .dj-card > img').forEach(tambah);
-    kartu.querySelectorAll('.pertanyaan, .dj-pembahasan').forEach((el) => {
-      if (el.classList.contains('dj-pembahasan') && el.getBoundingClientRect().height <= maksUtuh) tambah(el); // kotak pembahasan tetap utuh bila muat
-      else pecah(el);
-    });
-    return hasil;
-  }
-
   // Menjadikan anak-anak #cetak-area sebagai blok: kartu soal (di dalam .cp-soal / .cp-siswa dibuka), judul menempel ke blok sesudahnya,
   // keterangan cetak menempel ke blok sebelumnya.
   function kumpulBlok_(area) {
@@ -138,20 +101,6 @@ const PdfGuruRapi = (() => {
     });
     if (tunda.length) kel.push({ els: tunda.map((t) => t.el), a: tunda[0].top, b: tunda[tunda.length - 1].bottom, kartu: null });
     return { kel, lebarCss: r0.width };
-  }
-
-  function pilihPotong_(src, g, sa, k, mulai, batas, sb, jendela, sisaMin) {
-    const U = g.units.map((u) => ({ a: sa + u.a * k, b: sa + u.b * k }));
-    let terbaik = 0;
-    U.forEach((u) => {
-      const c = Math.ceil(u.b) + 2;
-      if (c > batas || c >= sb - (sisaMin || 0) || c < mulai + (batas - mulai) * 0.3 || c <= terbaik) return;
-      if (U.every((v) => v.b <= c || v.a >= c)) terbaik = c;
-    });
-    if (terbaik) return terbaik;
-    let c = batas;
-    try { c = cariPotong_(src.getContext('2d'), src.width, batas, Math.min(jendela, batas - mulai - 10), 4); } catch (e) { c = batas; }
-    return (c > mulai + 10 && c <= batas) ? c : batas;
   }
 
   // ---- gambar dari server lain: diambil ulang tanpa cache (fetch CORS), dikecilkan, lalu dipasang sebagai data URL ----
@@ -206,6 +155,10 @@ const PdfGuruRapi = (() => {
     await Promise.race([Promise.all(diganti.map((im) => (im.decode ? im.decode().catch(() => null) : null))), new Promise((r) => setTimeout(r, 6000))]);
   }
 
+  // v43z242: saat menggambar kanvas, pemisah halaman bawaan html2pdf HARUS dimatikan. Bila aktif, html2pdf menyisipkan ruang
+  // kosong ke dokumen sebelum digambar, sehingga posisi kartu yang sudah diukur meleset: soal terbelah dan halaman banyak kosong.
+  const tanpaPemisah_ = (opt) => Object.assign({}, opt, { pagebreak: { mode: [], before: [], after: [], avoid: [] } });
+
   // area: elemen #cetak-area yang sudah terpasang di DOM (di luar layar), rumus & gambar sudah siap.
   // opt: pengaturan html2pdf (margin, image, html2canvas, jsPDF). Mengembalikan Blob PDF.
   async function buat(area, opt) {
@@ -224,49 +177,7 @@ const PdfGuruRapi = (() => {
     kel.forEach((g) => { if (cur.length && g.b - cur[0].a > batasCss) { bagian.push(cur); cur = []; } cur.push(g); });
     if (cur.length) bagian.push(cur);
 
-    let W = 0, tinggiHal = 0, tebal = 2, jendela = 0, padPx = 0, pxMm = 0, pg = null, pgx = null, y = 0, nHal = 0;
-    const mulaiHal = () => { pg = document.createElement('canvas'); pg.width = W; pg.height = tinggiHal; pgx = pg.getContext('2d'); pgx.fillStyle = '#fff'; pgx.fillRect(0, 0, W, tinggiHal); y = 0; };
-    const tutupHal = () => {
-      if (!pg || y <= 0) { pg = null; return; }
-      const t = document.createElement('canvas'); t.width = W; t.height = y; t.getContext('2d').drawImage(pg, 0, 0, W, y, 0, 0, W, y);
-      if (nHal > 0) pdf.addPage();
-      nHal++;
-      pdf.addImage(t.toDataURL('image/jpeg', (opt.image && opt.image.quality) || 0.88), 'JPEG', ml, mt, lebarMm, y * lebarMm / W, undefined, 'FAST');
-      pg = null; y = 0;
-    };
-    const taruh = (src, sy, sh, dy) => { pgx.drawImage(src, 0, sy, src.width, sh, 0, dy, src.width, sh); };
-    const tempatkan = (src, sa, sb, gap, g, k) => {
-      const h = sb - sa; if (h <= 0) return;
-      if (!pg) mulaiHal();
-      let g0 = y === 0 ? 0 : gap;
-      if (y + g0 + h <= tinggiHal) { taruh(src, sa, h, y + g0); y += g0 + h; return; }
-      if (h <= tinggiHal) { tutupHal(); mulaiHal(); taruh(src, sa, h, 0); y = h; return; }
-      // lebih tinggi dari satu halaman: belah di antara bagian soal, tutup bingkai di tiap potongan
-      if (tinggiHal - y - g0 < tinggiHal * 0.3) { tutupHal(); mulaiHal(); g0 = 0; }
-      let mulai = sa, atas = false, jaga = 0;
-      const pad = g.kartu ? padPx : 0, lk = Math.max(2, Math.round(1.2 * pxMm)), lr = Math.max(1, Math.round(0.3 * pxMm));
-      const bingkai = (py, tinggi, garisAtas, garisBawah) => {
-        if (!g.kartu) return;
-        pgx.fillStyle = g.warnaKiri; pgx.fillRect(0, py, lk, tinggi);
-        pgx.fillStyle = g.warna; pgx.fillRect(W - lr, py, lr, tinggi);
-        if (garisAtas) pgx.fillRect(0, py, W, tebal);
-        if (garisBawah) pgx.fillRect(0, py + tinggi - tebal, W, tebal);
-      };
-      while (mulai < sb && jaga++ < 300) {
-        const gg = y === 0 ? 0 : g0, py = y + gg, tp = atas ? pad : 0, ruang = tinggiHal - py - tp;
-        if (sb - mulai <= ruang) {
-          if (atas) bingkai(py, tp, true, false);
-          taruh(src, mulai, sb - mulai, py + tp);
-          y = py + tp + (sb - mulai); return;
-        }
-        const cut = pilihPotong_(src, g, sa, k, mulai, mulai + ruang - pad, sb, jendela, Math.round(tinggiHal * 0.1));
-        if (atas) bingkai(py, tp, true, false);
-        taruh(src, mulai, cut - mulai, py + tp);
-        bingkai(py + tp + (cut - mulai), pad, false, true);
-        y = py + tp + (cut - mulai) + pad; tutupHal(); mulaiHal();
-        mulai = cut; atas = true; g0 = 0;
-      }
-    };
+    const tata = window.PdfSusun.penata(pdf, opt, cariPotong_);
 
     let sebelumnya = null;
     for (let n = 0; n < bagian.length; n++) {
@@ -278,6 +189,7 @@ const PdfGuruRapi = (() => {
       penampung.appendChild(wr); document.body.appendChild(penampung);
       let c, lebarSalinan = lebarCss; const ukur = [];
       try {
+        await window.PdfSusun.siapkan(wr);
         // posisi tiap blok diukur pada salinannya sendiri (bukan dari dokumen asli) supaya tepat sama dengan yang digambar
         const rw = wr.getBoundingClientRect(); if (rw.width) lebarSalinan = rw.width;
         grup.forEach((g, i) => {
@@ -287,26 +199,24 @@ const PdfGuruRapi = (() => {
           const cs = kartuSalinan ? getComputedStyle(kartuSalinan) : null;
           ukur.push({
             a: f.top - rw.top, b: l.bottom - rw.top,
-            units: kartuSalinan ? unitKartu_(kartuSalinan, f.top, rw.width * ((tinggiMm / lebarMm)) * 0.7) : [],
+            titik: kartuSalinan ? window.PdfSusun.titik(kartuSalinan, f.top) : [],
+            gambar: window.PdfSusun.gambar(salinan[i], f.top),
             warna: (cs && cs.borderTopColor) || '#b9bec6', warnaKiri: (cs && cs.borderLeftColor) || '#8a8f98'
           });
         });
-        c = await window.html2pdf().set(opt).from(wr).toCanvas().get('canvas');
+        c = await window.html2pdf().set(tanpaPemisah_(opt)).from(wr).toCanvas().get('canvas');
       } finally { penampung.remove(); }
       if (!c || !c.width || !c.height) throw new Error('Kanvas bagian dokumen kosong.');
-      if (!W) { W = c.width; tinggiHal = Math.floor(W * tinggiMm / lebarMm); pxMm = W / lebarMm; tebal = Math.max(2, Math.round(0.35 * pxMm)); padPx = Math.round(2.4 * pxMm); jendela = Math.floor(tinggiHal * 0.25); }
-      if (c.width !== W) throw new Error('Lebar bagian dokumen tidak seragam.');
       const k = c.width / lebarSalinan;
       grup.forEach((g, i) => {
         const u = ukur[i];
         const sa = Math.max(0, Math.round(u.a * k)), sb = Math.min(c.height, Math.round(u.b * k));
         const gap = sebelumnya ? Math.max(0, Math.round((g.a - sebelumnya.b) * k)) : 0;
-        tempatkan(c, sa, sb, gap, { kartu: g.kartu, units: u.units, warna: u.warna, warnaKiri: u.warnaKiri }, k);
+        tata.tempatkan(c, sa, sb, gap, { kartu: g.kartu, titik: u.titik.map((t) => t * k), gambar: u.gambar.map((r) => ({ a: r.a * k, b: r.b * k })), warna: u.warna, warnaKiri: u.warnaKiri });
         sebelumnya = g;
       });
     }
-    tutupHal();
-    if (!nHal) throw new Error('Tidak ada halaman yang dibuat.');
+    tata.selesai();
     // nomor halaman di tengah bawah (area margin bawah 16 mm), sama seperti hasil cetak lewat dialog; gagal -> PDF tetap jadi tanpa nomor
     try {
       const n = pdf.internal.getNumberOfPages(), PW = pdf.internal.pageSize.getWidth(), PH = pdf.internal.pageSize.getHeight();
