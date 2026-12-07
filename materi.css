@@ -209,3 +209,24 @@ html.mtv-kunci, html.mtv-kunci body { overflow: hidden; }
   #tab-materi .mt-item, #sw-screen .mts-item, #tab-materi .mt-btn, #sw-screen .mts-btn, #tab-materi .mt-trek i { transition: none; }
   #tab-materi .mt-item:hover, #sw-screen .mts-item:hover, #tab-materi .mt-btn:hover, #sw-screen .mts-btn:hover { transform: none; }
 }
+
+/* v43z221: publikasi materi */
+#tab-materi .mt-waktu { display: block; max-width: 100%; box-sizing: border-box; margin-top: .6rem; padding: .6rem .9rem; border-radius: 12px; border: 1px solid #d9d3c3; background: #fff; color: #1c2640; font: 500 .88rem 'Poppins', sans-serif; }
+#tab-materi .mt-status { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .65rem; border-radius: 999px; font-weight: 700; }
+#tab-materi .mt-status.terbit { color: #146c3c; background: #e5f6ec; }
+#tab-materi .mt-status.jadwal { color: #875a06; background: #fdf1d3; }
+#tab-materi .mt-status.draf { color: #9b2335; background: #fdecef; }
+#tab-materi .mt-pub, #tab-materi .mt-pub-form { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: .7rem; }
+#tab-materi .mt-pub-form { margin-top: 0; }
+#tab-materi .mt-pub .mt-waktu { margin: 0; padding: .4rem .7rem; }
+
+/* Publikasi di HP: tombol selebar kartu, kolom jadwal tidak melewati layar */
+#tab-materi .mt-pub-form, #tab-materi .mt-pub .mt-waktu { min-width: 0; max-width: 100%; }
+@media (max-width: 720px) {
+  #tab-materi .mt-item { --mt-geser: calc(-50px - 1.1rem); }
+  #tab-materi .mt-pub { margin-left: var(--mt-geser); }
+  #tab-materi .mt-pub > .mt-btn { flex: 1 1 130px; justify-content: center; }
+  #tab-materi .mt-pub-form { flex: 1 1 100%; flex-direction: column; align-items: stretch; }
+  #tab-materi .mt-pub .mt-waktu { width: 100%; }
+  #tab-materi .mt-pub-form .mt-btn { justify-content: center; }
+}

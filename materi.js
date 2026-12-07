@@ -5,6 +5,7 @@
            Saklar "Akses Lintas Jenjang": bila aktif, siswa boleh melihat materi jenjang lain.
    SISWA : menu "Materi" di Portal Siswa. Siswa hanya melihat materi jenjang kelasnya (7/8/9) kecuali saklar di atas aktif.
            Berkas diunduh lewat server (aturan jenjang dijaga di server, bukan hanya di tampilan); tautan dibuka langsung.
+   v43z221: terbitkan sekarang / jadwalkan / batalkan publikasi (setPublikasiMateri).
    Aksi server: getMateri, uploadMateri, ubahMateri, hapusMateri, setMateriLintas, unduhMateriGuru, getMateriSiswa, unduhMateri.
    Berkas maksimal sekitar 10 MB. Memerlukan Mode Server + rahasia Google Drive (sama dengan unggah gambar soal).
    Dimuat SETELAH app.js dan portal-siswa.js.
@@ -268,9 +269,34 @@
         '<div class="mt-f"><label for="mt-desk">Keterangan <small>(opsional)</small></label><textarea id="mt-desk" rows="2" maxlength="1000" placeholder="Ringkasan singkat atau petunjuk untuk siswa."></textarea></div>' +
         '<div class="mt-f" id="mt-f-file"><label for="mt-file">Berkas</label><label class="mt-drop" for="mt-file"><i class="fa-solid fa-cloud-arrow-up"></i><span id="mt-file-nama">Pilih berkas (PDF, Word, Excel, PowerPoint, video MP4)</span></label><input type="file" id="mt-file" accept="' + FORMAT + '" class="mt-hidden"></div>' +
         '<div class="mt-f mt-hidden" id="mt-f-link"><label for="mt-url">Tautan</label><input type="url" id="mt-url" maxlength="1000" placeholder="https://..."></div>' +
+        '<div class="mt-f" id="mt-f-publikasi"><label>Publikasi</label><div class="mt-chips" id="mt-publikasi"><label class="mt-chip"><input type="radio" name="mt-pub" value="sekarang" checked><span><i class="fa-solid fa-paper-plane"></i> Terbitkan sekarang</span></label><label class="mt-chip"><input type="radio" name="mt-pub" value="jadwal"><span><i class="fa-regular fa-clock"></i> Jadwalkan</span></label></div>' +
+          '<input type="datetime-local" id="mt-jadwal" class="mt-waktu mt-hidden" aria-label="Tanggal dan jam terbit"></div>' +
         '<div class="mt-aksi"><button type="button" class="mt-btn emas" id="mt-kirim"><i class="fa-solid fa-cloud-arrow-up"></i> Unggah Materi</button><button type="button" class="mt-btn" id="mt-batal" hidden>Batal</button></div></div>' +
       '<div class="mt-panel"><div class="mt-kepala"><span class="mt-lb"><i class="fa-solid fa-book-open"></i></span><div><h3>Daftar Materi <span class="mt-jml" id="mt-jml"></span></h3><p>Materi yang sudah diunggah. Siswa melihatnya sesuai jenjang di atas.</p></div></div>' +
         '<div class="mt-alat"><div class="mt-pil" id="mt-filter"></div><input type="search" id="mt-cari" class="mt-cari" placeholder="Cari judul materi..."></div><div id="mt-daftar"></div></div>';
+  }
+
+  // v43z221: publikasi (terbitkan sekarang / jadwalkan / batalkan)
+  const waktuTeks = (iso) => { const t = new Date(iso); return isNaN(t.getTime()) ? '' : t.toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+  const keInput = (iso) => { const t = iso ? new Date(iso) : new Date(Date.now() + 3600000); return new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+  // nilai <input datetime-local> (jam perangkat) -> ISO; '' bila kosong / sudah lewat
+  const jadwalSah = (v) => { const t = v ? new Date(v) : null; return t && t.getTime() > Date.now() ? t.toISOString() : ''; };
+  const lencanaTerbit = (m) => m.status === 'draf' ? '<span class="mt-status draf"><i class="fa-solid fa-eye-slash"></i> Belum terbit</span>'
+    : (m.status === 'jadwal' ? '<span class="mt-status jadwal"><i class="fa-regular fa-clock"></i> Terjadwal ' + esc(waktuTeks(m.terbitPada)) + '</span>' : '<span class="mt-status terbit"><i class="fa-solid fa-circle-check"></i> Terbit</span>');
+  const tombolPub = (aksi, ikon, teks, kelas) => '<button type="button" class="mt-btn kecil' + (kelas ? ' ' + kelas : '') + '" data-aksi="' + aksi + '"><i class="' + ikon + '"></i> ' + teks + '</button>';
+  function barisPublikasi(m) {
+    if (m.milik === false) return '';
+    const t = m.status === 'draf' || m.status === 'jadwal';
+    return '<div class="mt-pub">' + (t ? tombolPub('terbitkan', 'fa-solid fa-paper-plane', 'Terbitkan sekarang', 'emas') + tombolPub('jadwalkan', 'fa-regular fa-clock', m.status === 'jadwal' ? 'Ubah jadwal' : 'Jadwalkan') : '') +
+      (m.status === 'draf' ? '' : tombolPub('batal-terbit', 'fa-solid fa-ban', m.status === 'jadwal' ? 'Batalkan jadwal' : 'Batalkan publish', 'bahaya')) +
+      (G.jadwalkan === m.id ? '<span class="mt-pub-form"><input type="datetime-local" class="mt-waktu" value="' + keInput(m.status === 'jadwal' ? m.terbitPada : '') + '" aria-label="Tanggal dan jam terbit">' + tombolPub('simpan-jadwal', 'fa-solid fa-floppy-disk', 'Simpan jadwal', 'emas') + '</span>' : '') + '</div>';
+  }
+  async function setPublikasi(m, mode, jadwal) {
+    const r = await api('setPublikasiMateri', { id: m.id, mode, jadwal });
+    if (!r || !r.ok) { toast(pesanGalat(r), 'error'); return; }
+    G.jadwalkan = null;
+    toast(mode === 'batal' ? 'Publikasi dibatalkan. Siswa tidak lagi melihat materi ini.' : (mode === 'jadwal' ? 'Materi dijadwalkan.' : 'Materi diterbitkan.'), 'success');
+    await muat(true);
   }
 
   function gambarDaftar() {
@@ -286,7 +312,7 @@
     box.innerHTML = '<div class="mt-list">' + daftar.map((m) => {
       const meta = [jenisTeks(m), m.tipe === 'file' ? ukuranTeks(m.ukuran) : '', tglTeks(m.waktu), m.guruNama].filter(Boolean).map(esc).join(' · ');
       return '<article class="mt-item" data-id="' + esc(m.id) + '">' + kartuIkon(m) + '<div class="mt-isi"><h4>' + esc(m.judul) + '</h4>' +
-        (m.deskripsi ? '<p>' + esc(m.deskripsi) + '</p>' : '') + '<div class="mt-meta">' + lencanaJenjang(m.jenjang) + '<span>' + meta + '</span></div></div>' +
+        (m.deskripsi ? '<p>' + esc(m.deskripsi) + '</p>' : '') + '<div class="mt-meta">' + lencanaTerbit(m) + lencanaJenjang(m.jenjang) + '<span>' + meta + '</span></div>' + barisPublikasi(m) + '</div>' +
         '<div class="mt-tombol">' + (m.tipe === 'link'
           ? (bisaDibaca(m) ? '<button type="button" class="mt-btn kecil" data-aksi="lihat">' + labelBaca(m) + '</button>' : '') + '<a class="mt-btn kecil" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> Buka</a>'
           : (bisaDibaca(m) ? '<button type="button" class="mt-btn kecil" data-aksi="lihat">' + labelBaca(m) + '</button>' : '') + '<button type="button" class="mt-btn kecil" data-aksi="unduh"><i class="fa-solid fa-download"></i> Unduh</button>') +
@@ -303,6 +329,7 @@
   }
   function kosongkanForm() {
     G.edit = null;
+    document.querySelector('#mt-publikasi input[value="sekarang"]').checked = true; $('mt-jadwal').value = ''; $('mt-jadwal').classList.add('mt-hidden'); $('mt-f-publikasi').classList.remove('mt-hidden');
     $('mt-judul').value = ''; $('mt-desk').value = ''; $('mt-url').value = ''; $('mt-file').value = '';
     $('mt-file-nama').textContent = 'Pilih berkas (PDF, Word, Excel, PowerPoint, video MP4)';
     document.querySelectorAll('#mt-jenjang input').forEach((c) => { c.checked = false; });
@@ -311,6 +338,7 @@
   }
   function mulaiUbah(m) {
     G.edit = m.id;
+    $('mt-f-publikasi').classList.add('mt-hidden');   // publikasi materi lama diatur lewat tombol di daftar
     $('mt-judul').value = m.judul; $('mt-desk').value = m.deskripsi; $('mt-url').value = m.url || '';
     document.querySelectorAll('#mt-jenjang input').forEach((c) => { c.checked = (m.jenjang || []).includes(c.value); });
     $('mt-form-judul').textContent = 'Ubah Materi'; $('mt-batal').hidden = false; $('mt-seg').classList.add('mt-hidden');
@@ -333,18 +361,28 @@
       if (!/\.(pdf|docx?|xlsx?|pptx?|mp4|webm)$/i.test(file.name)) { toast('Format berkas tidak didukung. Gunakan Word, PDF, Excel, PowerPoint, atau video MP4/WebM.', 'error'); return; }
       if (file.size > MAKS_BYTE) { toast('Ukuran berkas terlalu besar (maksimal 10 MB).', 'error'); return; }
     }
+    const publikasi = document.querySelector('#mt-publikasi input:checked').value;
+    let jadwal = '';
+    if (!G.edit && publikasi === 'jadwal') {
+      jadwal = jadwalSah($('mt-jadwal').value);
+      if (!jadwal) { toast('Isi tanggal dan jam terbit yang belum lewat.', 'error'); $('mt-jadwal').focus(); return; }
+    }
     G.sibuk = true; $('mt-kirim').disabled = true;
     try {
       let r;
       if (G.edit) r = await api('ubahMateri', { id: G.edit, judul, deskripsi: desk, jenjang, url });
-      else if (link) r = await api('uploadMateri', { tipe: 'link', judul, deskripsi: desk, jenjang, url });
+      else if (link) r = await api('uploadMateri', { tipe: 'link', judul, deskripsi: desk, jenjang, url, publikasi, jadwal });
       else {
         toast('Mengunggah materi ke Google Drive...');
-        r = await api('uploadMateri', { tipe: 'file', judul, deskripsi: desk, jenjang, filename: file.name, base64: await bacaBase64(file) });
+        r = await api('uploadMateri', { tipe: 'file', judul, deskripsi: desk, jenjang, filename: file.name, base64: await bacaBase64(file), publikasi, jadwal });
       }
       if (!r || !r.ok) { toast(pesanGalat(r), 'error'); return; }
-      toast(G.edit ? 'Materi diperbarui.' : 'Materi tersimpan.', 'success');
+      // Pastikan server benar-benar menjadwalkan. Server lama mengabaikan jadwal dan tidak mengirim "status".
+      const status = !G.edit && publikasi === 'jadwal' ? String((r.materi && r.materi.status) || '') : '';
+      const gagalJadwal = !G.edit && publikasi === 'jadwal' && status !== 'jadwal' && status !== 'terbit';
+      if (!gagalJadwal) toast(G.edit ? 'Materi diperbarui.' : (status === 'jadwal' ? 'Materi tersimpan dan dijadwalkan.' : (status === 'terbit' ? 'Waktu jadwal sudah lewat selagi mengunggah. Materi langsung diterbitkan.' : 'Materi diterbitkan.')), 'success');
       kosongkanForm(); await muat(true);
+      if (gagalJadwal) await Dialog.info({ judul: 'Materi TIDAK Terjadwal', tipe: 'danger', pesan: 'Materi **' + judul.replace(/(\S{12})/g, '$1\u200B') + '** tersimpan, tetapi **tidak dijadwalkan** dan **sudah bisa dilihat siswa sekarang**. Server (cbt-api) belum diperbarui.\n\nBila isinya belum boleh dilihat, **segera hapus** materi ini (tombol tempat sampah). Lalu jalankan "supabase functions deploy cbt-api" dan unggah ulang.' });
     } catch (e) { toast('Gagal: ' + String((e && e.message) || e), 'error'); }
     finally { G.sibuk = false; $('mt-kirim').disabled = false; }
   }
@@ -353,6 +391,18 @@
     if (aksi === 'unduh') return ambil('unduhMateriGuru', m, 'unduh');
     if (aksi === 'lihat') return baca(m, 'unduhMateriGuru');
     if (aksi === 'ubah') return mulaiUbah(m);
+    if (aksi === 'terbitkan') return setPublikasi(m, 'sekarang');
+    if (aksi === 'jadwalkan') { G.jadwalkan = G.jadwalkan === m.id ? null : m.id; gambarDaftar(); return; }
+    if (aksi === 'simpan-jadwal') {
+      const el = document.querySelector('.mt-item[data-id="' + CSS.escape(m.id) + '"] .mt-pub input'), j = jadwalSah(el && el.value);
+      if (!j) { toast('Isi tanggal dan jam terbit yang belum lewat.', 'error'); return; }
+      return setPublikasi(m, 'jadwal', j);
+    }
+    if (aksi === 'batal-terbit') {
+      const ya = await Dialog.konfirmasi({ judul: 'Batalkan Publikasi?', tipe: 'danger', ikon: 'fa-eye-slash', teksYa: 'Ya, Batalkan', pesan: 'Materi **' + m.judul + '** tidak akan tampil di portal siswa. Berkasnya tetap tersimpan dan bisa diterbitkan lagi.' });
+      if (ya) return setPublikasi(m, 'batal');
+      return;
+    }
     if (aksi === 'hapus') {
       const ya = await Dialog.konfirmasi({ judul: 'Hapus Materi?', tipe: 'danger', ikon: 'fa-trash-can', teksYa: 'Ya, Hapus', pesan: 'Materi **' + m.judul + '** akan dihapus dan tidak lagi tampil di portal siswa.' + (m.tipe === 'file' ? ' Berkasnya juga dibuang dari Google Drive.' : '') });
       if (!ya) return;
@@ -379,6 +429,10 @@
     $('mt-seg').addEventListener('click', (e) => { const b = e.target.closest('button[data-tipe]'); if (b && !G.edit) atur(b.dataset.tipe); });
     $('mt-file').addEventListener('change', () => { const f = $('mt-file').files[0]; $('mt-file-nama').textContent = f ? f.name + ' (' + ukuranTeks(f.size) + ')' : 'Pilih berkas (PDF, Word, Excel, PowerPoint, video MP4)'; });
     $('mt-kirim').addEventListener('click', kirim);
+    $('mt-publikasi').addEventListener('change', (e) => {
+      const j = e.target.value === 'jadwal'; $('mt-jadwal').classList.toggle('mt-hidden', !j);
+      if (j && !$('mt-jadwal').value) $('mt-jadwal').value = keInput('');
+    });
     $('mt-batal').addEventListener('click', kosongkanForm);
     $('mt-cari').addEventListener('input', (e) => { G.cari = e.target.value; gambarDaftar(); });
     $('mt-filter').addEventListener('click', (e) => { const b = e.target.closest('button[data-f]'); if (b) { G.filter = b.dataset.f; gambarDaftar(); } });

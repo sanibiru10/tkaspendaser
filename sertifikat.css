@@ -268,3 +268,35 @@
   .sr-modal-bg .sr-modal header .sr-x { width: 42px; height: 42px; }
 }
 @media (prefers-reduced-motion: reduce) { .sr-gal-i, .sr-x, .sr-x i { animation: none !important; transition: none !important; } }
+
+/* ============================================================================
+   v43z219 — Bingkai unggahan (pustaka) & pemilih gaya bertema
+   ============================================================================ */
+.sr-bk { margin-top: 1rem; padding: 1rem; border-radius: 16px; border: 1px dashed var(--sr-garis); background: rgba(255, 255, 255, .6); }
+.sr-bk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .8rem; }
+.sr-bk-i { display: grid; gap: .45rem; padding: .55rem; border-radius: 14px; border: 1px solid var(--sr-garis); background: #fff; }
+.sr-bk-i .sr-th { aspect-ratio: 297 / 210; border-radius: 8px; overflow: hidden; border: 1px solid var(--sr-garis); }
+.sr-bk-i .sr-th svg { display: block; width: 100%; height: 100%; }
+.sr-bk-i input[type="text"], .sr-bk-i select { width: 100%; min-height: 38px; padding: .4rem .6rem; border-radius: 10px; border: 1px solid var(--sr-garis); font: inherit; font-size: .84rem; background: #fff; }
+.sr-bk-opsi { display: grid; gap: .4rem; font-size: .78rem; font-weight: 600; color: var(--sr-teks); }
+.sr-bk-opsi label { display: grid; gap: .2rem; }
+.sr-bk-opsi .sr-bk-cek { display: flex; align-items: center; gap: .45rem; font-weight: 600; }
+.sr-bk-opsi .sr-bk-cek input { accent-color: var(--sr-biru2); }
+#sr-e-tema .sr-chipw { padding: .35rem .8rem; }
+/* Kisi pilihan gaya di jendela "Atur Kategori" (di luar #tab-sertifikat): batalkan aturan sel-tabel .sr-pilih (lebar 44px) agar kartu gaya tersusun rapi */
+#sr-mb .sr-pilih { width: auto; text-align: left; padding: 0 !important; }
+
+/* ============================================================================
+   v43z219 — Kartu kategori BERJEJER 3 (otomatis 2/1 pada layar sempit), rapi & mewah
+   ============================================================================ */
+#tab-sertifikat .sr-kc-wrap { grid-template-columns: repeat(auto-fill, minmax(max(300px, 30%), 1fr)); align-items: start; gap: 1.1rem; }   /* paling banyak 3 kolom */
+#tab-sertifikat .sr-kc { min-width: 0; height: 100%; }
+#tab-sertifikat .sr-kc-grid .sr-f select { font-size: .8rem; text-overflow: ellipsis; white-space: nowrap; }
+#tab-sertifikat .sr-kc-aksi .sr-btn { flex: 1 1 calc(50% - .25rem); min-width: 0; padding-inline: .5rem; font-size: .78rem; }
+#tab-sertifikat .sr-kc-aksi .sr-btn.emas { flex-basis: 100%; }
+#tab-sertifikat .sr-kc-ket { font-size: .8rem; line-height: 1.4; }
+@media (max-width: 900px) { #tab-sertifikat .sr-kc-wrap { grid-template-columns: minmax(0, 1fr); } }
+.sr-prem { background: linear-gradient(135deg, rgba(251, 231, 166, .25), rgba(255, 255, 255, .7)); border-style: solid; border-color: #e6d5a3; }
+
+/* v43z220: galeri huruf */
+.sr-huruf .sr-contoh { display: grid; place-items: center; min-height: 62px; padding: .3rem; overflow: hidden; font-size: 1.35rem; line-height: 1.5; text-align: center; color: var(--sr-biru, #12356e); }
