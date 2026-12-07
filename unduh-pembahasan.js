@@ -124,12 +124,13 @@ const UnduhPembahasan = (() => {
       im.src = u;
     });
   }
-  async function ambilGambar_(url) {
+  async function ambilGambar_(url, hemat) {
     try { // cara 1: fetch CORS tanpa cache
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), WAKTU_GAMBAR);
       let r; try { r = await fetch(url, { mode: 'cors', cache: 'reload', credentials: 'omit', signal: ctl.signal }); } finally { clearTimeout(t); }
       if (r && r.ok) { const b = await r.blob(); if (/^image\//i.test(b.type)) return await dataUrlDariBlob_(b); }
-    } catch (e) { /* lanjut ke cara 2 */ }
+    } catch (e) { if (hemat) throw e; /* lanjut ke cara 2 */ }
+    if (hemat) throw new Error('Gambar tidak dapat dimuat.');
     return new Promise((ok, gagal) => { // cara 2: elemen Image ber-crossOrigin dengan alamat dibedakan (menghindari cache tanpa CORS)
       const im = new Image(); im.crossOrigin = 'anonymous';
       const t = setTimeout(() => gagal(new Error('Waktu habis.')), WAKTU_GAMBAR);
@@ -139,12 +140,58 @@ const UnduhPembahasan = (() => {
     });
   }
   // Mengembalikan jumlah gambar yang tetap tidak bisa dimuat (diganti keterangan singkat, bukan kotak kosong).
-  async function sematkanGambar_(area) {
-    const daftar = Array.from(area.querySelectorAll('img')).filter((im) => {
+  // v43z235: cara utama = minta server mengambilkan gambar Drive (peramban siswa sering ditolak Google: CORS / pembatasan permintaan).
+  function idDriveGambar_(im) {
+    const d = im.getAttribute('data-drive-id'); if (d) return d;
+    const sr = im.getAttribute('src') || '';
+    const m = sr.match(/googleusercontent\.com\/d\/([A-Za-z0-9_-]{10,})/) || sr.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,})/) || (sr.indexOf('drive.google.com') !== -1 ? sr.match(/[?&]id=([A-Za-z0-9_-]{10,})/) : null);
+    return m ? m[1] : '';
+  }
+  const kunciGambar_ = (im) => idDriveGambar_(im) || (im.getAttribute('src') || '');
+  const cacheGambar_ = {};   // kunci -> data URL; dipakai ulang bila siswa mengunduh lagi (hilang saat halaman ditutup)
+  function blobDariBase64_(b64, mime) {
+    const raw = atob(b64), a = new Uint8Array(raw.length);
+    for (let k = 0; k < raw.length; k++) a[k] = raw.charCodeAt(k);
+    return new Blob([a], { type: mime });
+  }
+  async function ambilLewatServer_(daftar, lapor) {
+    const peta = {};
+    if (typeof api !== 'function') return peta;
+    const ids = []; daftar.forEach((im) => { const id = kunciGambar_(im); if (id && !cacheGambar_[id] && ids.indexOf(id) === -1) ids.push(id); });
+    daftar.forEach((im) => { const id = kunciGambar_(im); if (id && cacheGambar_[id]) peta[id] = cacheGambar_[id]; });
+    if (!ids.length) return peta;
+    const kelompok = []; for (let k = 0; k < ids.length; k += 2) kelompok.push(ids.slice(k, k + 2));
+    let selesai = 0, j = 0;
+    const kerja = async () => {
+      while (j < kelompok.length) {
+        const ks = kelompok[j++];
+        try {
+          const res = await api('ambilGambarSoal', { ids: ks, _senyap: true });
+          const g = (res && res.ok && res.gambar) || {};
+          for (const id of Object.keys(g)) {
+            try { peta[id] = cacheGambar_[id] = await dataUrlDariBlob_(blobDariBase64_(g[id].base64, g[id].mime || 'image/jpeg')); } catch (e) { /* id ini dicoba lewat cara lama */ }
+          }
+        } catch (e) { /* kelompok ini dicoba lewat cara lama */ }
+        selesai += ks.length; if (lapor) lapor(Math.min(selesai, ids.length), ids.length);
+      }
+    };
+    await Promise.all([kerja(), kerja()]);
+    return peta;
+  }
+  async function sematkanGambar_(area, lapor) {
+    let daftar = Array.from(area.querySelectorAll('img')).filter((im) => {
       const sr = im.getAttribute('src') || '';
       if (!/^https?:/i.test(sr)) return false; // data:, blob:, dan berkas lokal tidak perlu diubah
       try { return new URL(sr, location.href).origin !== location.origin; } catch (e) { return false; }
     });
+    try {
+      const peta = await ambilLewatServer_(daftar, lapor);
+      daftar = daftar.filter((im) => {
+        const id = kunciGambar_(im);
+        if (id && peta[id]) { im.removeAttribute('data-drive-id'); im.removeAttribute('data-drive-tahap'); im.src = peta[id]; return false; }
+        return true; // belum berhasil: coba cara lama di bawah
+      });
+    } catch (e) { /* server tidak tersedia: semua gambar memakai cara lama */ }
     let gagal = 0, i = 0;
     const kerja = async () => {
       while (i < daftar.length) {
@@ -152,7 +199,7 @@ const UnduhPembahasan = (() => {
         const kandidat = [im.getAttribute('src')], id = im.getAttribute('data-drive-id');
         if (id && typeof kandidatUrlDrive_ === 'function') kandidatUrlDrive_(id).forEach((u) => { if (kandidat.indexOf(u) === -1) kandidat.push(u); });
         let hasil = '';
-        for (const u of kandidat) { try { hasil = await ambilGambar_(u); } catch (e) { hasil = ''; } if (hasil) break; }
+        for (const u of kandidat.slice(0, 2)) { try { hasil = await ambilGambar_(u, true); } catch (e) { hasil = ''; } if (hasil) break; }
         if (hasil) { im.removeAttribute('data-drive-id'); im.removeAttribute('data-drive-tahap'); im.src = hasil; }
         else {
           gagal++;
@@ -246,7 +293,7 @@ const UnduhPembahasan = (() => {
       area.querySelectorAll('.opsi-item').forEach((it) => { const tag = it.querySelector('.dj-tag'), isi = it.querySelector('.opsi-konten'); if (tag && isi) it.insertBefore(tag, isi); });
       renderMatika(area);
       if (sub) sub.textContent = 'Memuat gambar soal...';
-      const gagalGambar = await sematkanGambar_(area);
+      const gagalGambar = await sematkanGambar_(area, (a, b) => { if (sub) sub.textContent = 'Memuat gambar soal (' + a + '/' + b + ')...'; });
       if (sub) sub.textContent = 'Menyiapkan PDF, mohon tunggu...';
       const gambar = Array.from(area.querySelectorAll('img')).filter((im) => !im.complete).map((im) => new Promise((r) => { im.addEventListener('load', r); im.addEventListener('error', r); }));
       await Promise.race([Promise.all(gambar), new Promise((r) => setTimeout(r, 6000))]);
