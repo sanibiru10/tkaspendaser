@@ -1,0 +1,149 @@
+/* ============================================================================
+   v43z238 — Panel "Unduh Detail Jawaban & Pembahasan" di Portal Siswa (Beranda + menu Analisis).
+   Hanya tampilan panel & tombol baru (kelas .upp-*). Tidak mengubah tombol/halaman lain.
+   Tombol berukuran tetap & proporsional (248 x 56 px), warna berganti pelan, gerak jelly kenyal,
+   cincin emas berdenyut, kilau menyapu, ikon PDF berdenyut, panah unduh melompat.
+   Perangkat "kurangi gerak": semua animasi dimatikan.
+   Untuk mematikan: hapus baris <link unduh-pembahasan-portal.css> dan <script unduh-pembahasan-portal.js> di index.html.
+   ============================================================================ */
+
+/* ---------- panel ---------- */
+.upp-panel:not(#_):not(#_) { min-width: 0; max-width: 100%; box-sizing: border-box; position: relative; overflow: hidden; padding: 16px 18px 18px; border: 1px solid rgba(201, 162, 74, .55); background: linear-gradient(180deg, #fffdf6 0%, #fff 60%); }
+.upp-panel:not(#_):not(#_)::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: linear-gradient(180deg, #e9c46a, #b8860b 55%, #7a1535); }
+.upp-head { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin: 0 0 .85rem; padding-left: 6px; }
+.upp-head-t { flex: 1 1 220px; min-width: 0; }
+.upp-head-t h3 { margin: 0; font: 700 1.02rem/1.3 'Poppins', sans-serif; color: #5a0f2e; display: flex; align-items: center; gap: .5rem; }
+.upp-head-t h3 svg { width: 22px; height: 22px; flex: 0 0 auto; color: #b8860b; }
+.upp-head-t p { margin: .2rem 0 0; font: 400 .78rem/1.45 'Poppins', sans-serif; color: #6b7686; }
+
+/* ---------- pilihan isi PDF ---------- */
+.upp-seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 999px; background: #f3ecdd; border: 1px solid rgba(201, 162, 74, .5); flex: 0 0 auto; }
+.upp-seg button:not(#_):not(#_) { all: unset; box-sizing: border-box; cursor: pointer; padding: .38rem .85rem; border-radius: 999px; font: 600 .74rem/1 'Poppins', sans-serif; color: #7a5a14; white-space: nowrap; transition: background .2s, color .2s, box-shadow .2s, transform .15s; -webkit-tap-highlight-color: transparent; }
+.upp-seg button:not(#_):not(#_):hover { background: rgba(255, 255, 255, .7); }
+.upp-seg button:not(#_):not(#_):active { transform: scale(.94); }
+.upp-seg button.on:not(#_):not(#_) { color: #fff6dc; background: linear-gradient(135deg, #7a1535, #a2475a); box-shadow: 0 4px 10px -4px rgba(90, 15, 46, .7); }
+.upp-seg button:not(#_):not(#_):focus-visible { outline: 3px solid rgba(233, 196, 106, .9); outline-offset: 1px; }
+
+/* ---------- daftar baris ---------- */
+.upp-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; padding-left: 6px; min-width: 0; }
+.upp-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: .85rem; padding: .7rem .8rem; border-radius: 16px; background: #fff; border: 1px solid #eadfc6; box-shadow: 0 6px 16px -12px rgba(90, 15, 46, .5); transition: transform .2s, box-shadow .2s, border-color .2s; }
+.upp-row:hover { transform: translateY(-1px); border-color: #e0c27a; box-shadow: 0 12px 22px -14px rgba(90, 15, 46, .6); }
+.upp-ri { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #fff; background: var(--c, #326698); font-size: 1rem; box-shadow: 0 6px 12px -6px var(--c, #326698); }
+.upp-rt { min-width: 0; }
+.upp-rt b { display: block; font: 600 .9rem/1.3 'Poppins', sans-serif; color: #1f2a37; word-break: break-word; }
+.upp-rt small { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .55rem; margin-top: .15rem; font: 400 .74rem/1.3 'Poppins', sans-serif; color: #6b7686; }
+.upp-nilai { display: inline-flex; align-items: center; padding: .08rem .5rem; border-radius: 999px; font-weight: 700; font-size: .72rem; color: #5a0f2e; background: #f7e9c4; border: 1px solid #e3c670; }
+
+/* ---------- tombol utama: ukuran tetap, proporsional ---------- */
+.upp-btn:not(#_):not(#_):not(#_) {
+  all: unset; box-sizing: border-box; cursor: pointer; position: relative; overflow: hidden; isolation: isolate;
+  display: flex; align-items: center; gap: .6rem; width: 248px; max-width: 100%; height: 56px; padding: 0 .75rem 0 .6rem;
+  border-radius: 18px; color: #fff6dc; border: 1px solid rgba(255, 224, 138, .9);
+  background-color: #7a1535;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, .26) 100%);
+  box-shadow: 0 12px 22px -12px rgba(60, 0, 20, .8), 0 0 0 3px rgba(233, 196, 106, .25), inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 0 0 2px rgba(40, 0, 15, .5), inset 0 0 0 3px rgba(233, 196, 106, .45);
+  transform-origin: 50% 60%; will-change: transform, background-color; -webkit-tap-highlight-color: transparent;
+  animation: upp-warna 25s linear infinite, upp-jeli 3.4s ease-in-out infinite var(--upp-d, 0s), upp-cincin 2.6s ease-out infinite var(--upp-d, 0s);
+}
+.upp-btn:not(#_):not(#_):not(#_):hover { filter: brightness(1.1) saturate(1.1); animation: upp-warna 12s linear infinite, upp-jeli-cepat .7s ease-in-out infinite, upp-cincin 1.5s ease-out infinite; }
+.upp-btn:not(#_):not(#_):not(#_):active { transform: none; filter: brightness(.97); animation: upp-warna 12s linear infinite, upp-tekan .35s ease-out 1; }
+.upp-btn:not(#_):not(#_):not(#_):focus-visible { outline: 3px solid rgba(255, 224, 138, .9); outline-offset: 3px; }
+.upp-btn::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 34%; z-index: 2; pointer-events: none; transform: skewX(-18deg); background: linear-gradient(100deg, transparent, rgba(255, 244, 196, .62), transparent); animation: upp-kilau 3.4s ease-in-out infinite var(--upp-d, 0s); }
+
+.upp-btn .upp-ik { position: relative; z-index: 1; flex: 0 0 auto; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px; color: #5a0f2e; background: linear-gradient(150deg, #fff7da, #f3d98a 60%, #e0b94f); border: 1px solid rgba(255, 224, 138, .9); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 4px 9px -3px rgba(30, 0, 10, .55); animation: upp-denyut 1.8s ease-in-out infinite var(--upp-d, 0s); }
+.upp-btn .upp-ik svg { width: 23px; height: 23px; display: block; }
+.upp-btn .upp-tk { position: relative; z-index: 1; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .12rem; text-align: left; }
+.upp-btn .upp-tk b { font: 800 .86rem/1.1 'Poppins', sans-serif; letter-spacing: .03em; color: #fff7da; text-shadow: 0 1px 0 rgba(60, 0, 20, .55), 0 2px 6px rgba(0, 0, 0, .3); white-space: nowrap; }
+.upp-btn .upp-tk small { font: 500 .66rem/1.2 'Poppins', sans-serif; color: #f7e6d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.upp-btn .upp-pn { position: relative; z-index: 1; flex: 0 0 auto; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; color: #ffe08a; background: rgba(255, 244, 196, .16); border: 1px solid rgba(255, 224, 138, .8); animation: upp-lompat 1.6s ease-in-out infinite var(--upp-d, 0s); }
+.upp-btn .upp-pn svg { width: 16px; height: 16px; display: block; }
+
+/* sedang membuat PDF */
+.upp-btn.sibuk:not(#_):not(#_):not(#_) { cursor: progress; animation: upp-warna 25s linear infinite; filter: saturate(.9); }
+.upp-btn.sibuk .upp-pn { animation: upp-putar 1s linear infinite; }
+.upp-btn.sibuk .upp-ik, .upp-btn.sibuk::after { animation: none; }
+.upp-btn.sibuk .upp-pn svg { opacity: .0; }
+.upp-btn.sibuk .upp-pn::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 2px solid rgba(255, 224, 138, .35); border-top-color: #ffe08a; }
+.upp-btn:disabled:not(.sibuk):not(#_):not(#_):not(#_) { cursor: not-allowed; animation: none; filter: grayscale(.85) brightness(.95); background-color: #8b8f98; box-shadow: none; }
+.upp-btn:disabled:not(.sibuk)::after { display: none; }
+
+/* ---------- kaki panel (Beranda) ---------- */
+.upp-kaki { display: flex; justify-content: flex-end; margin: .75rem 0 0; padding-left: 6px; }
+.upp-lihat:not(#_):not(#_) { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: .45rem; padding: .5rem .95rem; border-radius: 999px; font: 600 .78rem/1 'Poppins', sans-serif; color: #5a0f2e; background: #f7e9c4; border: 1px solid #e3c670; transition: transform .2s, background .2s, box-shadow .2s; -webkit-tap-highlight-color: transparent; }
+.upp-lihat:not(#_):not(#_):hover { background: #f3dd9d; transform: translateX(2px); box-shadow: 0 6px 12px -8px rgba(90, 15, 46, .6); }
+.upp-lihat:not(#_):not(#_):focus-visible { outline: 3px solid rgba(233, 196, 106, .9); outline-offset: 2px; }
+.upp-lihat svg { width: 14px; height: 14px; animation: upp-geser 1.5s ease-in-out infinite; }
+.upp-kosong { padding: 1.1rem .5rem; text-align: center; font: 400 .82rem/1.5 'Poppins', sans-serif; color: #6b7686; }
+.upp-ket { margin: .75rem 0 0; padding-left: 6px; font: 400 .74rem/1.5 'Poppins', sans-serif; color: #7b8494; }
+
+/* ---------- HP: baris menumpuk, tombol tetap berukuran sama ---------- */
+@media (max-width: 640px) {
+  .upp-panel:not(#_):not(#_) { padding: 14px 12px 16px; }
+  .upp-row { grid-template-columns: 40px minmax(0, 1fr); row-gap: .7rem; }
+  .upp-row .upp-btn:not(#_):not(#_):not(#_) { grid-column: 1 / -1; justify-self: center; }
+  .upp-seg { width: calc(100% - 6px); margin-left: 6px; box-sizing: border-box; }
+  .upp-seg button { flex: 1 1 0; text-align: center; }
+  .upp-kaki { justify-content: center; }
+}
+
+@keyframes upp-warna {
+  0%, 100% { background-color: #7a1535; }
+  10% { background-color: #d6246e; }
+  20% { background-color: #7c2cf0; }
+  30% { background-color: #0a84ff; }
+  40% { background-color: #0b3d7a; }
+  50% { background-color: #0b5e63; }
+  60% { background-color: #b8860b; }
+  70% { background-color: #e4572e; }
+  80% { background-color: #a2475a; }
+  90% { background-color: #4b1d6e; }
+}
+@keyframes upp-jeli {
+  0%, 40%, 100% { transform: scale(1, 1); }
+  46% { transform: scale(1.07, .88); }
+  52% { transform: scale(.94, 1.1); }
+  58% { transform: scale(1.04, .95); }
+  64% { transform: scale(.98, 1.03); }
+  70% { transform: scale(1.01, .99); }
+  76% { transform: scale(1, 1); }
+}
+@keyframes upp-jeli-cepat { 0%, 100% { transform: scale(1); } 25% { transform: scale(1.06, .92); } 50% { transform: scale(.95, 1.07); } 75% { transform: scale(1.03, .98); } }
+@keyframes upp-tekan { 0% { transform: scale(1); } 40% { transform: scale(.95, .92); } 100% { transform: scale(1); } }
+@keyframes upp-cincin {
+  0%   { box-shadow: 0 12px 22px -12px rgba(60, 0, 20, .8), 0 0 0 3px rgba(233, 196, 106, .45), 0 0 0 0 rgba(233, 196, 106, .5), inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 0 0 2px rgba(40, 0, 15, .5), inset 0 0 0 3px rgba(233, 196, 106, .45); }
+  100% { box-shadow: 0 12px 22px -12px rgba(60, 0, 20, .8), 0 0 0 3px rgba(233, 196, 106, .15), 0 0 0 12px rgba(233, 196, 106, 0), inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 0 0 2px rgba(40, 0, 15, .5), inset 0 0 0 3px rgba(233, 196, 106, .45); }
+}
+@keyframes upp-kilau { 0%, 40% { left: -40%; } 80%, 100% { left: 130%; } }
+@keyframes upp-denyut { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1) rotate(-3deg); } }
+@keyframes upp-lompat { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(3px); } 60% { transform: translateY(-1px); } }
+@keyframes upp-putar { to { transform: rotate(360deg); } }
+@keyframes upp-geser { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+@keyframes upp-masuk { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.upp-panel { animation: upp-masuk .45s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .upp-panel, .upp-btn:not(#_):not(#_):not(#_), .upp-btn:not(#_):not(#_):not(#_):hover, .upp-btn:not(#_):not(#_):not(#_):active,
+  .upp-btn::after, .upp-btn .upp-ik, .upp-btn .upp-pn, .upp-lihat svg { animation: none; }
+  .upp-btn.sibuk .upp-pn { animation: upp-putar 1.6s linear infinite; }
+  .upp-row, .upp-lihat:not(#_):not(#_) { transition: none; }
+}
+
+/* ============================================================================
+   v43z238 — Tombol "Unduh PDF Pembahasan" di layar DETAIL JAWABAN: ukuran tetap & proporsional (tidak lagi mengembang).
+   Sebelumnya lebar 100% (sampai 520 px di komputer, selebar layar di HP) sehingga terlalu panjang. Sekarang 400 x 84 px
+   (perbandingan sekitar 4,8 : 1), rata kiri di komputer dan di tengah di HP. Teks & animasi tidak berubah.
+   ============================================================================ */
+.dj-pdf-bar:not(#_):not(#_) { justify-content: flex-start; }
+.dj-pdf-btn:not(#_):not(#_):not(#_) { flex: 0 0 auto; width: 400px; max-width: 100%; min-height: 84px; box-sizing: border-box; }
+@media (max-width: 640px) {
+  .dj-pdf-bar:not(#_):not(#_) { justify-content: center; }
+  .dj-pdf-btn:not(#_):not(#_):not(#_) { gap: .6rem; padding: .6rem .7rem .6rem .6rem; }
+  .dj-pdf-btn:not(#_):not(#_):not(#_) .dj-pdf-ikon { width: 48px; height: 48px; border-radius: 14px; }
+  .dj-pdf-btn:not(#_):not(#_):not(#_) .dj-pdf-ikon i { width: 32px; height: 32px; }
+  .dj-pdf-btn:not(#_):not(#_):not(#_) .dj-pdf-panah { width: 38px; height: 38px; }
+  .dj-pdf-btn:not(#_):not(#_):not(#_) .dj-pdf-teks b { font-size: .94rem; letter-spacing: .02em; white-space: nowrap; }
+  .dj-pdf-btn:not(#_):not(#_):not(#_) .dj-pdf-ket { font-size: .7rem; white-space: nowrap; }
+  .dj-pdf-btn:not(#_):not(#_):not(#_) .dj-pdf-teks small { gap: .25rem .4rem; }
+  .dj-pdf-btn:not(#_):not(#_):not(#_) .dj-pdf-chip { font-size: .62rem; padding: .08rem .45rem; }
+  .dj-pdf-btn:not(#_):not(#_):not(#_) .dj-pdf-ajak { font-size: .66rem; gap: .3rem; white-space: nowrap; }
+}
