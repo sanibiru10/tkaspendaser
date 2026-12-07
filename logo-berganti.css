@@ -1,0 +1,22 @@
+/* Halo warna lembut di belakang logo Tut Wuri Handayani & sekolah (header login/siswa/portal guru).
+   Warnanya berganti pelan: burgundy, rose gold, plum, midnight, champagne, pink, emerald, teal.
+   Hanya tampilan; ukuran logo, teks, dan fungsi tidak berubah. Diam saat ujian & bila gerak dikurangi. */
+.logo-kilau:not(#_) { isolation: isolate; }
+.logo-kilau:not(#_)::before {
+  content: ""; position: absolute; inset: -8px; z-index: -1; border-radius: 50%;
+  background-color: #b03a5b; opacity: .5; filter: blur(11px); pointer-events: none;
+  animation: lb-warna 32s ease-in-out infinite;
+}
+.logo-kilau.lk-sch:not(#_)::before { animation-delay: -4s; }
+@keyframes lb-warna {
+  0%, 100% { background-color: #b03a5b; }
+  12.5% { background-color: #e0a0a0; }
+  25%   { background-color: #a259c4; }
+  37.5% { background-color: #6a6f8c; }
+  50%   { background-color: #f2c4cf; }
+  62.5% { background-color: #ff6fb0; }
+  75%   { background-color: #3fae86; }
+  87.5% { background-color: #2fa3ad; }
+}
+#ujian-screen .logo-kilau:not(#_)::before { animation: none; opacity: .35; }
+@media (prefers-reduced-motion: reduce) { .logo-kilau::before { animation: none !important; } }
