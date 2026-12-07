@@ -369,7 +369,7 @@ const HasilTes = (function () {
     const grup = kelompok(r, items, semua);
     const nBelum = items.filter(i => i.status !== 'benar').length;
     const tab = `<div class="ht-tab"><button type="button" class="secondary small${!semua ? ' active' : ''}" onclick="HasilTes.ubahFilter('salah')">Yang Salah / Belum Benar (${nBelum})</button><button type="button" class="secondary small${semua ? ' active' : ''}" onclick="HasilTes.ubahFilter('semua')">Semua Soal (${items.length})</button></div>`;
-    const badan = grup.length ? grup.map(g => `<div class="ht-grup ${g.T ? g.T.level : ''}"><span>${esc(g.lb)}<small class="ht-sub">${g.subs.length ? 'Sub materi: ' + esc(g.subs.join('; ')) + ' · ' : ''}No. soal: ${g.nomor.join(', ')}</small></span><span>${g.T ? bulat(g.T.persen) + '% · ' + LAB[g.T.level] : ''}</span></div>` + g.li.map(x => ExamEngine.htmlItemDetail_(x.it, x.no, { guru: true })).join('')).join('') : '<div class="dj-kosong"><p>Semua jawaban siswa ini benar. Tidak ada soal yang perlu dievaluasi.</p></div>';
+    const badan = !items.length ? '<div class="dj-kosong"><p>Detail jawaban tidak tersedia.</p></div>' : grup.length ? grup.map(g => `<div class="ht-grup ${g.T ? g.T.level : ''}"><span>${esc(g.lb)}<small class="ht-sub">${g.subs.length ? 'Sub materi: ' + esc(g.subs.join('; ')) + ' · ' : ''}No. soal: ${g.nomor.join(', ')}</small></span><span>${g.T ? bulat(g.T.persen) + '% · ' + LAB[g.T.level] : ''}</span></div>` + g.li.map(x => ExamEngine.htmlItemDetail_(x.it, x.no, { guru: true })).join('')).join('') : '<div class="dj-kosong"><p>Semua jawaban siswa ini benar. Tidak ada soal yang perlu dievaluasi.</p></div>';
     const box = $('ht-d-isi'); box.innerHTML = ringkasHtml(r, items) + tab + badan; renderMatika(box);
   }
   function ubahFilter(f) { D.filter = f; gambarItems(D.daftar[D.idx]); }
@@ -390,7 +390,7 @@ const HasilTes = (function () {
     const tb = r.top.slice().sort((a, b) => a.persen - b.persen).map(T => `<tr><td>${esc(T.label)}</td><td class="ht-${T.level}">${bulat(T.persen)}%</td><td>${LAB[T.level]}</td><td style="text-align:center">${T.benar} / ${T.n}</td><td style="text-align:center">${nomorMateri(items, T.label) || '-'}</td></tr>`).join('');
     const ket = `<p class="ht-ket"><b>Perlu diperkuat:</b> ${r.kurang.length ? r.kurang.map(T => esc(T.label) + ' (' + bulat(T.persen) + '%)').join('; ') : 'tidak ada.'}</p><p class="ht-ket"><b>Sudah baik:</b> ${r.baik.length ? r.baik.map(T => esc(T.label) + ' (' + bulat(T.persen) + '%)').join('; ') : 'belum ada.'}</p>`;
     const grup = kelompok(r, items, semua);
-    const soal = r.top.length && !nomorBelum.length && !semua ? '<p class="cp-kosong">Semua jawaban siswa ini benar. Tidak ada soal yang perlu dievaluasi.</p>'
+    const soal = !items.length ? '<p class="cp-kosong">Detail jawaban tidak tersedia.</p>' : r.top.length && !nomorBelum.length && !semua ? '<p class="cp-kosong">Semua jawaban siswa ini benar. Tidak ada soal yang perlu dievaluasi.</p>'
       : grup.map(g => `<div class="ht-grup">${esc(g.lb)}${g.T ? ' — ' + bulat(g.T.persen) + '% (' + LAB[g.T.level] + ')' : ''}<span class="ht-sub">${g.subs.length ? 'Sub materi: ' + esc(g.subs.join('; ')) + ' · ' : ''}No. soal: ${g.nomor.join(', ')}</span></div><section class="cp-soal">${g.li.map(x => ExamEngine.htmlItemDetail_(x.it, x.no, { guru: true })).join('')}</section>`).join('');
     const badan = `<div class="cp-ringkas">${chip(items.length, 'soal')}${chip(hit(items, 'benar'), 'benar')}${chip(hit(items, 'sebagian'), 'sebagian benar')}${chip(hit(items, 'salah'), 'salah')}${chip(hit(items, 'kosong'), 'tidak dijawab')}${chip(hit(items, 'manual'), 'perlu dikoreksi')}</div>
       <table class="ht-tabel"><thead><tr><th>Materi</th><th style="width:14%">Penguasaan</th><th style="width:18%">Status</th><th style="width:14%">Benar / Soal</th><th style="width:18%">No. soal belum benar</th></tr></thead><tbody>${tb}</tbody></table>${ket}
@@ -403,7 +403,7 @@ const HasilTes = (function () {
     return `<article class="cp-siswa"><div class="cp-banner"><div><div class="cp-banner-nama">${esc(r.nama)}</div><div class="cp-banner-sub">Kelas ${esc(r.kelas)} • ${esc(G.judul)}</div></div><div class="cp-banner-nilai"><strong class="cp-nilai">${f1(r.nilai)}</strong> ${status}</div></div>${badan}</article>`;
   }
   async function cetakSatu() {
-    const r = D.daftar[D.idx]; if (!r || !D.items.length) { toast('Detail jawaban belum selesai dimuat.', 'error'); return; }
+    const r = D.daftar[D.idx]; if (!r || !D.items.length) { toast('Detail jawaban belum dimuat atau tidak tersedia.', 'error'); return; }
     const { namaSekolah } = Guru._identitasSekolah_(); const waktu = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
     const semua = D.filter === 'semua';
     await Guru._cetakArea_(htmlLembar(r, D.items, semua, { kop: true }) + `<footer class="cp-foot"><span>Dicetak dari ${esc(namaSekolah)}</span><span>${esc(waktu)}</span></footer>`, ['Hasil', G.judul, r.nama, r.kelas].filter(Boolean).join(' - '));

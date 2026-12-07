@@ -6156,7 +6156,7 @@ const Guru = {
       }
 
       const res = await api('simpanSoal', { soal: JSON.stringify(soal) });
-      if (res.ok) { toast('Soal tersimpan.', 'success'); UI.tutupModal('modal-soal'); Guru.muatBankSoal(); }
+      if (res.ok) { toast(res.hitungUlang ? 'Soal tersimpan. Kunci/bobot berubah: buka Rekap Nilai lalu tekan Hitung Ulang Nilai.' : 'Soal tersimpan.', 'success'); UI.tutupModal('modal-soal'); Guru.muatBankSoal(); }
       else toast('Gagal menyimpan soal: ' + res.error, 'error');
     });
   },
@@ -6629,11 +6629,12 @@ const Guru = {
     const ujianHapus = (state.guru.ujianList || []).find(x => x.id === id);
     if (!(await Dialog.konfirmasi({
       judul: 'Hapus Ujian?', tipe: 'danger', ikon: 'fa-trash-can',
-      pesan: `Ujian **${ujianHapus ? ujianHapus.judul : 'ini'}** akan dihapus.\n\nRekap nilai yang sudah ada **tidak** ikut terhapus.`,
+      pesan: `Ujian **${ujianHapus ? ujianHapus.judul : 'ini'}** akan dihapus.\n\nUjian yang **sudah dikerjakan siswa** tidak bisa dihapus. Untuk ujian seperti itu, gunakan **Nonaktifkan**.`,
       teksYa: 'Ya, Hapus Ujian'
     }))) return;
     const res = await api('hapusUjian', { id });
     if (res.ok) { toast('Ujian dihapus.', 'success'); Guru.muatDaftarUjian(); }
+    else toast('Gagal menghapus ujian: ' + res.error, 'error');
   },
 
   async muatPilihanSoalUntukUjian(idsTerpilih) {
@@ -6922,7 +6923,7 @@ const Guru = {
     items.forEach((it, i) => { if (it.status !== 'benar') nomorBelum.push(i + 1); });
     document.getElementById('dsw-evaluasi').innerHTML = nomorBelum.length
       ? `<strong>Perlu dievaluasi (nomor pada lembar siswa ini):</strong> ${nomorBelum.join(', ')}. <span style="color:var(--c-muted)">Soal diacak per siswa, jadi nomor bisa berbeda dengan siswa lain.</span>`
-      : '<strong>Semua jawaban benar.</strong> Tidak ada soal yang perlu dievaluasi.';
+      : items.length ? '<strong>Semua jawaban benar.</strong> Tidak ada soal yang perlu dievaluasi.' : '<strong>Detail jawaban tidak tersedia.</strong>';
     const f = D.filter;
     document.getElementById('dsw-tab-salah').classList.toggle('active', f === 'salah');
     document.getElementById('dsw-tab-semua').classList.toggle('active', f === 'semua');
@@ -6933,7 +6934,7 @@ const Guru = {
     const cont = document.getElementById('dsw-list');
     cont.innerHTML = tampil.length
       ? tampil.map(x => ExamEngine.htmlItemDetail_(x.it, x.no, { guru: true })).join('')
-      : '<div class="dj-kosong"><i class="fa-solid fa-circle-check"></i><p>Semua jawaban siswa ini benar. Tidak ada soal yang perlu dievaluasi.</p></div>';
+      : items.length ? '<div class="dj-kosong"><i class="fa-solid fa-circle-check"></i><p>Semua jawaban siswa ini benar. Tidak ada soal yang perlu dievaluasi.</p></div>' : '<div class="dj-kosong"><p>Detail jawaban tidak tersedia.</p></div>';
     renderMatika(cont);
     Guru._navDetailSiswa_();
   },
@@ -6963,11 +6964,11 @@ const Guru = {
     const semuaBenar = items.length > 0 && nomorBelum.length === 0;
     const kartu = (tampil.length && !semuaBenar)
       ? tampil.map(x => ExamEngine.htmlItemDetail_(x.it, x.no, { guru: true })).join('')
-      : '<p class="cp-kosong">Semua jawaban siswa ini benar. Tidak ada soal yang perlu dievaluasi.</p>';
+      : '<p class="cp-kosong">' + (items.length ? 'Semua jawaban siswa ini benar. Tidak ada soal yang perlu dievaluasi.' : 'Detail jawaban tidak tersedia.') + '</p>';
     const status = `<span class="cp-status ${lulus ? 'cp-lulus' : 'cp-remedial'}">${lulus ? 'Lulus' : 'Remedial'}</span> <span class="cp-status cp-kat-${kategoriNilai_(rekap.nilai).kode}">${labelKategori_(rekap.nilai)}</span>`;
     const ringkas = `<div class="cp-ringkas"><span class="cp-chip"><strong>${items.length}</strong> soal</span>${chip(hitung('benar'), 'benar')}${chip(hitung('sebagian'), 'sebagian benar')}${chip(hitung('salah'), 'salah')}${chip(hitung('kosong'), 'tidak dijawab')}${chip(hitung('manual'), 'perlu dikoreksi')}</div>
-      <p class="cp-evaluasi">${nomorBelum.length ? `<strong>Perlu dievaluasi (nomor pada lembar siswa ini):</strong> ${nomorBelum.join(', ')}.` : '<strong>Semua jawaban benar.</strong>'}</p>
-      ${semuaBenar ? '' : `<h3 class="cp-sub">${filter === 'semua' ? 'Seluruh Soal' : 'Soal yang Perlu Dievaluasi'} (${tampil.length})</h3>`}
+      <p class="cp-evaluasi">${nomorBelum.length ? `<strong>Perlu dievaluasi (nomor pada lembar siswa ini):</strong> ${nomorBelum.join(', ')}.` : items.length ? '<strong>Semua jawaban benar.</strong>' : '<strong>Detail jawaban tidak tersedia.</strong>'}</p>
+      ${semuaBenar || !items.length ? '' : `<h3 class="cp-sub">${filter === 'semua' ? 'Seluruh Soal' : 'Soal yang Perlu Dievaluasi'} (${tampil.length})</h3>`}
       <section class="cp-soal">${kartu}</section>`;
     if (opsi && opsi.kop) {
       return `${Guru._identitasSekolah_().kop}
@@ -7041,7 +7042,7 @@ const Guru = {
   cetakDetailSiswa() {
     const D = Guru._detailSiswa;
     const items = D.items || [];
-    if (!items.length) { toast('Detail jawaban belum selesai dimuat.', 'error'); return; }
+    if (!items.length) { toast('Detail jawaban belum dimuat atau tidak tersedia.', 'error'); return; }
     const rekap = D.rekap || {};
     const sel = document.getElementById('pilih-ujian-rekap');
     const judulUjian = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : '';
@@ -7384,7 +7385,7 @@ const Guru = {
     if (res.ok) {
       // v43z201: sesi hasil migrasi (id soal lama) dilewati server agar nilai aslinya tidak tertimpa.
       const lewati = Number(res.totalDilewati) || 0;
-      toast(`Selesai. ${res.totalDiperiksa} sesi diperiksa, ${res.totalBerubah} nilai diperbarui.` + (lewati ? ` ${lewati} sesi lama (hasil migrasi) dilewati: nilai aslinya dipertahankan.` : ''), 'success');
+      toast(`Selesai. ${res.totalDiperiksa} sesi diperiksa, ${res.totalBerubah} nilai diperbarui.` + (lewati ? ` ${lewati} sesi dilewati (data hasil migrasi atau soal tidak lengkap): nilai aslinya dipertahankan.` : ''), 'success');
       Guru.muatRekap();
     } else {
       toast('Gagal menghitung ulang: ' + res.error, 'error');
