@@ -1,5 +1,5 @@
 /* ============================================================================
-   SERTIFIKAT KELAS 9 — v43z211 (nilai dari UJIAN ASLI + tombol terbit/tahan + tampilan mewah) | v43z179 (desain tanpa batas: v43z180; tampilan 4 tab + galeri tak terbatas: v43z188)
+   SERTIFIKAT KELAS 9 — v43z220 (koleksi 300 bingkai + galeri ratusan huruf) | v43z219 (46 gaya bingkai bertema + UNGGAH BINGKAI sendiri, mis. dari Canva) | v43z211 (nilai dari UJIAN ASLI + tombol terbit/tahan + tampilan mewah) | v43z179 (desain tanpa batas: v43z180; tampilan 4 tab + galeri tak terbatas: v43z188)
    Guru : menu baru "Sertifikat" (aktif/nonaktif, syarat, penandatangan + NIP PPPK, tanda tangan, cap, kategori & desain).
    Siswa: menu "Sertifikat" (hanya Kelas 9) — progres ujian asli dan unduh PDF bila sudah lulus semua ujian Literasi & Numerasi.
    Server (sertifikat.ts) yang menentukan kelayakan; berkas ini hanya menampilkan dan menggambar PDF (sertifikat-pdf.js).
@@ -70,6 +70,142 @@ const Sertifikat = (function () {
     }
     throw new Error('Gambar terlalu besar. Pakai gambar yang lebih sederhana.');
   }
+
+  // ---------------- v43z219: bingkai unggahan (gambar buatan sendiri, mis. dari Canva) ----------------
+  const MAKS_BINGKAI = 5, MAKS_BINGKAI_IMG = 520000;   // sama dengan server: 5 bingkai per guru, ± 380 KB per gambar
+  const temaDariGaya = (g) => { const x = P.infoGaya().find(q => q.id === g); return x ? x.tema : ''; };
+  // gambar dipangkas ke rasio A4 landscape (297:210) lalu dikecilkan sampai muat batas ukuran (PNG bila sumbernya PNG, lalu JPEG)
+  async function olahBingkai(sumber) {
+    const im = await muatImg(sumber), rasio = 297 / 210, iw = im.naturalWidth, ih = im.naturalHeight;
+    if (!iw || !ih) throw new Error('Gambar tidak dapat dibaca.');
+    let sw = iw, sh = ih; if (iw / ih > rasio) sw = Math.round(ih * rasio); else sh = Math.round(iw / rasio);
+    const sx = Math.round((iw - sw) / 2), sy = Math.round((ih - sh) / 2), dipangkas = Math.abs(iw / ih - rasio) / rasio > 0.03;
+    for (const lb of [1754, 1500, 1240, 1000, 800]) {
+      const w = Math.min(lb, sw), h = Math.max(1, Math.round(w / rasio));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h); x.drawImage(im, sx, sy, sw, sh, 0, 0, w, h);
+      if (/^data:image\/png/i.test(sumber)) { const p = c.toDataURL('image/png'); if (p.length <= MAKS_BINGKAI_IMG) return { uri: p, dipangkas }; }
+      for (const q of [0.9, 0.82, 0.74, 0.66, 0.58]) { const j = c.toDataURL('image/jpeg', q); if (j.length <= MAKS_BINGKAI_IMG) return { uri: j, dipangkas }; }
+    }
+    throw new Error('Gambar bingkai terlalu rumit/besar. Ekspor ulang dari Canva sebagai JPG atau PNG ukuran lebih kecil.');
+  }
+  // sasaran: { tipe: 'lib' } hanya tambah ke pustaka | { tipe: 'kat', i } pasang ke kartu kategori | { tipe: 'edit' } pasang ke kategori di jendela edit
+  function unggahBingkai(sasaran) {
+    const lib = (G.cfg.bingkaiUnggah = G.cfg.bingkaiUnggah || []);
+    if (lib.length >= MAKS_BINGKAI) { toast('Pustaka bingkai penuh (maks. ' + MAKS_BINGKAI + '). Hapus salah satu dulu.', 'error'); return; }
+    const el = document.createElement('input'); el.type = 'file'; el.accept = 'image/png,image/jpeg,image/webp'; el.style.display = 'none'; document.body.appendChild(el);
+    el.onchange = async () => {
+      const f = el.files && el.files[0]; el.remove(); if (!f) return;
+      if (f.size > 15 * 1024 * 1024) { toast('Berkas terlalu besar (maks. 15 MB).', 'error'); return; }
+      if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { toast('Gunakan gambar PNG, JPG, atau WebP (dari Canva: Bagikan → Unduh → PNG/JPG).', 'error'); return; }
+      try {
+        toast('Memproses gambar bingkai…', 'info');
+        const hasil = await olahBingkai(await bacaBerkas(f));
+        const id = 'b' + Math.random().toString(36).slice(2, 8) + (Date.now() % 100000).toString(36);
+        const nama = String(f.name || '').replace(/\.[A-Za-z0-9]+$/, '').replace(/[_\-]+/g, ' ').trim().slice(0, 40) || 'Bingkai ' + (lib.length + 1);
+        lib.push({ id, nama, img: hasil.uri, teks: 'gelap', panel: false });
+        if (sasaran && sasaran.tipe === 'kat') { const k = G.cfg.kategori[sasaran.i]; if (k) { const u = uraiK(k); k.bingkai = id; k.desain = 'unggah-' + (u.legacy ? 'emas' : u.palet); } }
+        if (sasaran && sasaran.tipe === 'edit' && E) { const u = uraiE(); E.k.bingkai = id; E.k.desain = 'unggah-' + (u.legacy ? 'emas' : u.palet); }
+        tandaiUbah(); render();
+        if (sasaran && sasaran.tipe === 'edit' && E) { const kt = $('sr-e-desain'); if (kt) kt.innerHTML = htmlDesain(); segarkanPvEdit(); }
+        toast('Bingkai dipasang' + (hasil.dipangkas ? ' (dipangkas agar pas kertas A4 landscape)' : '') + '. Jangan lupa Simpan.', 'success');
+      } catch (e) { toast((e && e.message) || 'Gambar bingkai gagal diproses.', 'error'); }
+    };
+    el.click();
+  }
+  const sampelBingkai = (k, b) => P.pratinjauSvg(rakit(Object.assign({}, k, { desain: 'unggah-' + (uraiK(k).legacy ? 'emas' : uraiK(k).palet), bingkai: b.id }), Object.assign({ peringkat: contohPeringkat(k) }, CONTOH), tampilGuru()));
+  function htmlPustakaBingkai() {
+    const lib = G.cfg.bingkaiUnggah || [], k0 = G.cfg.kategori[0] || {};
+    const item = lib.map((b, i) => `<div class="sr-bk-i"><div class="sr-th">${sampelBingkai(k0, b)}</div>
+      <input type="text" maxlength="40" data-bk="${i}" data-bf="nama" value="${esc(b.nama)}" aria-label="Nama bingkai">
+      <div class="sr-bk-opsi"><label>Warna tulisan <select data-bk="${i}" data-bf="teks"><option value="gelap" ${b.teks !== 'terang' ? 'selected' : ''}>Gelap (untuk bingkai terang)</option><option value="terang" ${b.teks === 'terang' ? 'selected' : ''}>Terang (untuk bingkai gelap)</option></select></label>
+        <label class="sr-bk-cek"><input type="checkbox" data-bk="${i}" data-bf="panel" ${b.panel ? 'checked' : ''}> Panel pudar di belakang tulisan</label></div>
+      <button type="button" class="sr-btn kecil bahaya" data-act="bk-hapus" data-i="${i}"><i class="fa-solid fa-trash"></i> Hapus</button></div>`).join('');
+    return `<div class="sr-bk" id="sr-bk"><div class="sr-lbl"><i class="fa-solid fa-image"></i> Bingkai unggahan saya <span class="sr-tag">${lib.length}/${MAKS_BINGKAI}</span></div>
+      <p class="sr-sub" style="margin:.2rem 0 .6rem">Punya desain bingkai sendiri (mis. dari <b>Canva</b>)? Buat halaman <b>A4 landscape (297 × 210 mm)</b> dengan bagian tengah dibiarkan kosong, unduh sebagai <b>PNG/JPG</b>, lalu unggah di sini. Nama, nilai, tanda tangan, dan cap akan ditulis otomatis di atas gambar Anda. Sesudah diunggah, pilih bingkai itu pada <b>Gaya bingkai</b> tiap kategori (kelompok “Bingkai Unggahan Saya”).</p>
+      ${lib.length ? `<div class="sr-bk-grid">${item}</div>` : '<div class="sr-kosong-g" style="padding:.6rem 0">Belum ada bingkai unggahan.</div>'}
+      <div class="sr-baris" style="margin-top:.6rem"><button type="button" class="sr-btn emas" data-act="bk-unggah" data-i="-1" ${lib.length >= MAKS_BINGKAI ? 'disabled' : ''}><i class="fa-solid fa-upload"></i> Unggah bingkai baru</button></div></div>`;
+  }
+  function ubahBingkaiLib(t) {
+    const i = Number(t.getAttribute('data-bk')), f = t.getAttribute('data-bf'), b = (G.cfg.bingkaiUnggah || [])[i]; if (!b) return;
+    if (f === 'nama') b.nama = String(t.value || '').slice(0, 40) || 'Bingkai ' + (i + 1);
+    else if (f === 'teks') b.teks = t.value === 'terang' ? 'terang' : 'gelap';
+    else if (f === 'panel') b.panel = !!t.checked;
+    tandaiUbah(); render();
+  }
+  async function hapusBingkai(i) {
+    const b = (G.cfg.bingkaiUnggah || [])[i]; if (!b) return;
+    const dipakai = G.cfg.kategori.filter(k => k.bingkai === b.id).length;
+    const ya = await Dialog.konfirmasi({ judul: 'Hapus Bingkai?', tipe: 'peringkat', ikon: 'fa-trash', pesan: `Bingkai **${b.nama}** akan dihapus (berlaku setelah Anda menyimpan).` + (dipakai ? ` ${dipakai} kategori yang memakainya akan kembali ke bingkai Klasik.` : ''), teksYa: 'Ya, Hapus' });
+    if (!ya) return;
+    G.cfg.bingkaiUnggah.splice(i, 1);
+    G.cfg.kategori.forEach(k => { if (k.bingkai === b.id) { k.bingkai = ''; if (/^unggah-/.test(String(k.desain))) k.desain = 'klasik-' + String(k.desain).slice(7); } });
+    tandaiUbah(); render();
+  }
+
+  // v43z219: set desain Premium untuk kategori bawaan (tidak menyentuh kategori khusus buatan guru)
+  const SET_PREMIUM = {
+    nilai: { desain: 'premiumsiku-navyemas', huruf: 'montserrat', teks: 'atas prestasinya meraih Peringkat ke-{peringkat} dalam kategori {kategori}, dengan nilai rata-rata {rata} (Literasi {literasi} dan Numerasi {numerasi}) pada program {program} Tahun Pelajaran {tahun}.' },
+    literasi: { desain: 'konsentris-zamrudemas', huruf: 'skrip', teks: 'atas prestasinya meraih Peringkat ke-{peringkat} dalam kategori {kategori}, dengan nilai Literasi {literasi} pada program {program} Tahun Pelajaran {tahun}.' },
+    numerasi: { desain: 'konsentris-unguroseg', huruf: 'skrip2', teks: 'atas prestasinya meraih Peringkat ke-{peringkat} dalam kategori {kategori}, dengan nilai Numerasi {numerasi} pada program {program} Tahun Pelajaran {tahun}.' },
+    peserta: { desain: 'ganda-marunemas', huruf: 'playfair', teks: 'atas partisipasi dan keberhasilannya menyelesaikan seluruh ujian pada program {program} Tahun Pelajaran {tahun}.' }
+  };
+  async function terapkanPremium() {
+    const ya = await Dialog.konfirmasi({ judul: 'Terapkan Desain Premium?', tipe: 'peringkat', ikon: 'fa-gem', pesan: 'Desain, huruf, hiasan, judul, dan teks uraian kategori bawaan akan diganti ke set Premium (berlaku setelah Anda menyimpan). Kategori khusus buatan Anda tidak diubah.', teksYa: 'Ya, Terapkan' });
+    if (!ya) return;
+    let n = 0;
+    G.cfg.kategori.forEach(k => { const st = SET_PREMIUM[k.id]; if (!k.bawaan || !st) return; k.bingkai = ''; k.desain = st.desain; k.huruf = st.huruf; k.hiasan = 'laurelpita'; k.judul = 'SERTIFIKAT'; k.teks = st.teks; n++; });
+    if (!n) { toast('Tidak ada kategori bawaan yang dapat diubah.', 'info'); return; }
+    tandaiUbah(); render(); toast('Desain Premium dipasang pada ' + n + ' kategori. Jangan lupa Simpan.', 'success');
+  }
+  // opsi <select> gaya bingkai: dikelompokkan per tema + kelompok bingkai unggahan
+  function opsiGaya(cur) {
+    const tema = P.infoTema(), semua = P.infoGaya();
+    const grup = tema.map(t => `<optgroup label="${esc(t.nama)}">${semua.filter(g => g.tema === t.id).map(g => `<option value="${esc(g.id)}" ${g.id === cur ? 'selected' : ''}>${esc(g.nama)}</option>`).join('')}</optgroup>`).join('');
+    const lib = (G.cfg.bingkaiUnggah || []);
+    const unggah = lib.length ? `<optgroup label="Bingkai Unggahan Saya">${lib.map(b => `<option value="unggah:${esc(b.id)}" ${cur === 'unggah:' + b.id ? 'selected' : ''}>${esc(b.nama)}</option>`).join('')}</optgroup>` : '';
+    return unggah + grup;
+  }
+  // v43z220: daftar huruf berkelompok + galeri huruf bercontoh (huruf diunduh hanya saat terlihat)
+  const grupHuruf = () => Object.assign({ bawaan: 'Bawaan' }, (typeof SertifikatFont !== 'undefined' && SertifikatFont.GRUP) || {});
+  function opsiHuruf(cur) {
+    const semua = P.infoHuruf(), grup = grupHuruf();
+    return Object.keys(grup).map(g => `<optgroup label="${esc(grup[g])}">${semua.filter(h => h.grup === g).map(h => `<option value="${esc(h.id)}" ${h.id === cur ? 'selected' : ''}>${esc(h.nama)}</option>`).join('')}</optgroup>`).join('');
+  }
+  let pantauHuruf = null;
+  function tampilkanContoh(el) {
+    const id = el.getAttribute('data-font');
+    SertifikatFont.muat(id).then(ok => { if (ok) el.style.fontFamily = SertifikatFont.CSS[id]; else el.textContent = 'Gagal dimuat (periksa internet)'; });
+  }
+  function htmlIsiHuruf() {
+    const cari = (E.cariHuruf || '').trim().toLowerCase(), grup = E.grupHuruf || 'skrip';
+    const l = SertifikatFont.KATALOG.filter(h => cari ? h.nama.toLowerCase().indexOf(cari) >= 0 : h.grup === grup), n = E.batasHuruf || 24;
+    return `<div class="sr-pilih sr-huruf">${l.slice(0, n).map(h => `<button type="button" class="${E.k.huruf === h.id ? 'on' : ''}" data-act="huruf" data-v="${h.id}"><span class="sr-contoh" data-font="${h.id}">Ni Putu Ayu Lestari</span><b>${esc(h.nama)}</b></button>`).join('') || '<div class="sr-kosong">Tidak ditemukan.</div>'}</div>`
+      + (l.length > n ? `<div class="sr-baris" style="margin-top:.5rem"><button type="button" class="sr-btn" data-act="huruf-lagi">Tampilkan lebih banyak (${l.length - n} lagi)</button></div>` : '');
+  }
+  function segarkanHuruf() {
+    const el = $('sr-e-huruf'); if (!el || !E) return;
+    el.innerHTML = htmlIsiHuruf();
+    if (pantauHuruf) pantauHuruf.disconnect();
+    const semua = el.querySelectorAll('[data-font]');
+    if (typeof IntersectionObserver === 'undefined') { semua.forEach(tampilkanContoh); return; }
+    pantauHuruf = new IntersectionObserver(list => list.forEach(x => { if (x.isIntersecting) { pantauHuruf.unobserve(x.target); tampilkanContoh(x.target); } }));
+    semua.forEach(x => pantauHuruf.observe(x));
+  }
+  function htmlGaleriHuruf() {
+    if (typeof SertifikatFont === 'undefined' || !SertifikatFont.KATALOG) return '';
+    const g = SertifikatFont.GRUP, kini = E.grupHuruf || 'skrip';
+    return `<details class="sr-lama" id="sr-e-huruf-wadah"><summary>Galeri huruf (${SertifikatFont.KATALOG.length} pilihan, perlu internet)</summary>
+      <input type="search" id="sr-e-cari-huruf" class="sr-cari" placeholder="Cari nama huruf..." style="margin:.5rem 0">
+      <div class="sr-warna" style="margin-bottom:.5rem">${Object.keys(g).map(k => `<button type="button" class="sr-chipw${k === kini ? ' on' : ''}" data-act="huruf-grup" data-v="${k}">${esc(g[k])} (${SertifikatFont.KATALOG.filter(h => h.grup === k).length})</button>`).join('')}</div>
+      <div id="sr-e-huruf"></div></details>`;
+  }
+  function aksiHuruf(a, b, m) {
+    if (a === 'huruf') { E.k.huruf = b.getAttribute('data-v'); const s = m.querySelector('select[data-e="huruf"]'); if (s) s.value = E.k.huruf; segarkanPvEdit(); }
+    else if (a === 'huruf-lagi') E.batasHuruf = (E.batasHuruf || 24) + 24;
+    else { E.grupHuruf = b.getAttribute('data-v'); E.batasHuruf = 24; E.cariHuruf = ''; const c = $('sr-e-cari-huruf'); if (c) c.value = ''; m.querySelectorAll('[data-act="huruf-grup"]').forEach(x => x.classList.toggle('on', x === b)); }
+    segarkanHuruf();
+  }
   function bacaBerkas(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(new Error('Berkas tidak dapat dibaca.')); r.readAsDataURL(file); }); }
   const hariIni = () => P.tanggalIndo('');
 
@@ -96,14 +232,17 @@ const Sertifikat = (function () {
     let t = String(teks || '');
     t = t.replace(/Peringkat\s*\{peringkat\}/gi, v.peringkat > 0 ? 'Peringkat ' + v.peringkat : '');
     t = t.replace(/\{peringkat\}/gi, v.peringkat > 0 ? String(v.peringkat) : '')
-      .replace(/\{rata\}/gi, P.angkaId(v.rata || 0)).replace(/\{literasi\}/gi, P.angkaId(v.lit || 0)).replace(/\{numerasi\}/gi, P.angkaId(v.num || 0)).replace(/\{program\}/gi, v.program || '').replace(/\{percobaan\}/gi, String(v.percobaan || 0))
+      .replace(/\{rata\}/gi, P.angkaId(v.rata || 0)).replace(/\{literasi\}/gi, P.angkaId(v.lit || 0)).replace(/\{numerasi\}/gi, P.angkaId(v.num || 0)).replace(/\{program\}/gi, v.program || '').replace(/\{tahun\}/gi, v.tahun || '').replace(/\{percobaan\}/gi, String(v.percobaan || 0))
       .replace(/\{nama\}/gi, v.nama || '').replace(/\{kelas\}/gi, v.kelas || '').replace(/\{kategori\}/gi, v.kategori || '');
     return t.replace(/\s{2,}/g, ' ').replace(/\s+([.,])/g, '$1').trim();
   }
   function rakit(kat, s, tamp) {
+    // v43z219: bingkai unggahan (siswa: kat.bingkaiData dari server; guru: dicari di pustaka pengaturan)
+    const bu = /^unggah-/.test(String(kat.desain || '')) ? (kat.bingkaiData || (tamp.bingkaiUnggah || []).find(x => x.id === kat.bingkai) || null) : null;
     return {
+      bingkaiImg: bu ? bu.img : '', bingkaiTerang: !!(bu && bu.teks === 'terang'), bingkaiPanel: !!(bu && bu.panel),
       desain: kat.desain, warna: kat.warna, huruf: kat.huruf || 'klasik', hiasan: kat.hiasan || 'medali', judul: kat.judul, kategoriNama: kat.nama, nama: s.nama, kelas: s.kelas, nisn: s.nisn || '',
-      uraian: isiUraian(kat.teks, { peringkat: s.peringkat || 0, rata: s.rata, lit: s.lit, num: s.num, percobaan: s.percobaan, nama: s.nama, kelas: s.kelas, kategori: kat.nama, program: tamp.program }),
+      uraian: isiUraian(kat.teks, { peringkat: s.peringkat || 0, rata: s.rata, lit: s.lit, num: s.num, percobaan: s.percobaan, nama: s.nama, kelas: s.kelas, kategori: kat.nama, program: tamp.program, tahun: tamp.tahunAjaran }),
       program: tamp.program || '', kop: tamp.kop || '', logo: tamp.logo !== false, logoData: tamp.logo !== false ? LOGO : null,
       peringkat: s.peringkat || 0, sekolah: tamp.sekolah, tahunAjaran: tamp.tahunAjaran,
       tanggalTeks: tamp.tanggal ? P.tanggalIndo(tamp.tanggal) : hariIni(), nomor: s.nomor || '',
@@ -111,7 +250,7 @@ const Sertifikat = (function () {
     };
   }
   const CONTOH = { nama: 'Nama Siswa Contoh', kelas: '9A', nisn: '0123456789', rata: 92.5, lit: 94, num: 91, percobaan: 12, nomor: 'SERT-LITNUM/CTH/12345/' + new Date().getFullYear() };
-  const tampilGuru = () => ({ sekolah: G.cfg.sekolah, tahunAjaran: G.cfg.tahunAjaran, tanggal: G.cfg.tanggal, penandatangan: G.cfg.penandatangan, ttd: G.cfg.ttd, cap: G.cfg.cap, program: G.cfg.program, kop: G.cfg.kop, logo: G.cfg.logo });
+  const tampilGuru = () => ({ sekolah: G.cfg.sekolah, tahunAjaran: G.cfg.tahunAjaran, tanggal: G.cfg.tanggal, penandatangan: G.cfg.penandatangan, ttd: G.cfg.ttd, cap: G.cfg.cap, program: G.cfg.program, kop: G.cfg.kop, logo: G.cfg.logo, bingkaiUnggah: G.cfg.bingkaiUnggah || [] });
   const contohPeringkat = (k) => (isRank(k) ? 1 : 0);
   async function svgDari(d) { await muatLogo(); await P.siapkanGambar([d.ttd, d.cap && d.cap.img, LOGO.tutwuri, LOGO.sekolah]); if (d.logo && !d.logoData) d.logoData = LOGO; return P.pratinjauSvg(d); }
 
@@ -246,7 +385,7 @@ const Sertifikat = (function () {
       return `<tr class="${p.terbit ? '' : 'sr-tahan'}"><td class="sr-pilih"><label class="sr-cek-mini"><input type="checkbox" data-pilih="${esc(kb)}" ${G.pilih[kb] ? 'checked' : ''} aria-label="Pilih ${esc(p.nama)}"><span class="sr-cek"><i class="fa-solid fa-check"></i></span></label></td>
         <td class="sr-nm">${esc(p.nama)}${p.catatan ? `<small class="sr-catat"><i class="fa-regular fa-note-sticky"></i> ${esc(p.catatan)}</small>` : ''}</td><td>${esc(p.kelas)}</td><td>${esc(x.k.nama)}</td><td>${p.terbit && p.peringkat ? '<span class="sr-rank">#' + p.peringkat + '</span>' : '–'}</td>
         <td><b>${nilai == null ? '–' : P.angkaId(nilai)}</b><small class="sr-lit">L ${p.lit == null ? '–' : P.angkaId(p.lit)} · N ${p.num == null ? '–' : P.angkaId(p.num)}</small></td><td>${lencanaStatus(p)}</td>
-        <td class="sr-aksi-td">${aksiStatus(x)}<button type="button" class="sr-btn kecil" data-act="unduh-satu" data-ki="${x.ki}" data-pj="${x.pj}" title="${p.terbit ? 'Unduh PDF' : 'Sertifikat ditahan'}" ${p.terbit ? '' : 'disabled'}><i class="fa-solid fa-file-pdf"></i></button></td></tr>`; }).join('')}</tbody></table></div>${l.length > 300 ? `<p class="sr-sub">Menampilkan 300 dari ${l.length} penerima. Gunakan pencarian untuk mempersempit.</p>` : ''}`;
+        <td class="sr-aksi-td">${aksiStatus(x)}<button type="button" class="sr-btn kecil" data-act="pv-satu" data-ki="${x.ki}" data-pj="${x.pj}" title="Pratinjau sertifikat" aria-label="Pratinjau sertifikat ${esc(p.nama)}"><i class="fa-solid fa-eye"></i></button><button type="button" class="sr-btn kecil" data-act="unduh-satu" data-ki="${x.ki}" data-pj="${x.pj}" title="${p.terbit ? 'Unduh PDF' : 'Sertifikat ditahan'}" ${p.terbit ? '' : 'disabled'}><i class="fa-solid fa-file-pdf"></i></button></td></tr>`; }).join('')}</tbody></table></div>${l.length > 300 ? `<p class="sr-sub">Menampilkan 300 dari ${l.length} penerima. Gunakan pencarian untuk mempersempit.</p>` : ''}`;
   }
   // penerbitan manual untuk siswa yang belum memenuhi syarat / di luar peringkat
   function htmlManual() {
@@ -272,7 +411,7 @@ const Sertifikat = (function () {
   // ---------- tab Kategori & Desain ----------
   function htmlKartu(k, i) {
     const u = uraiK(k), n = (G.penerima[k.id] || []).filter(p => p.terbit).length, rank = isRank(k);
-    const gOpt = (u.legacy ? `<option value="" selected>Bawaan lama: ${esc(P.namaDesain(k.desain, k.warna))}</option>` : '') + pilihan(P.infoGaya().map(g => [g.id, g.nama]), u.gaya);
+    const gOpt = (u.legacy ? `<option value="" selected>Bawaan lama: ${esc(P.namaDesain(k.desain, k.warna))}</option>` : '') + opsiGaya(u.gaya === 'unggah' ? 'unggah:' + (k.bingkai || '') : u.gaya);
     const pNow = u.legacy ? '' : (adaSeed(u) ? 'xacak' : u.palet);
     const pOpt = (u.legacy ? '<option value="" selected>Pilih palet…</option>' : '') + pilihan(P.infoPalet().map(p => [p.id, p.nama]).concat([['kustom', 'Warna Kustom'], ['xacak', 'Palet Acak (tak terbatas)']]), pNow);
     const w = k.warna || WARNA_AWAL;
@@ -289,7 +428,7 @@ const Sertifikat = (function () {
         <div class="sr-kc-grid">
           <div class="sr-f"><label>Gaya bingkai</label><select data-kat="${i}" data-kf="gaya">${gOpt}</select></div>
           <div class="sr-f"><label>Palet warna</label><select data-kat="${i}" data-kf="palet">${pOpt}</select></div>
-          <div class="sr-f"><label>Huruf</label><select data-kat="${i}" data-kf="huruf">${pilihan(P.infoHuruf().map(h => [h.id, h.nama]), k.huruf || 'klasik')}</select></div>
+          <div class="sr-f"><label>Huruf</label><select data-kat="${i}" data-kf="huruf">${opsiHuruf(k.huruf || 'klasik')}</select></div>
           <div class="sr-f"><label>Hiasan penghargaan</label><select data-kat="${i}" data-kf="hiasan">${pilihan(P.infoHiasan().map(h => [h.id, h.nama]), k.hiasan || 'medali')}</select></div>
           <div class="sr-f"><label>Judul</label><input type="text" maxlength="50" data-kat="${i}" data-kf="judul" value="${esc(k.judul)}"></div>
           <div class="sr-f"><label>Syarat penerima</label><select data-kat="${i}" data-kf="tipe" ${k.bawaan ? 'disabled' : ''}>${pilihan(tipeOpt, k.tipe)}</select></div>
@@ -297,6 +436,7 @@ const Sertifikat = (function () {
       <div class="sr-kc-aksi"><button type="button" class="sr-btn" data-act="pv" data-i="${i}"><i class="fa-solid fa-eye"></i> Pratinjau besar</button>
         <button type="button" class="sr-btn" data-act="acak-k" data-i="${i}"><i class="fa-solid fa-dice"></i> Acak desain</button>
         <button type="button" class="sr-btn emas" data-act="galeri" data-i="${i}"><i class="fa-solid fa-wand-magic-sparkles"></i> Galeri tak terbatas</button>
+        <button type="button" class="sr-btn" data-act="bk-unggah" data-i="${i}"><i class="fa-solid fa-upload"></i> Unggah bingkai</button>
         <button type="button" class="sr-btn" data-act="gandakan" data-i="${i}"><i class="fa-solid fa-clone"></i> Gandakan</button>
         <button type="button" class="sr-btn" data-act="edit" data-i="${i}"><i class="fa-solid fa-pen"></i> Atur lanjutan</button>
         ${k.bawaan ? '' : `<button type="button" class="sr-btn bahaya" data-act="hapus-k" data-i="${i}"><i class="fa-solid fa-trash"></i> Hapus</button>`}</div></article>`;
@@ -305,6 +445,10 @@ const Sertifikat = (function () {
     const c = G.cfg, tot = P.infoGaya().length * (P.infoPalet().length + 1) * P.infoHiasan().length * P.infoHuruf().length;
     return `<div class="sr-panel"><p class="sr-sub">Tiap kategori punya desain sendiri. Tersedia <b>${P.infoGaya().length} gaya</b> × <b>${P.infoPalet().length} palet</b> × <b>${P.infoHiasan().length} hiasan</b> × <b>${P.infoHuruf().length} huruf</b> (± ${tot.toLocaleString('id-ID')} kombinasi) ditambah <b>palet acak tak terbatas</b> dan warna kustom bebas. Buka <b>Galeri tak terbatas</b> untuk menjelajah desain baru tanpa henti.</p>
       <div class="sr-kc-wrap">${c.kategori.map(htmlKartu).join('')}</div>
+      ${htmlPustakaBingkai()}
+      <div class="sr-bk sr-prem" style="margin-top:.8rem"><div class="sr-lbl"><i class="fa-solid fa-gem"></i> Desain Premium</div>
+        <p class="sr-sub" style="margin:.2rem 0 .6rem">Pasang desain sertifikat <b>Premium</b> (judul emas timbul, huruf Playfair/Montserrat/skrip, bingkai bergaya siku emas &amp; cincin konsentris, medali berlaurel, nomor &amp; peringkat) ke kategori bawaan: Nilai → Navy &amp; Emas, Literasi → Zamrud &amp; Emas, Numerasi → Ungu &amp; Rose Gold, Peserta → Marun &amp; Emas. Teks uraian ikut disesuaikan. Tiap bagian tetap bisa diubah.</p>
+        <div class="sr-baris"><button type="button" class="sr-btn emas" data-act="premium"><i class="fa-solid fa-gem"></i> Terapkan set desain Premium</button></div></div>
       <div class="sr-baris" style="justify-content:space-between"><button type="button" class="sr-btn" data-act="tambah" ${c.kategori.length >= 12 ? 'disabled' : ''}><i class="fa-solid fa-plus"></i> Tambah Kategori Khusus</button>${tombolSimpan('Simpan Kategori')}</div>
       ${G.ubah ? '<div class="sr-info emas"><i class="fa-solid fa-triangle-exclamation"></i><span>Ada perubahan yang belum disimpan.</span></div>' : ''}</div>`;
   }
@@ -320,7 +464,11 @@ const Sertifikat = (function () {
     const t = e.target, i = Number(t.getAttribute('data-kat')), kf = t.getAttribute('data-kf'), k = G.cfg.kategori[i]; if (!k) return;
     const nilai = t.type === 'checkbox' ? t.checked : t.value, u = uraiK(k);
     if (e.type === 'input' && (t.tagName === 'SELECT' || t.type === 'checkbox')) return;
-    if (kf === 'gaya') { if (!nilai) return; k.desain = nilai + '-' + (u.legacy ? 'emas' : u.palet); }
+    if (kf === 'gaya') {
+      if (!nilai) return;
+      if (/^unggah:/.test(nilai)) { k.bingkai = nilai.slice(7); k.desain = 'unggah-' + (u.legacy ? 'emas' : u.palet); }
+      else { k.bingkai = ''; k.desain = nilai + '-' + (u.legacy ? 'emas' : u.palet); }
+    }
     else if (kf === 'palet') {
       if (!nilai) return; let v = nilai; if (v === 'xacak') v = 'x' + (1 + rand(99999));
       if (v === 'kustom' && !k.warna) k.warna = Object.assign({}, WARNA_AWAL);
@@ -335,7 +483,7 @@ const Sertifikat = (function () {
     if (e.type === 'input' || kf === 'judul' || kf === 'teks') { swatchTunda(i); return; }
     segarkanKartu(i);
   }
-  function acakKartu(i) { const k = G.cfg.kategori[i], a = desainAcak(); k.desain = a.id; k.hiasan = a.hiasan; tandaiUbah(); segarkanKartu(i); }
+  function acakKartu(i) { const k = G.cfg.kategori[i], a = desainAcak(); k.bingkai = ''; k.desain = a.id; k.hiasan = a.hiasan; tandaiUbah(); segarkanKartu(i); }
   function geserSeed(i, d) {
     const k = G.cfg.kategori[i], u = uraiK(k); if (!adaSeed(u)) return;
     const n = d === 0 ? 1 + rand(99999) : Math.max(0, Math.min(999999, noSeed(u) + d));
@@ -373,7 +521,7 @@ const Sertifikat = (function () {
   }
   function pilihGaleri(g) {
     const it = GAL && GAL.item[g], i = GAL && GAL.i, k = G.cfg.kategori[i]; if (!it || !k) return;
-    k.desain = it.id; k.hiasan = it.hiasan; k.huruf = it.huruf; tutupModal(); tandaiUbah(); segarkanKartu(i); toast('Desain dipakai. Jangan lupa simpan.', 'success');
+    k.bingkai = ''; k.desain = it.id; k.hiasan = it.hiasan; k.huruf = it.huruf; tutupModal(); tandaiUbah(); segarkanKartu(i); toast('Desain dipakai. Jangan lupa simpan.', 'success');
   }
 
   // ---------- tab Penandatanganan ----------
@@ -451,7 +599,7 @@ const Sertifikat = (function () {
   function hitungUlang(segera) {
     clearTimeout(tundaHit); G.menghitung = true; const b = $('sr-bar'); if (b) b.classList.add('hitung');
     tundaHit = setTimeout(async () => {
-      const n = ++urutHit, draft = salin(G.cfg); draft.ttd = ''; draft.cap = { mode: 'tanpa', img: '' };   // gambar tidak memengaruhi perhitungan
+      const n = ++urutHit, draft = salin(G.cfg); draft.ttd = ''; draft.cap = { mode: 'tanpa', img: '' }; draft.bingkaiUnggah = [];   // gambar tidak memengaruhi perhitungan
       let rs = null; try { rs = await api('getSertifikatGuru', { guruId: state.user && state.user.id, config: draft }); } catch (e) { rs = null; }
       if (n !== urutHit) return; G.menghitung = false;
       if (rs && rs.ok) { G.penerima = rs.penerima || {}; G.ujian = rs.ujian || []; G.ringkasan = rs.ringkasan || {}; G.siswa = rs.siswa || []; }
@@ -592,7 +740,7 @@ const Sertifikat = (function () {
   function tutupModal() { const m = $('sr-mb'); if (m) m.classList.add('hidden'); document.body.style.overflow = ''; E = null; PV = null; GAL = null; }
 
   // ---------------- pratinjau ----------------
-  async function pratinjau(i) {
+  async function pratinjau(i, pj) {   // pj = urutan penerima yang langsung ditampilkan
     const k = G.cfg.kategori[i]; if (!k) return;
     const pn = G.penerima[k.id] || [];
     PV = { i, pil: pn.length ? 0 : -1 };
@@ -600,7 +748,7 @@ const Sertifikat = (function () {
     bukaModal({ lebar: true, ikon: 'fa-eye', judul: 'Pratinjau: ' + k.nama, sub: pn.length ? 'Tampilan persis seperti PDF yang diunduh siswa.' : 'Belum ada penerima — memakai nama contoh.',
       body: `${pn.length ? `<div class="sr-f"><label>Penerima</label><select id="sr-pv-pil" data-act="pv-ganti"><option value="-1">Nama contoh</option>${opsi}</select></div>` : ''}<div class="sr-kertas" id="sr-pv-kertas"></div>`,
       foot: '<span class="sr-sp"></span><button type="button" class="sr-btn" data-act="tutup">Tutup</button><button type="button" class="sr-btn utama" data-act="pv-unduh"><i class="fa-solid fa-file-pdf"></i> Unduh PDF ini</button>' });
-    if (pn.length) { const sl = $('sr-pv-pil'); sl.value = '0'; }
+    if (pn.length) { const sl = $('sr-pv-pil'); sl.value = String(pn[pj] ? pj : 0); }
     await gambarPv();
   }
   function dataPv() {
@@ -662,23 +810,38 @@ const Sertifikat = (function () {
         ${tipeSel}<div class="sr-grid">${param}</div>
         <label class="sr-sakelar"><input type="checkbox" data-e="aktif" ${k.aktif ? 'checked' : ''}><span class="sr-rel"></span><span><b>Kategori aktif</b></span></label>
         <div class="sr-f"><label>Judul sertifikat</label><input type="text" maxlength="50" data-e="judul" value="${esc(k.judul)}"></div>
-        <div class="sr-grid"><div class="sr-f"><label>Huruf</label><select data-e="huruf">${P.infoHuruf().map(h => `<option value="${h.id}" ${(k.huruf || 'klasik') === h.id ? 'selected' : ''}>${esc(h.nama)}</option>`).join('')}</select></div>
+        <div class="sr-grid"><div class="sr-f"><label>Huruf</label><select data-e="huruf">${opsiHuruf(k.huruf || 'klasik')}</select></div>
         <div class="sr-f"><label>Hiasan penghargaan</label><select data-e="hiasan">${P.infoHiasan().map(h => `<option value="${h.id}" ${(k.hiasan || 'medali') === h.id ? 'selected' : ''}>${esc(h.nama)}</option>`).join('')}</select></div></div>
         <div class="sr-f"><label>Teks uraian</label><textarea maxlength="320" data-e="teks">${esc(k.teks)}</textarea>
-          <div class="sr-phs">${['{peringkat}', '{rata}', '{literasi}', '{numerasi}', '{kelas}', '{kategori}'].map(h => `<button type="button" data-act="ph" data-v="${h}">${h}</button>`).join('')}</div><small>Ketuk untuk menyisipkan data otomatis ke teks.</small></div>
+          <div class="sr-phs">${['{peringkat}', '{rata}', '{literasi}', '{numerasi}', '{kelas}', '{kategori}', '{program}', '{tahun}'].map(h => `<button type="button" data-act="ph" data-v="${h}">${h}</button>`).join('')}</div><small>Ketuk untuk menyisipkan data otomatis ke teks.</small></div>
       </div><div style="display:grid;gap:.6rem"><div class="sr-lbl">Pratinjau</div><div class="sr-kertas" id="sr-e-kertas"></div></div></div>
-      <div id="sr-e-desain">${htmlDesain()}</div>${manual}`;
+      <div id="sr-e-desain">${htmlDesain()}</div>${htmlGaleriHuruf()}${manual}`;
   }
   // ---------------- pemilih desain (v43z180): gaya x warna + warna kustom + desain bawaan lama ----------------
   const WARNA_AWAL = { u: '#7a540a', a: '#be9228' };
   function uraiE() { const u = P.uraiDesain(E.k.desain); return u && !u.legacy ? u : { legacy: true, gaya: '', palet: '' }; }
   function thumbDesain(id, k) { return P.pratinjauSvg(rakit(Object.assign({}, E.k, { desain: id }), Object.assign({ peringkat: contohPeringkat(E.k) }, CONTOH), tampilGuru())); }
+  function htmlTema() {
+    const u = uraiE(), cur = E.tema || 'semua';
+    return [{ id: 'semua', nama: 'Semua (' + P.infoGaya().length + ')' }].concat(P.infoTema().map(t => ({ id: t.id, nama: t.nama + ' (' + P.infoGaya().filter(g => g.tema === t.id).length + ')' })))
+      .map(t => `<button type="button" class="sr-chipw${cur === t.id ? ' on' : ''}" data-act="tema" data-v="${t.id}">${esc(t.nama)}</button>`).join('');
+  }
   function htmlGaya() {
     const u = uraiE(), palet = u.legacy ? 'emas' : u.palet;
-    return P.infoGaya().map(g => {
+    if (!E.tema) E.tema = (!u.legacy && u.gaya !== 'unggah' && temaDariGaya(u.gaya)) || 'semua';
+    // v43z220: ratusan bingkai ditampilkan bertahap (24 per halaman) agar HP tidak berat
+    const daftar = P.infoGaya().filter(g => E.tema === 'semua' || g.tema === E.tema), batas = E.batas || 24;
+    const lagi = daftar.length > batas ? `<button type="button" data-act="gaya-lagi"><b>Tampilkan lebih banyak</b><small>${daftar.length - batas} bingkai lagi</small></button>` : '';
+    return daftar.slice(0, batas).map(g => {
       const id = g.id + '-' + palet;
       return `<button type="button" class="${!u.legacy && u.gaya === g.id ? 'on' : ''}" data-act="gaya" data-v="${g.id}"><div class="sr-th">${thumbDesain(id)}</div><b>${esc(g.nama)}</b><small>${esc(g.ket)}</small></button>`;
-    }).join('');
+    }).join('') + lagi;
+  }
+  function htmlGayaUnggah() {
+    const u = uraiE(), lib = G.cfg.bingkaiUnggah || [], palet = u.legacy ? 'emas' : u.palet;
+    const kartu = lib.map(b => `<button type="button" class="${!u.legacy && u.gaya === 'unggah' && E.k.bingkai === b.id ? 'on' : ''}" data-act="gaya" data-v="unggah:${esc(b.id)}"><div class="sr-th">${sampelBingkai(E.k, b)}</div><b>${esc(b.nama)}</b><small>Bingkai unggahan</small></button>`).join('');
+    return (kartu ? `<div class="sr-pilih" style="margin-top:.5rem">${kartu}</div>` : '')
+      + `<div class="sr-baris" style="margin-top:.5rem"><button type="button" class="sr-btn emas" data-act="bk-unggah-e" ${lib.length >= MAKS_BINGKAI ? 'disabled' : ''}><i class="fa-solid fa-upload"></i> Unggah bingkai sendiri (Canva, dll.)</button><small class="sr-sub" style="margin:0">${lib.length}/${MAKS_BINGKAI} bingkai tersimpan</small></div>`;
   }
   function htmlWarna() {
     const u = uraiE(), w = E.k.warna || WARNA_AWAL;
@@ -694,14 +857,15 @@ const Sertifikat = (function () {
   }
   function htmlDesain() {
     return `<div class="sr-lbl" style="margin-bottom:.4rem">Desain sertifikat <span class="sr-desain-nama" id="sr-desain-nama">${esc(P.namaDesain(E.k.desain, E.k.warna))}</span></div>
-      <p class="sr-sub" style="margin:.1rem 0 .6rem">Pilih <b>gaya</b>, lalu <b>warna</b>. ${P.infoGaya().length} gaya × ${P.infoPalet().length} warna + warna kustom buatan sendiri = ratusan desain, semuanya mewah dan elegan. Tiap kategori boleh memakai desain berbeda.</p>
-      <div class="sr-langkah"><span>1</span> Gaya</div><div class="sr-pilih" id="sr-e-gaya">${htmlGaya()}</div>
+      <p class="sr-sub" style="margin:.1rem 0 .6rem">Pilih <b>gaya bingkai</b> (elegan, minimalis, mewah, alam, dan lainnya) lalu <b>warna</b>, atau <b>unggah bingkai sendiri</b>. ${P.infoGaya().length} gaya × ${P.infoPalet().length} warna + warna kustom + palet acak = desain tak terbatas. Tiap kategori boleh memakai desain berbeda.</p>
+      <div class="sr-langkah"><span>1</span> Gaya bingkai</div><div class="sr-warna" id="sr-e-tema" style="margin-bottom:.5rem">${htmlTema()}</div><div class="sr-pilih" id="sr-e-gaya">${htmlGaya()}</div>
+      <div class="sr-langkah"><span>+</span> Bingkai unggahan saya</div><div id="sr-e-unggah">${htmlGayaUnggah()}</div>
       <div class="sr-langkah"><span>2</span> Warna <button type="button" class="sr-btn kecil" data-act="acak" style="margin-left:auto"><i class="fa-solid fa-shuffle"></i> Acak desain</button></div><div class="sr-warna" id="sr-e-warna">${htmlWarna()}</div>
       <details class="sr-lama"><summary>Desain bawaan lama (${P.DESAIN.length})</summary><div class="sr-pilih" id="sr-e-lama">${htmlLama()}</div></details>`;
   }
   function segarkanDesain(penuh) {
     const set = (id, h) => { const el = $(id); if (el) el.innerHTML = h; };
-    set('sr-e-gaya', htmlGaya());
+    set('sr-e-tema', htmlTema()); set('sr-e-gaya', htmlGaya()); set('sr-e-unggah', htmlGayaUnggah());
     if (penuh) set('sr-e-warna', htmlWarna());
     set('sr-e-lama', htmlLama());
     const n = $('sr-desain-nama'); if (n) n.textContent = P.namaDesain(E.k.desain, E.k.warna);
@@ -709,11 +873,14 @@ const Sertifikat = (function () {
   }
   function pilihDesain(aksi, v) {
     const u = uraiE();
-    if (aksi === 'gaya') E.k.desain = v + '-' + (u.legacy ? 'emas' : u.palet);
+    if (aksi === 'gaya') {
+      if (/^unggah:/.test(v)) { E.k.bingkai = v.slice(7); E.k.desain = 'unggah-' + (u.legacy ? 'emas' : u.palet); }
+      else { E.k.bingkai = ''; E.k.desain = v + '-' + (u.legacy ? 'emas' : u.palet); }
+    }
     else if (aksi === 'palet') { if (v === 'xacak') v = 'x' + (1 + rand(99999)); if (v === 'kustom' && !E.k.warna) E.k.warna = Object.assign({}, WARNA_AWAL); E.k.desain = (u.legacy ? 'klasik' : u.gaya) + '-' + v; }
-    else if (aksi === 'desain') E.k.desain = v;
+    else if (aksi === 'desain') { E.k.bingkai = ''; E.k.desain = v; }
     else if (aksi === 'acak') {
-      const a = desainAcak(); E.k.desain = a.id; E.k.hiasan = a.hiasan;
+      const a = desainAcak(); E.k.bingkai = ''; E.k.desain = a.id; E.k.hiasan = a.hiasan;
     }
     segarkanDesain(true);
   }
@@ -766,6 +933,7 @@ const Sertifikat = (function () {
       if (e.target.hasAttribute && e.target.hasAttribute('data-pilih-semua')) { daftarPenerima(false).slice(0, 300).forEach(x => { if (e.target.checked) G.pilih[kunciBaris(x)] = 1; else delete G.pilih[kunciBaris(x)]; }); const d = $('sr-daftar-p'); if (d) d.innerHTML = htmlBarisPenerima(); return; }
       if (e.target.getAttribute && e.target.getAttribute('data-pilih')) { const kb = e.target.getAttribute('data-pilih'); if (e.target.checked) G.pilih[kb] = 1; else delete G.pilih[kb]; const d = $('sr-daftar-p'); if (d) d.innerHTML = htmlBarisPenerima(); return; }
       if (e.target.getAttribute && e.target.getAttribute('data-uj')) { ubahUjian(e.target.getAttribute('data-uj'), e.target.checked); return; }
+      if (e.target.getAttribute && e.target.getAttribute('data-bf')) { ubahBingkaiLib(e.target); return; }
       if (e.target.getAttribute && e.target.getAttribute('data-kf')) { ubahKat(e); return; }
       const f = e.target.getAttribute && e.target.getAttribute('data-f'); if (!f) return;
       if (e.target.type === 'checkbox') aturJalur(G.cfg, f, e.target.checked);
@@ -792,6 +960,7 @@ const Sertifikat = (function () {
       else if (a === 'bulk-batal') { G.pilih = {}; const d = $('sr-daftar-p'); if (d) d.innerHTML = htmlBarisPenerima(); }
       else if (a === 'manual-tambah') manualTambah();
       else if (a === 'samakan-lb') samakanLeaderboard();
+      else if (a === 'pv-satu') pratinjau(Number(b.getAttribute('data-ki')), Number(b.getAttribute('data-pj')));
       else if (a === 'unduh-satu') unduhSatu(Number(b.getAttribute('data-ki')), Number(b.getAttribute('data-pj')));
       else if (a === 'segarkan') { if (G.ubah) { const ya = await Dialog.konfirmasi({ judul: 'Muat Ulang?', tipe: 'peringkat', ikon: 'fa-rotate', pesan: 'Perubahan yang belum disimpan akan hilang.', teksYa: 'Ya, Muat Ulang' }); if (!ya) return; G.ubah = false; G.cfg = null; } muat(b); }
       else if (a === 'ttd-unggah') pilihBerkas('ttd');
@@ -802,6 +971,9 @@ const Sertifikat = (function () {
       else if (a === 'edit') bukaEdit(i);
       else if (a === 'tambah') bukaEdit(-1);
       else if (a === 'unduh') unduhSemua(i, b);
+      else if (a === 'bk-unggah') unggahBingkai(i >= 0 ? { tipe: 'kat', i } : { tipe: 'lib' });
+      else if (a === 'bk-hapus') hapusBingkai(i);
+      else if (a === 'premium') terapkanPremium();
     });
     const m = modal();
     m.addEventListener('click', (e) => {
@@ -815,12 +987,18 @@ const Sertifikat = (function () {
       else if (a === 'pv-unduh') unduhPv();
       else if (a === 'pad-hapus') { const c = $('sr-pad'); if (c) { c.getContext('2d').clearRect(0, 0, c.width, c.height); c.dataset.kosong = '1'; } }
       else if (a === 'pad-pakai') pakaiPad();
+      else if (a === 'tema' && E) { E.tema = b.getAttribute('data-v'); E.batas = 24; segarkanDesain(false); }
+      else if (a === 'gaya-lagi' && E) { E.batas = (E.batas || 24) + 24; const el = $('sr-e-gaya'); if (el) el.innerHTML = htmlGaya(); }
+      else if ((a === 'huruf' || a === 'huruf-grup' || a === 'huruf-lagi') && E) aksiHuruf(a, b, m);
+      else if (a === 'bk-unggah-e' && E) unggahBingkai({ tipe: 'edit' });
       else if (a === 'simpan-kat') terapkanKat();
       else if (a === 'hapus-kat') hapusKat();
       else if ((a === 'desain' || a === 'gaya' || a === 'palet' || a === 'acak') && E) pilihDesain(a, b.getAttribute('data-v'));
       else if (a === 'ph' && E) { const t = m.querySelector('[data-e="teks"]'); if (t) { const s = t.selectionStart == null ? t.value.length : t.selectionStart; t.value = (t.value.slice(0, s) + b.getAttribute('data-v') + t.value.slice(t.selectionEnd == null ? s : t.selectionEnd)).slice(0, 320); E.k.teks = t.value; segarkanPvEdit(); } }
     });
+    m.addEventListener('toggle', (e) => { if (e.target.id === 'sr-e-huruf-wadah' && e.target.open) segarkanHuruf(); }, true);
     m.addEventListener('input', (e) => {
+      if (e.target.id === 'sr-e-cari-huruf' && E) { E.cariHuruf = e.target.value; E.batasHuruf = 24; segarkanHuruf(); return; }
       const t = e.target;
       if (t.getAttribute && t.getAttribute('data-warna') && E) {
         E.k.warna = Object.assign({}, E.k.warna || WARNA_AWAL, { [t.getAttribute('data-warna')]: t.value });

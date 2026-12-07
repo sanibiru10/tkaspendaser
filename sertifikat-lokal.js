@@ -28,13 +28,21 @@ const DESAIN = ['emas', 'hijau', 'biru', 'merah', 'ungu', 'jingga']; // id lama 
 // v43z180: desain tanpa batas = <gaya>-<palet>; palet 'kustom' memakai dua warna pilihan guru (kategori.warna.u / .a)
 const GAYA = ['klasik', 'kerajaan', 'gelombang', 'pita', 'surya', 'artdeco', 'malam', 'batik',
     // v43z188: 8 gaya baru
-    'daun', 'geometri', 'modern', 'mozaik', 'bunga', 'renda', 'lengkung', 'kristal'];
+    'daun', 'geometri', 'modern', 'mozaik', 'bunga', 'renda', 'lengkung', 'kristal',
+    // v43z219: 30 gaya bingkai baru + 'unggah' (bingkai gambar buatan guru)
+    'anggun', 'tirai', 'lis', 'tiket', 'pigura', 'sudutlengkung', 'garis', 'siku', 'bilah', 'tepi', 'bulat', 'titik', 'dua', 'ratu', 'permata', 'ukiran', 'sulur', 'padi', 'gunung', 'ombak', 'bambu', 'awan', 'tumpal', 'poleng', 'mendung', 'buku', 'grafik', 'selempang', 'bintang', 'konfeti', 'unggah',
+    // v43z219: 5 bingkai Premium
+    'premiumsiku', 'konsentris', 'ganda', 'berlian', 'pitaemas'];
+// v43z220: koleksi 300 bingkai (q<sudut><tepi>) — sama dengan sertifikat-pdf.js
+['busur', 'siku', 'kipas', 'ikal', 'kembang', 'daunan', 'rambat', 'teratai', 'kawung', 'pucuk', 'parang', 'catur', 'prisma', 'persegi', 'segienam', 'bintik', 'intan', 'sinar', 'medalion', 'gemintang'].forEach((s) => ['ganda', 'lis', 'trio', 'manik', 'untai', 'jahit', 'alun', 'gerigi', 'dadu', 'dedaunan', 'rantai', 'pita', 'renda', 'sisir', 'rel'].forEach((t) => GAYA.push('q' + s + t)));
 const PALET = ['emas', 'zamrud', 'safir', 'rubi', 'ametis', 'ambar', 'tosca', 'mawar', 'perak', 'kopi', 'nila', 'zaitun', 'onyx', 'kustom',
     // v43z188: palet baru
-    'laut', 'anggur', 'giok', 'bara', 'senja', 'samudra', 'lavender', 'tembaga', 'arang', 'pasir', 'fajar', 'hutan', 'terakota', 'mutiara', 'cendana', 'biruangkasa', 'magenta', 'perunggu', 'batu'];
+    'laut', 'anggur', 'giok', 'bara', 'senja', 'samudra', 'lavender', 'tembaga', 'arang', 'pasir', 'fajar', 'hutan', 'terakota', 'mutiara', 'cendana', 'biruangkasa', 'magenta', 'perunggu', 'batu',
+  // v43z219: palet Premium
+  'navyemas', 'zamrudemas', 'unguroseg', 'marunemas', 'biruroyal', 'hitamemas', 'tealemas', 'cokelatemas', 'burgundyrose'];
 // v43z188: palet acak tanpa batas = 'x' + angka 0..999999 (warna dihitung dari angka itu di sisi tampilan)
-const HURUF = ['klasik', 'modern', 'anggun'];
-const HIASAN = ['medali', 'segel', 'laurel', 'pita', 'bintang', 'tanpa'];
+const HURUF = ['klasik', 'modern', 'anggun', 'playfair', 'montserrat', 'skrip', 'skrip2'];   // v43z219: 4 huruf Premium
+const HIASAN = ['medali', 'segel', 'laurel', 'pita', 'bintang', 'tanpa', 'laurelpita'];   // v43z219: medali premium + laurel
 const pilihSah = (v, daftar, bawaan) => daftar.indexOf(String(v || '')) >= 0 ? String(v) : bawaan;
 const desainSah = (v) => {
     const s = String(v || '');
@@ -58,6 +66,9 @@ const TIPE = ['semua_lulus', 'peringkat_nilai', 'peringkat_literasi', 'peringkat
 const MAKS_KATEGORI = 12;
 const MAKS_GAMBAR = 260000; // panjang data URL (± 190 KB gambar)
 const RE_GAMBAR = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+// v43z219: pustaka bingkai unggahan (gambar A4 landscape hasil olahan di peramban; maks. 5 bingkai per guru)
+const MAKS_BINGKAI = 5;
+const MAKS_BINGKAI_IMG = 520000; // panjang data URL (± 380 KB gambar)
 // ---------------- bawaan ----------------
 function kategoriBawaan() {
     return [
@@ -79,7 +90,7 @@ function configBawaan(namaGuru) {
         program: 'Ujian Literasi dan Numerasi', kop: '', awalanNomor: 'SERT-LITNUM', logo: true,
         tahunAjaran: '', tanggal: '',
         penandatangan: { nama: String(namaGuru || ''), labelNip: 'NIP PPPK', nip: '', jabatan: 'Guru Mata Pelajaran' },
-        ttd: '', cap: { mode: 'otomatis', img: '' },
+        ttd: '', cap: { mode: 'otomatis', img: '' }, bingkaiUnggah: [],
         kategori: kategoriBawaan()
     };
 }
@@ -89,6 +100,27 @@ const teksPanjang = (v, m) => String(v == null ? '' : v).replace(/[\u0000-\u0009
 const angka = (v, min, max, def) => { const n = Number(v); return isNaN(n) ? def : Math.max(min, Math.min(max, n)); };
 const tanggalSah = (v) => { const t = String(v || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(t) && !isNaN(Date.parse(t)) ? t : ''; };
 const gambarSah = (v) => { const t = String(v || '').trim(); return t.length <= MAKS_GAMBAR && RE_GAMBAR.test(t) ? t : ''; };
+// v43z219: pustaka bingkai unggahan: [{ id, nama, img, teks: 'gelap'|'terang', panel }]
+const bingkaiLibSah = (v) => {
+    const hasil = [], lihat = {};
+    (Array.isArray(v) ? v : []).forEach((b) => {
+        if (!b || typeof b !== 'object' || hasil.length >= MAKS_BINGKAI)
+            return;
+        const id = /^[a-z0-9]{1,12}$/.test(String(b.id || '')) ? String(b.id) : '';
+        const img = String(b.img || '').trim();
+        if (!id || lihat[id] || img.length > MAKS_BINGKAI_IMG || !RE_GAMBAR.test(img))
+            return;
+        lihat[id] = 1;
+        hasil.push({ id, nama: teks(b.nama, 40) || 'Bingkai ' + (hasil.length + 1), img, teks: String(b.teks) === 'terang' ? 'terang' : 'gelap', panel: b.panel === true || String(b.panel) === 'true' });
+    });
+    return hasil;
+};
+const bingkaiData_ = (cfg, k) => {
+    if (!k || !/^unggah-/.test(String(k.desain || '')) || !k.bingkai)
+        return null;
+    const b = (cfg.bingkaiUnggah || []).find((x) => x.id === k.bingkai);
+    return b ? { img: b.img, teks: b.teks, panel: !!b.panel } : null;
+};
 const idAman = (v) => /^[A-Za-z0-9_]{1,24}$/.test(String(v || '')) ? String(v) : '';
 const acak = () => 'K_' + Math.random().toString(36).slice(2, 8);
 function bersihKategori(raw, lama) {
@@ -113,8 +145,9 @@ function bersihKategori(raw, lama) {
             skop: String(k.skop) === 'kelas' ? 'kelas' : 'jenjang',
             siswaIds: (Array.isArray(k.siswaIds) ? k.siswaIds : []).map((x) => String(x).slice(0, 40)).filter(Boolean).slice(0, 1000),
             desain: desainSah(k.desain) || (asal ? asal.desain : 'klasik-emas'),
+            bingkai: /^[a-z0-9]{1,12}$/.test(String(k.bingkai || '')) ? String(k.bingkai) : '',
             warna: warnaSah(k.warna),
-            huruf: pilihSah(k.huruf, HURUF, asal && asal.huruf ? asal.huruf : 'klasik'),
+            huruf: /^g-[a-z0-9-]{2,40}$/.test(String(k.huruf || '')) ? String(k.huruf) : pilihSah(k.huruf, HURUF, asal && asal.huruf ? asal.huruf : 'klasik'),
             hiasan: pilihSah(k.hiasan, HIASAN, asal && asal.hiasan ? asal.hiasan : 'medali'),
             judul: teks(k.judul, 50).toUpperCase() || (asal ? asal.judul : 'SERTIFIKAT PENGHARGAAN'),
             teks: teksPanjang(k.teks, 320) || (asal ? asal.teks : 'atas pencapaiannya dalam kegiatan latihan soal Kelas IX.')
@@ -140,6 +173,16 @@ function bersihKategori(raw, lama) {
     });
     return hasil;
 }
+// v43z219: bingkai yang dipakai kategori harus ada di pustaka; bila tidak, kembali ke bingkai bawaan
+function kategoriSah_(daftar, lib) {
+    return daftar.map((k) => {
+        if (k.bingkai && !lib.some((b) => b.id === k.bingkai))
+            k.bingkai = '';
+        if (/^unggah-/.test(String(k.desain || '')) && !k.bingkai)
+            k.desain = 'klasik-' + String(k.desain).slice(7);
+        return k;
+    });
+}
 function bersihkanConfig(raw, lama, namaGuru) {
     raw = raw && typeof raw === 'object' ? raw : {};
     const dasar = lama || configBawaan(namaGuru);
@@ -148,6 +191,7 @@ function bersihkanConfig(raw, lama, namaGuru) {
     const c = raw.cap && typeof raw.cap === 'object' ? raw.cap : {};
     const modeCap = ['otomatis', 'unggah', 'tanpa'].indexOf(String(c.mode)) >= 0 ? String(c.mode) : 'otomatis';
     const imgCap = gambarSah(c.img);
+        const bingkaiLib = bingkaiLibSah(raw.bingkaiUnggah);
     const kunciStatus = /^[A-Za-z0-9_]{1,24}:[A-Za-z0-9_.:\-]{1,40}$/;
     const status = {};
     if (raw.status && typeof raw.status === 'object')
@@ -197,7 +241,8 @@ function bersihkanConfig(raw, lama, namaGuru) {
         },
         ttd: gambarSah(raw.ttd),
         cap: { mode: modeCap === 'unggah' && !imgCap ? 'otomatis' : modeCap, img: imgCap },
-        kategori: bersihKategori(raw.kategori, dasar.kategori)
+        bingkaiUnggah: bingkaiLib,
+        kategori: kategoriSah_(bersihKategori(raw.kategori, dasar.kategori), bingkaiLib)
     };
 }
 function ambilConfig(D, guru) {
@@ -526,7 +571,7 @@ function sertifikatAksi(action, data, D, simpan) {
                 } // berhak, tetapi belum diterbitkan oleh guru
                 const v = terkunci ? { peringkat: e.p, rata: e.r == null ? 0 : e.r, lit: e.l, num: e.n, percobaan: e.c, nomor: e.no || nomorSertifikat(g.id, k, saya.id, cfg) }
                     : { peringkat: p.peringkat, rata: saya.rata, lit: saya.lit, num: saya.num, percobaan: saya.percobaan, nomor: nomorSertifikat(g.id, k, saya.id, cfg) };
-                sertifikat.push({ kategori: { id: k.id, nama: k.nama, desain: k.desain, warna: k.warna, huruf: k.huruf || 'klasik', hiasan: k.hiasan || 'medali', judul: k.judul, teks: k.teks, tipe: k.tipe }, ...v, waktu: e ? e.w : '' });
+                sertifikat.push({ kategori: { id: k.id, nama: k.nama, desain: k.desain, warna: k.warna, huruf: k.huruf || 'klasik', hiasan: k.hiasan || 'medali', judul: k.judul, teks: k.teks, tipe: k.tipe, bingkaiData: bingkaiData_(cfg, k) }, ...v, waktu: e ? e.w : '' });
             });
             daftar.push({
                 guruId: String(g.id), guruNama: String(g.nama || ''),
