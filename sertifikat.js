@@ -441,9 +441,30 @@ const Sertifikat = (function () {
         <button type="button" class="sr-btn" data-act="edit" data-i="${i}"><i class="fa-solid fa-pen"></i> Atur lanjutan</button>
         ${k.bawaan ? '' : `<button type="button" class="sr-btn bahaya" data-act="hapus-k" data-i="${i}"><i class="fa-solid fa-trash"></i> Hapus</button>`}</div></article>`;
   }
+  // v43z225 — ENAM DESAIN ASLI tampil sebagai sertifikat di bagian paling atas tab Kategori & Desain (hanya tampilan; tidak menyimpan apa pun)
+  const ENAM_ASLI = ['aslikerajaan-navyemas', 'aslideco-zamrudemas', 'aslicincin-unguroseg', 'asligelombang-safir', 'aslidamask-anggur', 'aslisinar-hitamemas'];
+  function kAsli(id) {
+    const dasar = (G.cfg.kategori && G.cfg.kategori[0]) || {};
+    return Object.assign({}, dasar, { desain: id, bingkai: '', hiasan: 'medali', huruf: 'klasik', judul: 'SERTIFIKAT', warna: dasar.warna || WARNA_AWAL, tipe: 'semua_lulus', n: 3 });
+  }
+  function htmlEnamAsli() {
+    let h = '';
+    ENAM_ASLI.forEach((id, g) => {
+      let svg = ''; try { svg = swatch(kAsli(id)); } catch (e) { svg = ''; }
+      h += `<button type="button" class="sr-asli-i" data-act="asli-pv" data-g="${g}" title="Pratinjau besar"><div class="sr-kc-sw">${svg}</div><b>${esc(P.namaDesain(id, null))}</b></button>`;
+    });
+    return `<div class="sr-bk sr-asli"><div class="sr-lbl"><i class="fa-solid fa-award"></i> Enam desain sertifikat</div><div class="sr-asli-grid">${h}</div></div>`;
+  }
+  function pratinjauAsli(g) {
+    const id = ENAM_ASLI[g]; if (!id) return;
+    let svg = ''; try { svg = swatch(kAsli(id)); } catch (e) { svg = ''; }
+    bukaModal({ lebar: true, ikon: 'fa-eye', judul: 'Desain: ' + P.namaDesain(id, null), sub: 'Contoh dengan nama siswa contoh.',
+      body: `<div class="sr-kertas sr-kc-sw">${svg}</div>`,
+      foot: '<span class="sr-sp"></span><button type="button" class="sr-btn" data-act="tutup">Tutup</button>' });
+  }
   function panelDesain() {
     const c = G.cfg, tot = P.infoGaya().length * (P.infoPalet().length + 1) * P.infoHiasan().length * P.infoHuruf().length;
-    return `<div class="sr-panel"><p class="sr-sub">Tiap kategori punya desain sendiri. Tersedia <b>${P.infoGaya().length} gaya</b> × <b>${P.infoPalet().length} palet</b> × <b>${P.infoHiasan().length} hiasan</b> × <b>${P.infoHuruf().length} huruf</b> (± ${tot.toLocaleString('id-ID')} kombinasi) ditambah <b>palet acak tak terbatas</b> dan warna kustom bebas. Buka <b>Galeri tak terbatas</b> untuk menjelajah desain baru tanpa henti.</p>
+    return `<div class="sr-panel">${htmlEnamAsli()}<p class="sr-sub">Tiap kategori punya desain sendiri. Tersedia <b>${P.infoGaya().length} gaya</b> × <b>${P.infoPalet().length} palet</b> × <b>${P.infoHiasan().length} hiasan</b> × <b>${P.infoHuruf().length} huruf</b> (± ${tot.toLocaleString('id-ID')} kombinasi) ditambah <b>palet acak tak terbatas</b> dan warna kustom bebas. Buka <b>Galeri tak terbatas</b> untuk menjelajah desain baru tanpa henti.</p>
       <div class="sr-kc-wrap">${c.kategori.map(htmlKartu).join('')}</div>
       ${htmlPustakaBingkai()}
       <div class="sr-bk sr-prem" style="margin-top:.8rem"><div class="sr-lbl"><i class="fa-solid fa-gem"></i> Desain Premium</div>
@@ -968,6 +989,7 @@ const Sertifikat = (function () {
       else if (a === 'ttd-gambar') bukaPad();
       else if (a === 'ttd-hapus') { G.cfg.ttd = ''; tandaiUbah(); render(); }
       else if (a === 'pv') pratinjau(i);
+      else if (a === 'asli-pv') pratinjauAsli(Number(b.getAttribute('data-g')));
       else if (a === 'edit') bukaEdit(i);
       else if (a === 'tambah') bukaEdit(-1);
       else if (a === 'unduh') unduhSemua(i, b);

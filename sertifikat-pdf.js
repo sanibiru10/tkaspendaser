@@ -1006,7 +1006,7 @@ const SertifikatPdf = (function () {
   }
   // pengelompokan tema untuk pemilih (semua gaya lama + baru)
   const TEMA_GAYA = {
-    premium: 'Premium', elegan: 'Elegan', minimalis: 'Minimalis', mewah: 'Mewah', alam: 'Alam', nusantara: 'Nusantara', modern: 'Modern', sekolah: 'Sekolah & Ceria',
+    asli: 'Desain Asli', premium: 'Premium', elegan: 'Elegan', minimalis: 'Minimalis', mewah: 'Mewah', alam: 'Alam', nusantara: 'Nusantara', modern: 'Modern', sekolah: 'Sekolah & Ceria',
     kklasik: 'Koleksi Klasik', kflora: 'Koleksi Bunga & Daun', knusa: 'Koleksi Nusantara', kgeo: 'Koleksi Geometris', kmewah: 'Koleksi Mewah'
   };
   const GAYA_TEMA = {
@@ -1091,6 +1091,11 @@ const SertifikatPdf = (function () {
   }));
   Object.assign(GAYA_BARU, GAYA_TAMBAHAN);
   Object.assign(GAYA, GAYA_BARU);
+
+  // ---------------- DESAIN ASLI: digambar oleh mesin kanvas sertifikat-gambar.js (tidak diubah) ----------------
+  const ASLI = { aslikerajaan: 'kerajaan', aslideco: 'deco', aslicincin: 'cincin', asligelombang: 'gelombang', aslidamask: 'damask', aslisinar: 'sinar' };
+  const NAMA_ASLI = { aslikerajaan: 'Kerajaan (ukiran sudut)', aslideco: 'Art Deco (kipas)', aslicincin: 'Cincin konsentris', asligelombang: 'Gelombang guilloche', aslidamask: 'Damask klasik', aslisinar: 'Sinar mewah' };
+  Object.keys(ASLI).forEach((id) => { GAYA[id] = Object.assign({}, GAYA.klasik, { nama: NAMA_ASLI[id], ket: 'Desain asli' }); GAYA_TEMA[id] = 'asli'; });
 
   const _cacheTema = {};
   function uraiDesain(id) {
@@ -1418,9 +1423,55 @@ const SertifikatPdf = (function () {
       const im = new Image(); im.onload = () => { _dim[u] = { width: im.naturalWidth || 300, height: im.naturalHeight || 120 }; res(); }; im.onerror = () => res(); im.src = u;
     })));
   }
+  // ---------------- DESAIN ASLI: data, kanvas, pratinjau ----------------
+  const PALET_ASLI = { navyemas: 'navy', zamrudemas: 'zamrud', unguroseg: 'ametis', safir: 'safir', anggur: 'rubi', hitamemas: 'malam' };
+  const gayaAsli = (d) => { const u = uraiDesain(d.desain); return u && !u.legacy && ASLI[u.gaya] ? u : null; };
+  async function kanvasAsli(d, skala) {
+    const u = gayaAsli(d), p = d.penandatangan || {}, sek = d.sekolah || {}, cap = d.cap || {};
+    let palet = PALET_ASLI[u.palet], kustom = null;
+    if (!palet) {   // palet lain: warna utama & aksen dipakai sebagai warna sendiri
+      const w = warnaPalet(u.palet, u.palet === 'kustom' ? d.warna : null);
+      palet = 'kustom'; kustom = { utama: rgbHex(w.u), aksen: rgbHex(w.a) };
+    }
+    const c = document.createElement('canvas');
+    await SertifikatGambar.render(c, {
+      gaya: ASLI[u.gaya], palet, kustom, huruf: d.huruf === 'modern' || d.huruf === 'anggun' ? d.huruf : 'klasik',
+      medali: d.hiasan === 'tanpa' || d.hiasan === 'segel' ? d.hiasan : 'medali', judul: d.judul, label: d.kategoriNama,
+      siswa: { nama: d.nama, kelas: d.kelas, nisn: d.nisn }, peringkat: d.peringkat || 0, kalimat: d.uraian,
+      sekolah: sek.nama, kop2: d.kop || (d.program ? 'Program ' + d.program + ' Kelas 9' : ''), nomor: d.nomor, kota: sek.kota, tanggal: d.tanggalTeks,
+      jabatan: p.jabatan, guruNama: p.nama, guruNip: p.nip, labelNip: p.labelNip, ttd: d.ttd, logo: d.logo !== false,
+      cap: { tampil: cap.mode !== 'tanpa' && !(cap.mode === 'unggah' && cap.img), bentuk: cap.bentuk, teksSekolah: String(sek.nama || '').toUpperCase() }
+    }, { skala });
+    if (cap.mode === 'unggah' && cap.img) {
+      await new Promise((res) => {
+        const im = new Image();
+        im.onload = () => { const s = Math.min(300 / im.width, 300 / im.height), w = im.width * s, h = im.height * s; c.getContext('2d').drawImage(im, 1745 - w / 2, 1438 - h / 2, w, h); res(); };
+        im.onerror = () => res(); im.src = cap.img;
+      });
+    }
+    return c;
+  }
+  const _asli = new Map();
+  let _urutAsli = 0;
+  const svgAsli = (isi, atr) => '<svg ' + atr + 'xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" class="sr-svg" role="img" preserveAspectRatio="xMidYMid meet">' + isi + '</svg>';
+  const gambarAsli = (url) => svgAsli('<image href="' + url + '" x="0" y="0" width="' + W + '" height="' + H + '"/>', '');
+  function pratinjauAsli(d) {
+    const kunci = JSON.stringify(d);
+    if (_asli.has(kunci)) return gambarAsli(_asli.get(kunci));
+    const n = ++_urutAsli;
+    kanvasAsli(Object.assign({}, d), 0.5).then((c) => {
+      const url = c.toDataURL('image/jpeg', 0.9);
+      if (_asli.size > 40) _asli.delete(_asli.keys().next().value);
+      _asli.set(kunci, url);
+      setTimeout(() => document.querySelectorAll('svg[data-asli="' + n + '"]').forEach((el) => { el.outerHTML = gambarAsli(url); }), 0);
+    }).catch((e) => console.error('Pratinjau desain asli gagal', e));
+    return svgAsli('<rect width="' + W + '" height="' + H + '" fill="#f1ede3"/>', 'data-asli="' + n + '" ');
+  }
+
   // v43z220: bila huruf tambahan belum terunduh, pratinjau tampil dulu lalu digambar ulang setelah huruf siap
   let _urutSvg = 0;
   function pratinjauSvg(d, ukur) {
+    if (gayaAsli(d)) return pratinjauAsli(d);
     const doc = new DocSvg(ukur); gambarHalaman(doc, d); const hasil = doc.svg();
     const F = typeof SertifikatFont !== 'undefined' && SertifikatFont.info ? SertifikatFont : null;
     if (!F || !F.info(d.huruf) || F.termuat(d.huruf) || F.gagal(d.huruf) || typeof document === 'undefined') return hasil;
@@ -1440,7 +1491,12 @@ const SertifikatPdf = (function () {
       if (ok.indexOf(false) >= 0 && typeof toast === 'function') toast('Huruf pilihan gagal diunduh (periksa internet). Sementara memakai Playfair.', 'error');
     }
     const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape', compress: true });
-    daftar.forEach((d, i) => { if (i > 0) doc.addPage('a4', 'landscape'); gambarHalaman(doc, d); });
+    for (let i = 0; i < daftar.length; i++) {
+      const d = daftar[i];
+      if (i > 0) doc.addPage('a4', 'landscape');
+      if (gayaAsli(d)) doc.addImage((await kanvasAsli(d, 1)).toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, W, H);
+      else gambarHalaman(doc, d);
+    }
     return doc;
   }
   const namaBerkas = (s) => String(s || 'sertifikat').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9_\- ]+/g, '').trim().replace(/\s+/g, '_').slice(0, 80) || 'sertifikat';

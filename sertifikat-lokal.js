@@ -32,7 +32,7 @@ const GAYA = ['klasik', 'kerajaan', 'gelombang', 'pita', 'surya', 'artdeco', 'ma
     // v43z219: 30 gaya bingkai baru + 'unggah' (bingkai gambar buatan guru)
     'anggun', 'tirai', 'lis', 'tiket', 'pigura', 'sudutlengkung', 'garis', 'siku', 'bilah', 'tepi', 'bulat', 'titik', 'dua', 'ratu', 'permata', 'ukiran', 'sulur', 'padi', 'gunung', 'ombak', 'bambu', 'awan', 'tumpal', 'poleng', 'mendung', 'buku', 'grafik', 'selempang', 'bintang', 'konfeti', 'unggah',
     // v43z219: 5 bingkai Premium
-    'premiumsiku', 'konsentris', 'ganda', 'berlian', 'pitaemas'];
+    'premiumsiku', 'konsentris', 'ganda', 'berlian', 'pitaemas', 'aslikerajaan', 'aslideco', 'aslicincin', 'asligelombang', 'aslidamask', 'aslisinar'];
 // v43z220: koleksi 300 bingkai (q<sudut><tepi>) — sama dengan sertifikat-pdf.js
 ['busur', 'siku', 'kipas', 'ikal', 'kembang', 'daunan', 'rambat', 'teratai', 'kawung', 'pucuk', 'parang', 'catur', 'prisma', 'persegi', 'segienam', 'bintik', 'intan', 'sinar', 'medalion', 'gemintang'].forEach((s) => ['ganda', 'lis', 'trio', 'manik', 'untai', 'jahit', 'alun', 'gerigi', 'dadu', 'dedaunan', 'rantai', 'pita', 'renda', 'sisir', 'rel'].forEach((t) => GAYA.push('q' + s + t)));
 const PALET = ['emas', 'zamrud', 'safir', 'rubi', 'ametis', 'ambar', 'tosca', 'mawar', 'perak', 'kopi', 'nila', 'zaitun', 'onyx', 'kustom',
@@ -72,13 +72,13 @@ const MAKS_BINGKAI_IMG = 520000; // panjang data URL (± 380 KB gambar)
 // ---------------- bawaan ----------------
 function kategoriBawaan() {
     return [
-        { id: 'nilai', bawaan: true, aktif: true, nama: 'Rata-rata Nilai Tertinggi', tipe: 'peringkat_nilai', n: 3, ambang: 0, skop: 'jenjang', siswaIds: [], desain: 'klasik-emas', warna: WARNA_BAWAAN,
+        { id: 'nilai', bawaan: true, aktif: true, nama: 'Rata-rata Nilai Tertinggi', tipe: 'peringkat_nilai', n: 3, ambang: 0, skop: 'jenjang', siswaIds: [], desain: 'aslikerajaan-navyemas', warna: WARNA_BAWAAN,
             judul: 'SERTIFIKAT PRESTASI', teks: 'atas prestasinya meraih Peringkat {peringkat} dengan rata-rata nilai tertinggi {rata} pada Ujian Literasi dan Numerasi Kelas IX.' },
-        { id: 'literasi', bawaan: true, aktif: true, nama: 'Nilai Literasi Tertinggi', tipe: 'peringkat_literasi', n: 3, ambang: 0, skop: 'jenjang', siswaIds: [], desain: 'surya-ambar', warna: WARNA_BAWAAN,
+        { id: 'literasi', bawaan: true, aktif: true, nama: 'Nilai Literasi Tertinggi', tipe: 'peringkat_literasi', n: 3, ambang: 0, skop: 'jenjang', siswaIds: [], desain: 'aslideco-zamrudemas', warna: WARNA_BAWAAN,
             judul: 'SERTIFIKAT PRESTASI', teks: 'atas prestasinya meraih Peringkat {peringkat} dengan nilai Literasi tertinggi {literasi} pada Ujian Literasi dan Numerasi Kelas IX.' },
-        { id: 'numerasi', bawaan: true, aktif: true, nama: 'Nilai Numerasi Tertinggi', tipe: 'peringkat_numerasi', n: 3, ambang: 0, skop: 'jenjang', siswaIds: [], desain: 'geometri-tosca', warna: WARNA_BAWAAN,
+        { id: 'numerasi', bawaan: true, aktif: true, nama: 'Nilai Numerasi Tertinggi', tipe: 'peringkat_numerasi', n: 3, ambang: 0, skop: 'jenjang', siswaIds: [], desain: 'aslicincin-unguroseg', warna: WARNA_BAWAAN,
             judul: 'SERTIFIKAT PRESTASI', teks: 'atas prestasinya meraih Peringkat {peringkat} dengan nilai Numerasi tertinggi {numerasi} pada Ujian Literasi dan Numerasi Kelas IX.' },
-        { id: 'peserta', bawaan: true, aktif: true, nama: 'Peserta Ujian Literasi dan Numerasi', tipe: 'semua_lulus', n: 0, ambang: 0, skop: 'jenjang', siswaIds: [], desain: 'gelombang-safir', warna: WARNA_BAWAAN,
+        { id: 'peserta', bawaan: true, aktif: true, nama: 'Peserta Ujian Literasi dan Numerasi', tipe: 'semua_lulus', n: 0, ambang: 0, skop: 'jenjang', siswaIds: [], desain: 'asligelombang-safir', warna: WARNA_BAWAAN,
             judul: 'SERTIFIKAT PARTISIPASI', teks: 'yang telah mengikuti seluruh rangkaian Ujian Literasi dan Numerasi Kelas IX dengan jujur dan penuh tanggung jawab.' }
     ];
 }
@@ -91,6 +91,7 @@ function configBawaan(namaGuru) {
         tahunAjaran: '', tanggal: '',
         penandatangan: { nama: String(namaGuru || ''), labelNip: 'NIP PPPK', nip: '', jabatan: 'Guru Mata Pelajaran' },
         ttd: '', cap: { mode: 'otomatis', img: '' }, bingkaiUnggah: [],
+        desainAwal: 1,
         kategori: kategoriBawaan()
     };
 }
@@ -183,6 +184,15 @@ function kategoriSah_(daftar, lib) {
         return k;
     });
 }
+// Sekali saja untuk pengaturan lama: kategori bawaan memakai Desain Asli. Hanya desain (gaya + palet) yang diganti.
+// Setelah tersimpan (desainAwal = 1), pilihan guru tidak ditimpa lagi.
+function desainAwal_(raw, daftar) {
+  if (Number(raw.desainAwal) === 1) return daftar;
+  const awal = kategoriBawaan();
+  daftar.forEach((k) => { const b = awal.find((x) => x.id === k.id); if (b) { k.desain = b.desain; k.bingkai = ''; } });
+  return daftar;
+}
+
 function bersihkanConfig(raw, lama, namaGuru) {
     raw = raw && typeof raw === 'object' ? raw : {};
     const dasar = lama || configBawaan(namaGuru);
@@ -242,7 +252,8 @@ function bersihkanConfig(raw, lama, namaGuru) {
         ttd: gambarSah(raw.ttd),
         cap: { mode: modeCap === 'unggah' && !imgCap ? 'otomatis' : modeCap, img: imgCap },
         bingkaiUnggah: bingkaiLib,
-        kategori: kategoriSah_(bersihKategori(raw.kategori, dasar.kategori), bingkaiLib)
+        desainAwal: 1,
+        kategori: kategoriSah_(desainAwal_(raw, bersihKategori(raw.kategori, dasar.kategori)), bingkaiLib)
     };
 }
 function ambilConfig(D, guru) {

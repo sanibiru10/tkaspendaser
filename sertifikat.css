@@ -300,3 +300,13 @@
 
 /* v43z220: galeri huruf */
 .sr-huruf .sr-contoh { display: grid; place-items: center; min-height: 62px; padding: .3rem; overflow: hidden; font-size: 1.35rem; line-height: 1.5; text-align: center; color: var(--sr-biru, #12356e); }
+
+/* v43z225 — enam desain asli di atas tab Kategori & Desain */
+.sr-asli { margin: 0 0 1rem; }
+.sr-asli-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: .6rem; }
+.sr-asli-i { display: flex; flex-direction: column; gap: .5rem; padding: .6rem; border-radius: 18px; border: 1px solid var(--sr-garis, #d9e1ee); background: linear-gradient(180deg, #fff, #fbfcfe); cursor: pointer; text-align: center; font: inherit; color: inherit; min-width: 0; transition: transform .15s, box-shadow .15s; }
+.sr-asli-i:hover { transform: translateY(-2px); box-shadow: 0 14px 28px -18px rgba(15, 42, 82, .6); }
+.sr-asli-i .sr-kc-sw { margin: 0; }
+.sr-asli-i b { font-size: .85rem; }
+@media (max-width: 900px) { .sr-asli-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .sr-asli-grid { grid-template-columns: minmax(0, 1fr); } }
