@@ -102,6 +102,129 @@ const UnduhPembahasan = (() => {
 
   const namaBerkas = (t) => String(t || '').replace(/[\\/:*?"<>|#%]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90) || 'Pembahasan';
 
+  // ---------- gambar: diubah ke data URL supaya benar-benar ikut tergambar di PDF (v43z234) ----------
+  // Penyebab gambar kosong: gambar yang sudah tampil di layar tersimpan di cache browser TANPA header CORS; html2canvas lalu
+  // memuat ulang dengan crossOrigin dan mendapat salinan cache itu, sehingga gagal dan hanya kotak bergaris yang tersisa.
+  // Di sini tiap gambar luar diambil ulang tanpa cache (fetch CORS), dikecilkan, lalu dipasang sebagai data URL.
+  const WAKTU_GAMBAR = 9000;
+  function gambarKeJpeg_(im) {
+    const w0 = im.naturalWidth, h0 = im.naturalHeight;
+    if (!w0 || !h0) throw new Error('Gambar kosong.');
+    const k = Math.min(1, 1200 / Math.max(w0, h0));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.85);
+  }
+  function dataUrlDariBlob_(blob) {
+    return new Promise((ok, gagal) => {
+      const u = URL.createObjectURL(blob), im = new Image();
+      const t = setTimeout(() => { URL.revokeObjectURL(u); gagal(new Error('Waktu habis.')); }, WAKTU_GAMBAR);
+      im.onload = () => { clearTimeout(t); try { ok(gambarKeJpeg_(im)); } catch (e) { gagal(e); } finally { URL.revokeObjectURL(u); } };
+      im.onerror = () => { clearTimeout(t); URL.revokeObjectURL(u); gagal(new Error('Gambar tidak terbaca.')); };
+      im.src = u;
+    });
+  }
+  async function ambilGambar_(url) {
+    try { // cara 1: fetch CORS tanpa cache
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), WAKTU_GAMBAR);
+      let r; try { r = await fetch(url, { mode: 'cors', cache: 'reload', credentials: 'omit', signal: ctl.signal }); } finally { clearTimeout(t); }
+      if (r && r.ok) { const b = await r.blob(); if (/^image\//i.test(b.type)) return await dataUrlDariBlob_(b); }
+    } catch (e) { /* lanjut ke cara 2 */ }
+    return new Promise((ok, gagal) => { // cara 2: elemen Image ber-crossOrigin dengan alamat dibedakan (menghindari cache tanpa CORS)
+      const im = new Image(); im.crossOrigin = 'anonymous';
+      const t = setTimeout(() => gagal(new Error('Waktu habis.')), WAKTU_GAMBAR);
+      im.onload = () => { clearTimeout(t); try { ok(gambarKeJpeg_(im)); } catch (e) { gagal(e); } };
+      im.onerror = () => { clearTimeout(t); gagal(new Error('Gambar tidak dapat dimuat.')); };
+      im.src = url + (url.indexOf('?') === -1 ? '?' : '&') + 'pdf=' + Date.now();
+    });
+  }
+  // Mengembalikan jumlah gambar yang tetap tidak bisa dimuat (diganti keterangan singkat, bukan kotak kosong).
+  async function sematkanGambar_(area) {
+    const daftar = Array.from(area.querySelectorAll('img')).filter((im) => {
+      const sr = im.getAttribute('src') || '';
+      if (!/^https?:/i.test(sr)) return false; // data:, blob:, dan berkas lokal tidak perlu diubah
+      try { return new URL(sr, location.href).origin !== location.origin; } catch (e) { return false; }
+    });
+    let gagal = 0, i = 0;
+    const kerja = async () => {
+      while (i < daftar.length) {
+        const im = daftar[i++];
+        const kandidat = [im.getAttribute('src')], id = im.getAttribute('data-drive-id');
+        if (id && typeof kandidatUrlDrive_ === 'function') kandidatUrlDrive_(id).forEach((u) => { if (kandidat.indexOf(u) === -1) kandidat.push(u); });
+        let hasil = '';
+        for (const u of kandidat) { try { hasil = await ambilGambar_(u); } catch (e) { hasil = ''; } if (hasil) break; }
+        if (hasil) { im.removeAttribute('data-drive-id'); im.removeAttribute('data-drive-tahap'); im.src = hasil; }
+        else {
+          gagal++;
+          const ph = document.createElement('div'); ph.textContent = '[Gambar tidak dapat dimuat ke PDF - lihat di aplikasi]';
+          ph.style.cssText = 'display:inline-block;padding:1.5mm 3mm;margin:1mm 0;border:.2mm dashed #bbb;color:#6b7686;font:italic 8.5pt Poppins,sans-serif;background:#fafbfd';
+          im.replaceWith(ph);
+        }
+      }
+    };
+    await Promise.all([kerja(), kerja(), kerja(), kerja()]);
+    return gagal;
+  }
+
+  // ---------- pemotong halaman: potong hanya di celah kosong antar baris (v43z234) ----------
+  // html2pdf memotong kanvas tepat di batas halaman sehingga baris teks bisa terbelah. Di sini batas dicari ke atas sampai
+  // menemukan deretan baris piksel tanpa tinta (celah antar baris/paragraf), lalu halaman dipotong di situ.
+  function cariPotong_(ctx, W, yNom, jendela, minRun) {
+    const y0 = Math.max(0, yNom - jendela), h = yNom - y0;
+    if (h <= minRun) return yNom;
+    const d = ctx.getImageData(0, y0, W, h).data;
+    const x1 = Math.floor(W * 0.04), x2 = Math.floor(W * 0.96);
+    const aman = new Uint8Array(h);
+    for (let r = 0; r < h; r++) {
+      let ok = 1; const dasar = r * W * 4;
+      for (let x = x1; x < x2; x += 2) { const i = dasar + x * 4; if (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < 205) { ok = 0; break; } }
+      aman[r] = ok;
+    }
+    let terbaik = null, mulai = -1;
+    for (let r = 0; r <= h; r++) {
+      const a = r < h && aman[r] === 1;
+      if (a && mulai < 0) mulai = r;
+      if (!a && mulai >= 0) { if (r - mulai >= minRun) terbaik = { mulai, akhir: r }; mulai = -1; } // deretan terendah yang cukup tebal menang
+    }
+    if (!terbaik) return yNom;
+    return y0 + terbaik.akhir - Math.min(Math.floor((terbaik.akhir - terbaik.mulai) / 2), 8);
+  }
+  function areaKosong_(ctx, W, y0, y1) {
+    const h = y1 - y0; if (h <= 0) return true;
+    const d = ctx.getImageData(0, y0, W, h).data;
+    for (let i = 0; i < d.length; i += 16) { if (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < 235) return false; }
+    return true;
+  }
+  async function buatPdfPintar_(area, opt, beriFooter) {
+    const canvas = await window.html2pdf().set(opt).from(area).toCanvas().get('canvas');
+    if (!canvas || !canvas.width || !canvas.height) throw new Error('Kanvas dokumen kosong.');
+    const kecil = document.createElement('canvas'); kecil.width = 8; kecil.height = 8;
+    const kg = kecil.getContext('2d'); kg.fillStyle = '#fff'; kg.fillRect(0, 0, 8, 8);
+    const pdf = await window.html2pdf().set(opt).from(kecil, 'canvas').toPdf().get('pdf'); // hanya untuk mendapat objek jsPDF dengan pengaturan yang sama
+    if (!pdf || typeof pdf.addImage !== 'function') throw new Error('Objek PDF tidak tersedia.');
+    const mt = opt.margin[0], ml = opt.margin[1], mb = opt.margin[2], mr = opt.margin[3];
+    const lebarMm = pdf.internal.pageSize.getWidth() - ml - mr, tinggiMm = pdf.internal.pageSize.getHeight() - mt - mb;
+    const W = canvas.width, H = canvas.height, ctx = canvas.getContext('2d');
+    const tinggiHal = Math.floor(W * tinggiMm / lebarMm), jendela = Math.floor(tinggiHal * 0.25);
+    const potongan = []; let awal = 0;
+    while (awal < H) {
+      let akhir = awal + tinggiHal;
+      if (akhir >= H) akhir = H; else akhir = cariPotong_(ctx, W, akhir, Math.min(jendela, akhir - awal - 10), 4);
+      if (akhir <= awal) akhir = Math.min(H, awal + tinggiHal);
+      potongan.push([awal, akhir]); awal = akhir;
+    }
+    while (potongan.length > 1 && areaKosong_(ctx, W, potongan[potongan.length - 1][0], potongan[potongan.length - 1][1])) potongan.pop(); // buang halaman akhir yang kosong
+    const hal = document.createElement('canvas'), hg = hal.getContext('2d');
+    potongan.forEach((pt, n) => {
+      const a = pt[0], h = pt[1] - pt[0];
+      hal.width = W; hal.height = h; hg.fillStyle = '#fff'; hg.fillRect(0, 0, W, h); hg.drawImage(canvas, 0, a, W, h, 0, 0, W, h);
+      if (n > 0) pdf.addPage();
+      pdf.addImage(hal.toDataURL('image/jpeg', (opt.image && opt.image.quality) || 0.88), 'JPEG', ml, mt, lebarMm, h * lebarMm / W, undefined, 'FAST');
+    });
+    beriFooter(pdf);
+    return pdf.output('blob');
+  }
+
   // ---------- unduh ----------
   async function unduh() {
     if (sibuk) return;
@@ -122,17 +245,19 @@ const UnduhPembahasan = (() => {
       // letakkan label (Jawaban Anda / Kunci) sebelum teks opsi, sama seperti cetak detail guru
       area.querySelectorAll('.opsi-item').forEach((it) => { const tag = it.querySelector('.dj-tag'), isi = it.querySelector('.opsi-konten'); if (tag && isi) it.insertBefore(tag, isi); });
       renderMatika(area);
+      if (sub) sub.textContent = 'Memuat gambar soal...';
+      const gagalGambar = await sematkanGambar_(area);
+      if (sub) sub.textContent = 'Menyiapkan PDF, mohon tunggu...';
       const gambar = Array.from(area.querySelectorAll('img')).filter((im) => !im.complete).map((im) => new Promise((r) => { im.addEventListener('load', r); im.addEventListener('error', r); }));
       await Promise.race([Promise.all(gambar), new Promise((r) => setTimeout(r, 6000))]);
       const opt = {
         margin: [13, 14, 18, 14], image: { type: 'jpeg', quality: 0.88 },
         html2canvas: { scale: 1.7, useCORS: true, backgroundColor: '#ffffff', logging: false },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
-        pagebreak: { mode: ['css', 'legacy'], avoid: ['.dj-card', '.up-cover', '.up-peserta', '.up-sekat'] }
+        pagebreak: { mode: ['css', 'legacy'], avoid: ['.dj-card', '.up-cover', '.up-peserta', '.up-sekat', '.up-ringkas', '.dj-head', '.opsi-item', '.dj-jodoh-row', '.dj-uraian', '.katex-display', 'img'] }
       };
       const sekolah = namaSekolah();
-      const kerja = window.html2pdf().set(opt).from(area).toPdf();
-      await kerja.get('pdf').then((pdf) => {
+      const beriFooter = (pdf) => {
         const n = pdf.internal.getNumberOfPages(), W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight();
         for (let i = 1; i <= n; i++) {
           pdf.setPage(i);
@@ -142,12 +267,20 @@ const UnduhPembahasan = (() => {
           pdf.text('Halaman ' + i + ' dari ' + n, W - 14, H - 8, { align: 'right' });
         }
         try { pdf.setProperties({ title: 'Pembahasan ' + (meta.judul || ''), author: sekolah, creator: sekolah }); } catch (e) { /* abaikan */ }
-      });
-      const blob = await kerja.outputPdf('blob');
+      };
+      let blob = null;
+      try { blob = await buatPdfPintar_(area, opt, beriFooter); }
+      catch (e) { console.warn('Pemotong halaman cerdas gagal, memakai cara standar:', e); blob = null; }
+      if (!blob) { // cadangan: cara lama (potong per tinggi halaman)
+        const kerja = window.html2pdf().set(opt).from(area).toPdf();
+        await kerja.get('pdf').then(beriFooter);
+        blob = await kerja.outputPdf('blob');
+      }
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
       a.download = namaBerkas('Pembahasan - ' + (meta.judul || '') + (u.nama ? ' - ' + u.nama : '')) + '.pdf';
       document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
       toast('PDF pembahasan berhasil dibuat.', 'success');
+      if (gagalGambar) toast(gagalGambar + ' gambar tidak dapat dimuat ke PDF (diganti keterangan). Gambar tetap bisa dilihat di aplikasi.', 'info');
     } catch (e) {
       console.error(e);
       toast('PDF gagal dibuat: ' + ((e && e.message) || e), 'error');

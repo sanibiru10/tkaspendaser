@@ -11,6 +11,7 @@
     padding: .4rem .45rem calc(.4rem + env(safe-area-inset-bottom, 0px)); gap: 2px;
     border-top: 1px solid rgba(201,154,69,.55); border-radius: 22px 22px 0 0;
     background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(251,247,236,.98));
+    -webkit-backdrop-filter: none; backdrop-filter: none;
     box-shadow: 0 -12px 32px rgba(24,48,84,.16), 0 -1px 0 rgba(255,255,255,.9) inset;
   }
   #guru-portal #bottom-nav-guru button:not(#_):not(#__) {

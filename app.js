@@ -2747,13 +2747,14 @@ function pengaitPemeliharaan_(action, hasil) {
 
 async function api(action, payload) {
   const body = Object.assign({ action }, payload || {});
+  const senyap = body._senyap === true; delete body._senyap; // penarikan otomatis: tanpa garis loading, penanda tidak dikirim ke server
   // MODE LATIHAN (v43z150): permintaan milik latihan (ujianId 'LAT:...' / sesiId 'LAT_...') dikerjakan di perangkat, tidak dikirim ke server.
   // Ping tetap dikirim (tanpa ujianId) supaya kunci perangkat/blokir akun tetap berjalan seperti biasa.
   if (action === 'ping' && String(body.ujianId || '').indexOf('LAT:') === 0) body.ujianId = '';
   else if (LocalBackend.latihanCocok(action, body)) return LocalBackend.latihanRoute(action, body);
   try { if (!body.tokenGuru && state && state.user && state.user.role === 'guru' && state.user.tokenGuru) body.tokenGuru = state.user.tokenGuru; } catch (e) { /* abaikan */ }
   try { if (!body.tokenSiswa && state && state.user && state.user.role === 'siswa' && state.user.tokenSiswa) body.tokenSiswa = state.user.tokenSiswa; } catch (e) { /* abaikan */ }
-  mulaiLoading();
+  if (!senyap) mulaiLoading();
   try {
     if (!modeServerAktif()) {
       try {
@@ -2784,7 +2785,7 @@ async function api(action, payload) {
     toast('Gagal terhubung ke server: ' + errTerakhir.message, 'error');
     return { ok: false, error: String(errTerakhir) };
   } finally {
-    selesaiLoading();
+    if (!senyap) selesaiLoading();
   }
 }
 
@@ -4679,12 +4680,12 @@ const UI = {
       'tab-dashboard': () => Guru.muatDashboard(),
       'tab-bank-soal': () => Guru.muatBankSoal(),
       'tab-ujian': () => Guru.muatDaftarUjian(),
-      'tab-siswa': () => Guru.muatDaftarSiswa(),
+      'tab-siswa': () => Guru.muatDaftarSiswa({ senyap: true }),
       'tab-rekap': () => { if (document.getElementById('pilih-ujian-rekap').value) return Guru.muatRekap(); return false; },
       'tab-analisis': () => { if (document.getElementById('pilih-ujian-analisis').value) return Guru.muatAnalisisSoal(); return false; },
       'tab-pelanggaran': () => { if (document.getElementById('pilih-ujian-log').value) return Guru.muatLogPelanggaran(); return false; },
       'tab-pemantauan': () => { if (document.getElementById('pilih-ujian-pemantauan').value) return Guru.muatPemantauan(); return false; },
-      'tab-login': () => Guru.muatStatusLogin()
+      'tab-login': () => Guru.muatStatusLogin({ senyap: true })
     };
     const fn = refreshMap[tabId];
     if (!fn) return;
@@ -7844,10 +7845,15 @@ const Guru = {
   },
 
   // ---------------- SISWA ----------------
-  async muatDaftarSiswa() {
-    const res = await api('getDaftarSiswa', {});
+  async muatDaftarSiswa(opsi) {
+    const senyap = !!(opsi && opsi.senyap === true); // true = penarikan otomatis berkala
+    const res = await api('getDaftarSiswa', senyap ? { _senyap: true } : {});
     const cont = document.getElementById('daftar-siswa');
-    if (!res.ok) return gagalMuat_(cont, 'Gagal memuat.');
+    if (!res.ok) {
+      // penarikan otomatis yang gagal sesaat: biarkan daftar yang sedang tampil, jangan diganti pesan galat
+      if (senyap && (state.guru.daftarSiswa || []).length) return false;
+      return gagalMuat_(cont, 'Gagal memuat.');
+    }
     state.guru.daftarSiswa = res.data;
     Guru.perbaruiDaftarKelas();
     Guru.renderTabelSiswa();
@@ -7855,11 +7861,13 @@ const Guru = {
 
   perbaruiDaftarKelas() {
     const kelasUnik = [...new Set((state.guru.daftarSiswa || []).map(s => s.kelas).filter(Boolean))].sort();
+    const kunciKelas = kelasUnik.join('\u0001');
     const datalist = document.getElementById('daftar-kelas-siswa');
-    if (datalist) datalist.innerHTML = kelasUnik.map(k => `<option value="${escapeHtml_(k)}">`).join('');
+    if (datalist && datalist.dataset.kelasKey !== kunciKelas) { datalist.innerHTML = kelasUnik.map(k => `<option value="${escapeHtml_(k)}">`).join(''); datalist.dataset.kelasKey = kunciKelas; }
     ['filter-kelas-siswa', 'filter-kelas-login'].forEach(id => {
       const select = document.getElementById(id);
-      if (!select) return;
+      if (!select || select.dataset.kelasKey === kunciKelas) return; // daftar kelas sama: jangan tulis ulang (dropdown yang terbuka tidak menutup)
+      select.dataset.kelasKey = kunciKelas;
       const nilaiSaatIni = select.value;
       select.innerHTML = '<option value="">Semua Kelas</option>' + kelasUnik.map(k => `<option value="${escapeHtml_(k)}">${escapeHtml_(k)}</option>`).join('');
       select.value = kelasUnik.includes(nilaiSaatIni) ? nilaiSaatIni : '';
@@ -7918,9 +7926,10 @@ const Guru = {
     const hit = { aktif: 0, idle: 0, belum: 0 };
     dasar.forEach(s => { hit[Guru.statusLoginSiswa_(s)]++; });
     const ring = document.getElementById('ringkas-login-siswa');
-    if (ring) ring.innerHTML = semua.length
+    const htmlRing = semua.length
       ? `<span class="sw-chip sw-chip-aktif"><i class="sw-dot sw-dot-aktif"></i><b>${hit.aktif}</b> sedang login</span><span class="sw-chip sw-chip-idle"><i class="sw-dot sw-dot-idle"></i><b>${hit.idle}</b> login, tidak aktif</span><span class="sw-chip sw-chip-belum"><i class="sw-dot sw-dot-belum"></i><b>${hit.belum}</b> belum login</span><span class="sw-chip sw-chip-total">dari <b>${dasar.length}</b> siswa</span>`
       : '';
+    if (ring && ring._htmlTerakhir !== htmlRing) { ring._htmlTerakhir = htmlRing; ring.innerHTML = htmlRing; }
 
     const lolosLogin = (s) => {
       const st = Guru.statusLoginSiswa_(s);
@@ -7968,9 +7977,13 @@ const Guru = {
       isi = data.map(Guru._barisSiswaHtml_).join('');
     }
 
-    cont.innerHTML = (jmlBlokir ? `<p class="subtitle sw-info-blokir"><i class="fa-solid fa-ban"></i> <strong>${jmlBlokir}</strong> akun siswa sedang diblokir (tidak bisa mengikuti kuis).</p>` : '') +
+    const htmlTabel = (jmlBlokir ? `<p class="subtitle sw-info-blokir"><i class="fa-solid fa-ban"></i> <strong>${jmlBlokir}</strong> akun siswa sedang diblokir (tidak bisa mengikuti kuis).</p>` : '') +
       `<div class="sw-tabel-bungkus"><table class="ledger"><thead><tr><th>Foto</th><th>Username</th><th>Password</th><th>Nama</th><th>NISN</th><th>Kelas</th><th>Status Login</th><th></th></tr></thead><tbody>` +
       isi + `</tbody></table></div>`;
+    // Isi sama dengan yang sedang tampil (dan tabelnya masih ada): jangan digambar ulang -> tanpa kedip & posisi gulir tetap.
+    if (cont._htmlTerakhir === htmlTabel && cont.querySelector('table.ledger')) return;
+    cont._htmlTerakhir = htmlTabel;
+    cont.innerHTML = htmlTabel;
   },
 
   bukaEditSiswa(id) {
@@ -8198,10 +8211,15 @@ const Guru = {
   // ID yang sedang memegang kunci + kapan terakhir aktif), supaya guru tidak
   // perlu menebak dari tab Data Siswa -- dan bisa "Buka Kunci Akun" di sini kalau
   // siswa perlu pindah HP/komputer.
-  async muatStatusLogin() {
-    const res = await api('getDaftarSiswa', {});
+  async muatStatusLogin(opsi) {
+    const senyap = !!(opsi && opsi.senyap === true); // true = penarikan otomatis berkala
+    const res = await api('getDaftarSiswa', senyap ? { _senyap: true } : {});
     const cont = document.getElementById('tabel-status-login');
-    if (!res.ok) return gagalMuat_(cont, 'Gagal memuat.');
+    if (!res.ok) {
+      // penarikan otomatis yang gagal sesaat: biarkan tabel yang sedang tampil
+      if (senyap && (state.guru.daftarSiswa || []).length) return false;
+      return gagalMuat_(cont, 'Gagal memuat.');
+    }
     state.guru.daftarSiswa = res.data;
     Guru.perbaruiDaftarKelas();
     Guru.renderTabelStatusLogin();
@@ -8217,7 +8235,7 @@ const Guru = {
     tampilkanInfoFilter_('cari-login-info', data.length, semua.length);
     if (semua.length === 0) { cont.innerHTML = '<p class="subtitle">Belum ada data siswa.</p>'; return; }
     if (data.length === 0) { cont.innerHTML = `<p class="subtitle">Tidak ada siswa yang cocok${filterKelas ? ` di kelas "${escapeHtml_(filterKelas)}"` : ''} dengan pencarian ini.</p>`; return; }
-    cont.innerHTML = `<div class="sw-tabel-bungkus"><table class="ledger"><thead><tr><th>Nama</th><th>Kelas</th><th>Username</th><th>Status</th><th>Device ID Terkunci</th><th>Terakhir Aktif</th><th></th></tr></thead><tbody>` +
+    const htmlLogin = `<div class="sw-tabel-bungkus"><table class="ledger"><thead><tr><th>Nama</th><th>Kelas</th><th>Username</th><th>Status</th><th>Device ID Terkunci</th><th>Terakhir Aktif</th><th></th></tr></thead><tbody>` +
       data.map(s => `<tr>
         <td class="sw-nama">${escapeHtml_(s.nama)}</td><td class="sw-kelas"><span class="sw-kelas-pil">${escapeHtml_(s.kelas)}</span></td><td class="sw-user"><span class="sw-kode">${escapeHtml_(s.username)}</span></td>
         <td class="sw-status"><span class="badge sl-st ${s.online ? 'sl-kunci' : 'sl-bebas'}"><i class="fa-solid ${s.online ? 'fa-lock' : 'fa-lock-open'}"></i> ${s.online ? 'Terkunci' : 'Bebas'}</span></td>
@@ -8231,6 +8249,10 @@ const Guru = {
         dsb.) sementara statusnya masih "Terkunci", klik <strong>"Buka Kunci Akun"</strong> di baris siswa
         tersebut agar ia bisa login dari perangkat yang baru.
       </span></p>`;
+    // Isi sama dengan yang sedang tampil (dan tabelnya masih ada): jangan digambar ulang -> tanpa kedip & posisi gulir tetap.
+    if (cont._htmlTerakhir === htmlLogin && cont.querySelector('table.ledger')) return;
+    cont._htmlTerakhir = htmlLogin;
+    cont.innerHTML = htmlLogin;
   },
 
   async tambahSiswaManual() {
@@ -11195,6 +11217,7 @@ document.addEventListener('visibilitychange', () => {
     jadwal = null;
     document.querySelectorAll('table.ledger').forEach(t => {
       if (t.dataset.kartu === '0') return;
+      if (t.dataset.kartu === '1' && !t.querySelector('td:not([data-label]):not(.td-penuh)')) return; // semua sel sudah berlabel: lewati
       const ths = Array.from(t.querySelectorAll('thead tr:first-child > th, tr:first-child > th'));
       if (!ths.length || (ths.length > 8 && !t.closest('#tabel-rekap'))) { t.dataset.kartu = '0'; return; }
       t.classList.add('ledger-kartu'); t.dataset.kartu = '1';
@@ -11207,7 +11230,7 @@ document.addEventListener('visibilitychange', () => {
       });
     });
   }
-  function minta() { if (!jadwal) jadwal = setTimeout(labeli, 80); }
+  function minta() { labeli(); } // segera (sebelum layar digambar), bukan setelah jeda 80 ms
   window.addEventListener('DOMContentLoaded', () => {
     new MutationObserver(minta).observe(document.body, { childList: true, subtree: true });
     minta();
