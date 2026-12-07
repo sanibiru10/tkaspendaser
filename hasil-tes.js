@@ -492,6 +492,8 @@ const HasilTes = (function () {
       const gambar = Array.from(area.querySelectorAll('img')).filter(im => !im.complete).map(im => new Promise(r => { im.addEventListener('load', r); im.addEventListener('error', r); }));
       await Promise.race([Promise.all(gambar), new Promise(r => setTimeout(r, 6000))]);
       const opt = { margin: [13, 14, 16, 14], image: { type: 'jpeg', quality: 0.85 }, html2canvas: { scale: ukuranSkala || 1.6, useCORS: true, backgroundColor: '#ffffff', logging: false }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['.dj-card', 'tr', '.ht-grup', '.cp-banner', '.cp-chip'] } };
+      // v43z241: susun halaman per kartu soal (tidak terbelah di tengah); bila gagal, pakai cara lama di bawah
+      if (window.PdfGuruRapi) { try { return await window.PdfGuruRapi.buat(area, opt); } catch (e) { console.warn('PDF per bagian gagal, memakai cara lama:', e); } }
       return await window.html2pdf().set(opt).from(area).outputPdf('blob');
     } finally { penampung.remove(); }
   }

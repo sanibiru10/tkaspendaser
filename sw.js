@@ -8,16 +8,16 @@
      supaya soal, nilai, dan jawaban ujian selalu langsung dari server.
    Setelah mengganti file aplikasi, naikkan angka VERSI di bawah ini.
    ============================================================================ */
-const VERSI = 'spendaser-v2-hp267';
+const VERSI = 'spendaser-v2-hp272';
 const CACHE_APP = VERSI + '-app';
 const CACHE_CDN = VERSI + '-cdn';
 
 const SHELL = [
   './', 'index.html', 'manifest.json', 'config.js',
-  'style.css', 'anbk.css', 'mobile.css', 'tombol.css', 'hasil-mewah.css', 'popup-blokir.css', 'siswa-mewah.css', 'saran.css', 'siswa-halaman.css', 'pengumuman.css', 'unduh-pembahasan.css', 'unduh-pembahasan-hidup.css', 'unduh-pembahasan-portal.css', 'gulir-kanan.css', 'ujian-modal.css', 'ujian-modal.js', 'memuat-mewah.css', 'survei-petunjuk.css', 'proses-mewah.css', 'dialog-mewah.css', 'blokir-mewah.css', 'blokir-bahaya.css', 'modal-mewah.css', 'rekap-hp.css', 'rapikan-hp.css', 'info-ikon.css', 'menu-siswa.css', 'dashboard-hp.css', 'bilah-guru.css', 'nama-guru-mewah.css', 'keterangan-mewah.css', 'kunci-perangkat-hp.css', 'alasan-blokir.css', 'naik-kelas.css', 'naik-kelas.js', 'arsip-kelas.css', 'arsip-kelas.js', 'nonaktif-siswa.css', 'nonaktif-siswa.js', 'nonaktif-ujian.css', 'nonaktif-ujian.js', 'materi.css', 'materi.js', 'pemeliharaan.css', 'pemeliharaan.js', 'hapus-ganda.js', 'migrasi.js', 'notif-mewah.js', 'notif-mewah.css', 'proses-mewah.js', 'info-ikon.js', 'alasan-blokir.js', 'muat-popup.js', 'menu-siswa.js',
+  'style.css', 'anbk.css', 'mobile.css', 'tombol.css', 'hasil-mewah.css', 'popup-blokir.css', 'siswa-mewah.css', 'saran.css', 'siswa-halaman.css', 'pengumuman.css', 'unduh-pembahasan.css', 'unduh-pembahasan-hidup.css', 'unduh-pembahasan-portal.css', 'pdf-guru-rapi.css', 'gulir-kanan.css', 'ujian-modal.css', 'ujian-modal.js', 'memuat-mewah.css', 'survei-petunjuk.css', 'proses-mewah.css', 'dialog-mewah.css', 'blokir-mewah.css', 'blokir-bahaya.css', 'modal-mewah.css', 'rekap-hp.css', 'rapikan-hp.css', 'info-ikon.css', 'menu-siswa.css', 'dashboard-hp.css', 'bilah-guru.css', 'nama-guru-mewah.css', 'keterangan-mewah.css', 'kunci-perangkat-hp.css', 'alasan-blokir.css', 'naik-kelas.css', 'naik-kelas.js', 'arsip-kelas.css', 'arsip-kelas.js', 'nonaktif-siswa.css', 'nonaktif-siswa.js', 'nonaktif-ujian.css', 'nonaktif-ujian.js', 'materi.css', 'materi.js', 'pemeliharaan.css', 'pemeliharaan.js', 'hapus-ganda.js', 'migrasi.js', 'notif-mewah.js', 'notif-mewah.css', 'proses-mewah.js', 'info-ikon.js', 'alasan-blokir.js', 'muat-popup.js', 'menu-siswa.js',
   'app.js', 'anbk.js', 'peringatan-cepat.js', 'survei.js', 'kunci-ujian.js', 'leaderboard.js', 'lb-kecuali.js', 'lb-kecuali.css', 'lb-kecuali-siswa.js', 'lb-kecuali-siswa.css', 'leaderboard-survei.js',
   'analisis-materi.js', 'perkembangan.js', 'hasil-tes.js', 'rekap-ikut.js', 'laporan-pdf.js', 'token-siswa.js', 'portal-siswa.js', 'latihan.js', 'latihan-guru.js', 'latihan-akses.js', 'latihan-akses.css', 'sertifikat.js', 'sertifikat-lokal.js', 'sertifikat-gambar.js', 'sertifikat-pdf.js', 'sertifikat-font.js', 'sertifikat.css', 'sertifikat-mewah.css', 'analisis-latihan.js', 'tombol-kembali.js',
-  'foto-profil.js', 'tombol.js', 'hasil-mewah.js', 'popup-blokir.js', 'siswa-mewah.js', 'saran.js', 'pengumuman.js', 'unduh-pembahasan.js', 'unduh-pembahasan-portal.js', 'gulir-kanan.js', 'picker-otomatis.js', 'memuat-mewah.js', 'pwa.js', 'logo-berganti.css', 'favicon-berganti.js', 'mulai-simulasi.js', 'mulai-simulasi.css',
+  'foto-profil.js', 'tombol.js', 'hasil-mewah.js', 'popup-blokir.js', 'siswa-mewah.js', 'saran.js', 'pengumuman.js', 'unduh-pembahasan.js', 'unduh-pembahasan-portal.js', 'pdf-guru-rapi.js', 'gulir-kanan.js', 'picker-otomatis.js', 'memuat-mewah.js', 'pwa.js', 'logo-berganti.css', 'favicon-berganti.js', 'mulai-simulasi.js', 'mulai-simulasi.css',
   'icons/tutwuri.png', 'icons/smpn2.png', 'icons/favicon.ico',
   'icons/logo-test-192.png', 'icons/logo-test-512.png', 'icons/apple-touch-icon.png'
 ];

@@ -1,0 +1,26 @@
+/* ============================================================================
+   v43z241 — CETAK / PDF PORTAL GURU: kartu soal tidak terpotong sembarangan
+   Berlaku untuk lembar cetak #cetak-area (Detail Jawaban per siswa & per kelas di Rekap Nilai,
+   Hasil Literasi & Numerasi: cetak satu siswa / satu kelas / seluruh siswa).
+   Berkas ini hanya MENAMBAH aturan; tidak mengubah aturan cetak yang sudah ada di style.css.
+   Kelas .cp-utuh dipasang oleh pdf-guru-rapi.js tepat sebelum jendela cetak dibuka.
+   ============================================================================ */
+@media print {
+  /* kartu yang terpaksa terbelah antar halaman: bingkai (garis atas/bawah, sisi kiri, sudut) digambar ulang di tiap potongan */
+  #cetak-area .dj-card.cp-panjang { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+  /* bagian-bagian soal yang tidak boleh dibelah (dipasang hanya pada kartu yang lebih tinggi dari satu halaman) */
+  #cetak-area .cp-utuh { break-inside: avoid !important; page-break-inside: avoid !important; }
+
+  /* label "Pembahasan" / "Jawaban siswa" selalu bersama isinya */
+  #cetak-area .dj-label { break-after: avoid; page-break-after: avoid; }
+
+  /* paragraf panjang yang terpaksa dibelah: sisakan minimal 3 baris di tiap halaman */
+  #cetak-area .dj-card { orphans: 3; widows: 3; }
+
+  /* judul materi / judul bagian tidak ditinggal sendirian di dasar halaman */
+  #cetak-area .ht-grup, #cetak-area .cp-sub, #cetak-area .cp-banner { break-after: avoid; page-break-after: avoid; }
+
+  /* keterangan "Dicetak dari ..." ikut kartu terakhir, tidak sendirian di halaman baru */
+  #cetak-area .cp-foot { break-before: avoid; page-break-before: avoid; }
+}
