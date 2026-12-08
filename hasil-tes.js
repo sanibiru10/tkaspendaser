@@ -492,10 +492,15 @@ const HasilTes = (function () {
       const gambar = Array.from(area.querySelectorAll('img')).filter(im => !im.complete).map(im => new Promise(r => { im.addEventListener('load', r); im.addEventListener('error', r); }));
       await Promise.race([Promise.all(gambar), new Promise(r => setTimeout(r, 6000))]);
       const opt = { margin: [13, 14, 16, 14], image: { type: 'jpeg', quality: 0.75 }, html2canvas: { scale: ukuranSkala || 1.35, useCORS: true, backgroundColor: '#ffffff', logging: false }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['.dj-card', 'img', 'tr', '.ht-grup', '.cp-banner', '.cp-chip'] } };
+      // v43z263: cara utama menggambar tiap kartu sendiri (sama dengan PDF siswa); cara di bawahnya hanya cadangan
+      if (window.PdfSusun && window.PdfGuruRapi) {
+        try {
+          try { await window.PdfGuruRapi.sematkanGambar(area); } catch (e) { console.warn('Gambar luar dibiarkan seperti semula:', e); }
+          return (await window.PdfSusun.perKartu(area, opt, 'cetak-area', window.PdfGuruRapi.cariPotong)).output('blob');
+        } catch (e) { console.warn('PDF per kartu gagal:', e); G.alasanCadangan = String((e && e.message) || e).slice(0, 120); }
+      }
       // v43z241: susun halaman per kartu soal (tidak terbelah di tengah); bila gagal, pakai cara lama di bawah
       if (window.PdfGuruRapi) { try { return await window.PdfGuruRapi.buat(area, opt); } catch (e) { console.warn('PDF per bagian gagal, memakai cara lama:', e); } }
-      // v43z260: cadangan per kartu sebelum cara lama
-      if (window.PdfSusun && window.PdfGuruRapi) { try { return (await window.PdfSusun.perKartu(area, opt, 'cetak-area', window.PdfGuruRapi.cariPotong)).output('blob'); } catch (e) { console.warn('Cadangan per kartu gagal:', e); } }
       return await window.html2pdf().set(opt).from(area).outputPdf('blob');
     } finally { penampung.remove(); }
   }
@@ -514,15 +519,17 @@ const HasilTes = (function () {
       if (!ok.length) { toast('Gagal mengambil detail jawaban. Coba lagi.', 'error'); return; }
       lepasGaya = pasangGayaZip();
       const { namaSekolah } = Guru._identitasSekolah_(); const waktu = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
-      const zip = new window.JSZip(), dipakai = new Set(); const gagalBuat = [];
+      const zip = new window.JSZip(), dipakai = new Set(); const gagalBuat = [], pakaiCadangan = []; let sebab = '';
       for (let n = 0; n < ok.length; n++) {
         const x = ok[n];
         if (info) info.textContent = `Membuat PDF ${n + 1}/${ok.length}: ${x.r.nama}...`;
         await new Promise(r => setTimeout(r, 20));
         try {
+          G.alasanCadangan = '';
           const blob = await pdfDariHtml(htmlLembar(x.r, x.items, semua, { kop: true }) + `<footer class="cp-foot"><span>Dicetak dari ${esc(namaSekolah)}</span><span>${esc(waktu)}</span></footer>`);
           let nm = namaBerkas((x.r.kelas && x.r.kelas !== '-' ? x.r.kelas + ' - ' : '') + x.r.nama), uji = nm, k = 2; while (dipakai.has(uji.toLowerCase())) uji = nm + ' (' + (k++) + ')';
           dipakai.add(uji.toLowerCase()); zip.file(uji + '.pdf', blob);
+          if (G.alasanCadangan) { pakaiCadangan.push(x.r.nama); sebab = G.alasanCadangan; }
         } catch (e) { console.error(e); gagalBuat.push(x.r.nama); }
       }
       if (!dipakai.size) { toast('PDF gagal dibuat. Coba tombol PDF Detail (dialog Cetak).', 'error'); return; }
@@ -531,6 +538,7 @@ const HasilTes = (function () {
       const a = document.createElement('a'); a.href = URL.createObjectURL(zipBlob); a.download = namaBerkas(['Hasil', pil.label, G.judul].filter(Boolean).join(' - ')) + '.zip';
       document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
       toast(`ZIP berisi ${dipakai.size} PDF diunduh.` + (gagalBuat.length ? ' Gagal: ' + gagalBuat.join(', ') + '.' : ''), gagalBuat.length ? 'error' : 'success');
+      if (pakaiCadangan.length) toast('Periksa PDF berikut, dibuat dengan cara cadangan: ' + pakaiCadangan.join(', ') + '. Penyebab: ' + sebab + '.', 'info');
     } catch (e) {
       console.error(e); toast('ZIP gagal dibuat: ' + ((e && e.message) || e) + '. Cek koneksi internet, atau pakai tombol PDF Detail.', 'error');
     } finally { if (lepasGaya) lepasGaya(); G.sibuk = false; if (info) info.textContent = ''; }

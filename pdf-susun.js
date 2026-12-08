@@ -228,8 +228,35 @@ window.PdfSusun = (() => {
     }
     return { tempatkan, selesai: () => { tutup(); if (!n) throw new Error('Tidak ada halaman yang dibuat.'); } };
   }
+  // baris terbawah yang berisi (bukan putih)
+  function dasarIsi_(c) {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    for (let i = d.length - 4; i >= 0; i -= 4) if (d[i] < 250 || d[i + 1] < 250 || d[i + 2] < 250) return Math.floor(i / 4 / c.width) + 1;
+    return 0;
+  }
+  // v43z262: daerah yang tidak boleh dibelah, diukur pada salinan yang benar-benar digambar (px CSS dari tepi atas kanvas)
+  function larangan_(d) {
+    const akar = d.querySelector('.html2pdf__container');
+    if (!akar) return null;
+    const r0 = akar.getBoundingClientRect(), daftar = [];
+    const tambah = (r, ekstra) => { if (r.height > 0) daftar.push({ a: r.top - r0.top - 1, b: r.bottom - r0.top + 1 + (ekstra || 0) }); };
+    const jalan = d.createTreeWalker(akar, 4), rg = d.createRange(); // 4 = simpul teks: tiap baris tulisan
+    for (let t = jalan.nextNode(); t; t = jalan.nextNode()) { if (!t.nodeValue.trim()) continue; rg.selectNodeContents(t); Array.from(rg.getClientRects()).forEach((r) => tambah(r)); }
+    akar.querySelectorAll('img, svg, tr, .katex, .opsi-item, .dj-jodoh-row').forEach((el) => tambah(el.getBoundingClientRect()));
+    akar.querySelectorAll('.dj-label').forEach((el) => tambah(el.getBoundingClientRect(), 28)); // label ikut baris pertamanya
+    // kepala soal dan pertanyaan tidak ditinggal terpisah
+    const q = akar.querySelector('.pertanyaan');
+    if (q) daftar.push({ a: 0, b: q.getBoundingClientRect().bottom - r0.top });
+    return { daftar, lebar: r0.width };
+  }
+  // titik potong terendah di antara min dan maks yang tidak mengenai daerah terlarang; 0 bila tidak ada
+  function titikAman_(daftar, min, maks) {
+    let y = Math.floor(maks), ulang = true;
+    while (ulang && y > min) { ulang = false; for (const z of daftar) if (y > z.a && y < z.b) { y = Math.floor(z.a); ulang = true; } }
+    return y > min ? y : 0;
+  }
   // v43z260: cadangan tanpa pengukuran posisi: tiap kartu digambar sendiri, sehingga batasnya pasti tepat.
-  async function perKartu(area, opt, idWadah, cariCelah) {
+  async function perKartu(area, opt, idWadah, cariCelah, lapor) {
     const daftar = []; let judul = [];
     const buka = (el) => {
       if (el.matches('#up-isi, .cp-siswa, .cp-soal')) { Array.from(el.children).forEach(buka); return; }
@@ -251,26 +278,48 @@ window.PdfSusun = (() => {
     for (const els of daftar) {
       const penampung = document.createElement('div');
       penampung.style.cssText = 'position:fixed;left:-10000px;top:0;width:182mm;background:#fff';
-      const wr = document.createElement('div'); wr.id = idWadah;
-      const isi = document.createElement('div'); isi.id = idWadah === 'up-area' ? 'up-isi' : ''; isi.style.display = 'flow-root';
-      els.forEach((el) => isi.appendChild(el.cloneNode(true)));
-      wr.appendChild(isi); penampung.appendChild(wr); document.body.appendChild(penampung);
+      // salin kartu beserta susunan induknya, agar gaya dokumen tetap sama
+      const wr = area.cloneNode(false); wr.id = idWadah;
+      const induk = new Map([[area, wr]]);
+      const salinInduk = (n) => { if (!induk.has(n)) { const s = n.cloneNode(false); salinInduk(n.parentNode).appendChild(s); induk.set(n, s); } return induk.get(n); };
+      els.forEach((el) => salinInduk(el.parentNode).appendChild(el.cloneNode(true)));
+      penampung.appendChild(wr); document.body.appendChild(penampung);
+      // v43z261: ruang cadangan besar agar isi tidak terpangkas walau di HP menjadi lebih tinggi; sisa putihnya dibuang
+      wr.style.setProperty('padding-bottom', Math.round(wr.offsetHeight * 0.8 + 300) + 'px', 'important');
+      if (lapor) lapor(daftar.indexOf(els) + 1, daftar.length);
       let c;
-      try { await siapkan(wr); c = await window.html2pdf().set(polos).from(wr).toCanvas().get('canvas'); }
+      let ukur = null;
+      const pindai = Object.assign({}, polos, { html2canvas: Object.assign({}, polos.html2canvas, { onclone: (d) => { if (opt.html2canvas && opt.html2canvas.onclone) opt.html2canvas.onclone(d); ukur = larangan_(d); } }) });
+      try { await siapkan(wr); c = await window.html2pdf().set(pindai).from(wr).toCanvas().get('canvas'); }
       finally { penampung.remove(); }
       if (!c || !c.width || !c.height) throw new Error('Kanvas kartu kosong.');
       const W = c.width, TH = Math.floor(W * tinggiMm / lebarMm);
+      const akhir = dasarIsi_(c);
+      if (akhir >= c.height - 2) throw new Error('Isi kartu melebihi ruang gambar.');
+      const H = Math.min(c.height, akhir + Math.round(W * 3 / lebarMm)); // sisakan jarak 3 mm antar kartu
+      const k = ukur && ukur.lebar ? W / ukur.lebar : 0, mm = W / lebarMm;
+      const aman = k ? ukur.daftar.map((z) => ({ a: z.a * k, b: z.b * k })) : null;
       let a = 0;
-      while (a < c.height) {
-        const sisaHal = tinggiMm - y, tinggi = (c.height - a) * lebarMm / W;
-        if (y && tinggi > sisaHal) { pdf.addPage(); y = 0; continue; } // pindah utuh ke halaman baru
-        let b = c.height;
-        if (b - a > TH) { b = cariCelah(c.getContext('2d'), W, a + TH, Math.floor(TH * 0.25), 4); if (b <= a + 10) b = a + TH; }
+      while (a < H) {
+        const ruang = Math.floor((tinggiMm - y) * mm);
+        let b = H;
+        if (H - a > ruang) {
+          // isi sisa halaman bila masih cukup luas (>= 18%); potongan minimal 18 mm di tiap halaman
+          let cut = 0;
+          if (aman && (!y || ruang >= TH * 0.18)) cut = titikAman_(aman, a + 18 * mm, Math.min(a + ruang, H - 28 * mm));
+          if (!cut && y) { pdf.addPage(); y = 0; continue; }
+          if (!cut) { cut = cariCelah(c.getContext('2d'), W, a + TH, Math.floor(TH * 0.25), 4); if (cut <= a + 10) cut = a + TH; }
+          b = cut;
+        }
         const t = document.createElement('canvas'); t.width = W; t.height = b - a;
         const x = t.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, b - a); x.drawImage(c, 0, a, W, b - a, 0, 0, W, b - a);
         const h = (b - a) * lebarMm / W;
         pdf.addImage(t.toDataURL('image/jpeg', (opt.image && opt.image.quality) || 0.8), 'JPEG', ml, mt + y, lebarMm, h, undefined, 'FAST');
+        // tutup bingkai pada sambungan agar potongan terlihat rapi
+        pdf.setDrawColor(200, 204, 212); pdf.setLineWidth(0.3);
+        if (a > 0) pdf.line(ml, mt + y, ml + lebarMm, mt + y);
         y += h; a = b;
+        if (a < H) { pdf.line(ml, mt + y, ml + lebarMm, mt + y); pdf.addPage(); y = 0; }
       }
     }
     if (idWadah === 'cetak-area') { // nomor halaman PDF guru (PDF siswa memakai footernya sendiri)

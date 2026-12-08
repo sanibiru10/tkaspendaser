@@ -259,7 +259,7 @@ const PdfGuruRapi = (() => {
     return pdf.output('blob');
   }
 
-  return { buat, cariPotong: cariPotong_ };
+  return { buat, cariPotong: cariPotong_, sematkanGambar: sematkanGambar_ };
 })();
 // v43z245: const tingkat-atas TIDAK menjadi window.PdfGuruRapi; hasil-tes.js memeriksa window.PdfGuruRapi sehingga jalur rapi tak pernah berjalan.
 window.PdfGuruRapi = PdfGuruRapi;

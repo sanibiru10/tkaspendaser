@@ -516,8 +516,11 @@ const UnduhPembahasan = (() => {
   async function buatPdfPintar_(area, opt, beriFooter, lapor) {
     alasanCadangan_ = '';
     const galat = (e) => String((e && e.message) || e || 'tidak diketahui').slice(0, 120);
+    // v43z261: jalur utama menggambar tiap kartu soal sendiri, tanpa perkiraan posisi
+    try { const p = await window.PdfSusun.perKartu(area, opt, 'up-area', cariPotong_, lapor); beriFooter(p); return p.output('blob'); }
+    catch (e) { console.warn('PDF per kartu gagal:', e); alasanCadangan_ = galat(e); }
     try { return await buatPdfPotongan_(area, opt, beriFooter, lapor); }
-    catch (e) { console.warn('PDF per bagian gagal:', e); alasanCadangan_ = galat(e); }
+    catch (e) { console.warn('PDF per bagian gagal:', e); alasanCadangan_ = alasanCadangan_ || galat(e); }
     // v43z245/46: percobaan ulang yang lebih ringan (kanvas kecil, bagian pendek, tanpa jalan pintas) sebelum turun ke cara cadangan
     try {
       modePolos_ = true;
@@ -575,6 +578,8 @@ const UnduhPembahasan = (() => {
       let blob = null;
       try { blob = await buatPdfPintar_(area, opt, beriFooter, (a, b) => { if (sub) sub.textContent = 'Menyusun halaman PDF (' + a + '/' + b + ')...'; }); }
       catch (e) { console.warn('Pemotong halaman cerdas gagal, memakai cara standar:', e); blob = null; }
+      // v43z263: beri tahu bila PDF tidak dibuat dengan cara utama
+      if (blob && alasanCadangan_) toast('PDF dibuat dengan cara cadangan. Periksa apakah ada bagian terpotong. Penyebab: ' + alasanCadangan_ + '.', 'info');
       if (!blob) { // v43z260: cadangan per kartu
         try { const p = await window.PdfSusun.perKartu(area, opt, 'up-area', cariPotong_); beriFooter(p); blob = p.output('blob'); }
         catch (e) { console.warn('Cadangan per kartu gagal:', e); blob = null; }
