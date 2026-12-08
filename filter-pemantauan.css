@@ -1,0 +1,33 @@
+/* v43z264: filter status Pemantauan Ujian, burgundi elegan */
+#fp-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 10px; border-radius: 16px; background: linear-gradient(135deg, #4a0e1f, #7a1733 55%, #5a1027); border: 1px solid #c9a45c; box-shadow: 0 8px 22px rgba(74, 14, 31, .28); }
+#fp-bar button { display: inline-flex; align-items: center; gap: 8px; width: auto; min-height: 40px; margin: 0; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(231, 201, 137, .45); background: rgba(255, 255, 255, .07); color: #fbeedd; font-weight: 600; font-size: .86rem; cursor: pointer; transition: background .18s, transform .18s; box-shadow: none; }
+#fp-bar button:hover { background: rgba(255, 255, 255, .16); color: #fff; transform: translateY(-1px); }
+#fp-bar button b { min-width: 24px; padding: 1px 7px; border-radius: 999px; background: rgba(0, 0, 0, .28); color: #f3d9a0; font-size: .76rem; text-align: center; }
+#fp-bar button[aria-pressed="true"] { background: linear-gradient(135deg, #f7e3b0, #d8b36a); color: #4a0e1f; border-color: #f7e3b0; }
+#fp-bar button[aria-pressed="true"] b { background: #6b1229; color: #fff3d8; }
+#fp-bar button:focus-visible { outline: 2px solid #fff3d8; outline-offset: 2px; }
+.fp-kosong { padding: 18px; text-align: center; opacity: .75; }
+@media (max-width: 560px) { #fp-bar { display: grid; grid-template-columns: 1fr 1fr; } #fp-bar button { justify-content: space-between; } #fp-bar button:first-child { grid-column: 1 / -1; } }
+/* tombol tidak boleh keluar bingkai di layar sempit */
+#fp-bar, #fp-bar button { box-sizing: border-box; max-width: 100%; }
+#fp-bar button { min-width: 0; }
+@media (max-width: 560px) { #fp-bar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #fp-bar button { width: 100%; padding: 8px 10px; gap: 6px; } }
+/* ikon mewah: medali berwarna permata berbingkai emas, dengan gerak halus */
+#fp-bar button i { flex: 0 0 30px; width: 30px; height: 30px; display: inline-grid; place-items: center; border-radius: 50%; font-size: .85rem; color: #fff; border: 1.5px solid #f3d9a0; background: radial-gradient(circle at 32% 26%, var(--fp-a), var(--fp-b) 72%); box-shadow: inset 0 1px 3px rgba(255,255,255,.5), 0 0 0 2px rgba(74,14,31,.55), 0 3px 8px rgba(0,0,0,.35); text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+#fp-bar button i::before { animation: var(--fp-gerak) 2.4s ease-in-out infinite; display: inline-block; }
+#fp-bar [data-fp="semua"] { --fp-a: #e9c77a; --fp-b: #8a5a14; --fp-gerak: fp-napas; }
+#fp-bar [data-fp="berlangsung"] { --fp-a: #7fb4ff; --fp-b: #1d4a9c; --fp-gerak: fp-tulis; }
+#fp-bar [data-fp="selesai"] { --fp-a: #6fe0ad; --fp-b: #0d6b45; --fp-gerak: fp-denyut; }
+#fp-bar [data-fp="diblokir"] { --fp-a: #ff8f8f; --fp-b: #a3131f; --fp-gerak: fp-putar; }
+#fp-bar [data-fp="pelanggaran"] { --fp-a: #ffcf6b; --fp-b: #b35c00; --fp-gerak: fp-goyang; }
+#fp-bar button[aria-pressed="true"] i { animation: fp-kilau 1.8s ease-out infinite; }
+@keyframes fp-napas { 50% { transform: translateY(-2px); } }
+@keyframes fp-tulis { 0%, 60%, 100% { transform: none; } 15%, 45% { transform: translate(2px, -2px) rotate(-12deg); } 30% { transform: translate(-1px, 1px) rotate(8deg); } }
+@keyframes fp-denyut { 0%, 60%, 100% { transform: scale(1); } 30% { transform: scale(1.22); } }
+@keyframes fp-putar { 0%, 70%, 100% { transform: rotate(0); } 85% { transform: rotate(90deg); } }
+@keyframes fp-goyang { 0%, 70%, 100% { transform: rotate(0); } 76%, 88% { transform: rotate(-14deg); } 82%, 94% { transform: rotate(14deg); } }
+@keyframes fp-kilau { 0% { box-shadow: 0 0 0 0 rgba(122,23,51,.55); } 100% { box-shadow: 0 0 0 9px rgba(122,23,51,0); } }
+@media (prefers-reduced-motion: reduce) { #fp-bar button i, #fp-bar button i::before { animation: none !important; } }
+#fp-bar button span { flex: 1 1 auto; min-width: 0; line-height: 1.2; }
+#fp-bar button b { flex: 0 0 auto; }
+@media (max-width: 560px) { #fp-bar button { padding: 7px 7px; gap: 5px; font-size: .78rem; } #fp-bar button i { flex-basis: 28px; width: 28px; height: 28px; font-size: .78rem; } #fp-bar button b { min-width: 20px; padding: 1px 5px; } }
