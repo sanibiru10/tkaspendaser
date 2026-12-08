@@ -264,6 +264,28 @@ const UnduhPembahasan = (() => {
     for (let i = 0; i < d.length; i += 16) { if (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < 235) return false; }
     return true;
   }
+  // v43z259: posisi kartu di gambar bisa bergeser dari ukuran layar. Batas asli kartu dibaca dari garis tepi kirinya pada kanvas.
+  function rentangKartu_(c, x, k) {
+    try {
+      const x0 = Math.max(0, Math.round(x * k)), lebar = Math.max(2, Math.round(2 * k)), d = c.getContext('2d').getImageData(x0, 0, lebar, c.height).data, hasil = [];
+      let m = -1;
+      for (let y = 0; y <= c.height; y++) {
+        let isi = false;
+        for (let i = y * lebar * 4; y < c.height && i < (y + 1) * lebar * 4 && !isi; i += 4) isi = d[i] < 245 || d[i + 1] < 245 || d[i + 2] < 245;
+        if (isi && m < 0) m = y;
+        if (!isi && m >= 0) { if (y - m > 20 * k) hasil.push({ a: m, b: y }); m = -1; }
+      }
+      return hasil;
+    } catch (e) { return []; }
+  }
+
+  // Rentang asli satu kartu: tingginya mirip dan posisinya paling dekat dengan perkiraan (px kanvas); null bila tidak ditemukan.
+  function cariKartu_(c, x, k, kira, tinggi) {
+    return rentangKartu_(c, x, k)
+      .filter((q) => Math.abs(q.b - q.a - tinggi) <= Math.max(12 * k, tinggi * 0.15) && Math.abs(q.a - kira) <= 150 * k)
+      .sort((p, q) => Math.abs(p.a - kira) - Math.abs(q.a - kira))[0] || null;
+  }
+
   // ---------- penyusun halaman per kartu (v43z239) ----------
   // Tiap kartu soal (dan kepala dokumen) adalah satu blok. Blok yang tidak muat di sisa halaman dipindah UTUH ke halaman berikutnya
   // (potong di tengah jarak antar blok). Hanya kartu yang lebih tinggi dari satu halaman yang dibelah, di celah antar baris.
@@ -271,11 +293,18 @@ const UnduhPembahasan = (() => {
     const akar = area.querySelector('#up-isi'); if (!akar) return null;
     const r0 = area.getBoundingClientRect(); if (!r0.width || !r0.height) return null;
     const k = W / r0.width;
-    const mentah = [];
+    const mentah = [], fotoAsal = foto.map((f) => ({ a: f.a, b: f.b }));
+    let geser = 0; // v43z259: selisih posisi gambar PDF terhadap ukuran layar
     Array.from(akar.children).forEach((el) => {
       const r = el.getBoundingClientRect(); if (!r.height) return;
+      let atas = (r.top - r0.top) * k + geser, bawah = (r.bottom - r0.top) * k + geser;
+      const asli = el.classList.contains('dj-card') ? cariKartu_(ctx.canvas, r.left - r0.left, k, atas, bawah - atas) : null;
+      if (asli) {
+        fotoAsal.forEach((f, n) => { if (f.a >= (r.top - r0.top) * k && f.b <= (r.bottom - r0.top) * k) { const d = asli.a - (r.top - r0.top) * k; foto[n] = { a: f.a + d, b: f.b + d + (asli.b - asli.a) - r.height * k }; } });
+        atas = asli.a; bawah = asli.b; geser = asli.b - (r.bottom - r0.top) * k;
+      }
       mentah.push({
-        a: Math.max(0, Math.round((r.top - r0.top) * k)), b: Math.min(H, Math.round((r.bottom - r0.top) * k)),
+        a: Math.max(0, Math.round(atas)), b: Math.min(H, Math.round(bawah)),
         x1: Math.max(0, Math.round((r.left - r0.left) * k)), x2: Math.min(W, Math.round((r.right - r0.left) * k)),
         kartu: el.classList.contains('dj-card'), sekat: el.classList.contains('up-sekat'),
         warna: (el.classList.contains('dj-card') && getComputedStyle(el).borderTopColor) || '#cfd6e0'
@@ -353,6 +382,7 @@ const UnduhPembahasan = (() => {
     return await window.html2pdf().set(polos).from(el).toCanvas().get('canvas');
   }
   async function buatPdfKanvasTunggal_(area, opt, beriFooter) {
+    area.style.paddingBottom = Math.max(230, Math.round(area.offsetHeight * 0.1)) + 'px'; // cadangan ruang agar dasar dokumen tidak terpangkas (halaman kosong dibuang di bawah)
     const canvas = await gambarKanvas_(area, opt);
     if (!canvas || !canvas.width || !canvas.height) throw new Error('Kanvas dokumen kosong.');
     const kecil = document.createElement('canvas'); kecil.width = 8; kecil.height = 8;
@@ -444,7 +474,7 @@ const UnduhPembahasan = (() => {
       if (lapor) lapor(n + 1, bagian.length);
       const penampung = document.createElement('div');
       penampung.style.cssText = 'position:fixed;left:-10000px;top:0;width:182mm;background:#fff';
-      const wr = document.createElement('div'); wr.id = 'up-area';
+      const wr = document.createElement('div'); wr.id = 'up-area'; wr.style.paddingBottom = '60mm'; // cadangan ruang agar dasar kartu terakhir tidak terpangkas
       const isi = document.createElement('div'); isi.id = 'up-isi';
       grup.forEach((g) => g.els.forEach((el) => isi.appendChild(el.cloneNode(true))));
       wr.appendChild(isi); penampung.appendChild(wr); document.body.appendChild(penampung);
@@ -456,16 +486,25 @@ const UnduhPembahasan = (() => {
         grup.forEach((g) => {
           const els = Array.from(isi.children).slice(anakKe, anakKe += g.els.length);
           const f = els[0].getBoundingClientRect(), l = els[els.length - 1].getBoundingClientRect(), kt = els.find((e) => e.classList.contains('dj-card'));
-          ukur.push({ a: f.top - rw.top, b: l.bottom - rw.top, titik: kt ? window.PdfSusun.titik(kt, f.top) : [], gambar: window.PdfSusun.gambar(els, f.top) });
+          const rk = kt && kt.getBoundingClientRect();
+          ukur.push({ ka: rk ? rk.top - rw.top : null, kb: rk ? rk.bottom - rw.top : 0, kx: rk ? rk.left - rw.left : 0, a: f.top - rw.top, b: l.bottom - rw.top, titik: kt ? window.PdfSusun.titik(kt, f.top) : [], gambar: window.PdfSusun.gambar(els, f.top) });
         });
         c = await gambarKanvas_(wr, opt);
       } finally { penampung.remove(); }
       if (!c || !c.width || !c.height) throw new Error('Kanvas bagian dokumen kosong.');
       const k = c.width / lebarCss;
+      let geser = 0;
       grup.forEach((g, i) => {
-        const u = ukur[i], sa = Math.max(0, Math.round(u.a * k)), sb = Math.min(c.height, Math.round(u.b * k));
+        const u = ukur[i];
+        let atas = u.a * k + geser, bawah = u.b * k + geser, rasio = 1;
+        const r = u.ka !== null ? cariKartu_(c, u.kx, k, u.ka * k + geser, (u.kb - u.ka) * k) : null; // dicocokkan per kartu
+        if (r) {
+          atas = r.a - (u.ka - u.a) * k; bawah = r.b + (u.b - u.kb) * k;
+          rasio = (r.b - r.a) / ((u.kb - u.ka) * k); geser = r.b - u.kb * k;
+        }
+        const sa = Math.max(0, Math.round(atas)), sb = Math.min(c.height, Math.round(bawah));
         const gap = sebelumnya ? Math.max(0, Math.round((g.a - sebelumnya.b) * k)) : 0;
-        tata.tempatkan(c, sa, sb, gap, { kartu: g.kartu, titik: u.titik.map((t) => t * k), gambar: u.gambar.map((r) => ({ a: r.a * k, b: r.b * k })), warna: g.warna, warnaKiri: g.warnaKiri });
+        tata.tempatkan(c, sa, sb, gap, { kartu: g.kartu, titik: u.titik.map((t) => t * k * rasio), gambar: u.gambar.map((r) => ({ a: r.a * k * rasio, b: r.b * k * rasio })), warna: g.warna, warnaKiri: g.warnaKiri });
         sebelumnya = g;
       });
     }
@@ -536,7 +575,11 @@ const UnduhPembahasan = (() => {
       let blob = null;
       try { blob = await buatPdfPintar_(area, opt, beriFooter, (a, b) => { if (sub) sub.textContent = 'Menyusun halaman PDF (' + a + '/' + b + ')...'; }); }
       catch (e) { console.warn('Pemotong halaman cerdas gagal, memakai cara standar:', e); blob = null; }
-      if (!blob) { // cadangan: cara lama (potong per tinggi halaman)
+      if (!blob) { // v43z260: cadangan per kartu
+        try { const p = await window.PdfSusun.perKartu(area, opt, 'up-area', cariPotong_); beriFooter(p); blob = p.output('blob'); }
+        catch (e) { console.warn('Cadangan per kartu gagal:', e); blob = null; }
+      }
+      if (!blob) { // cadangan terakhir: cara lama (potong per tinggi halaman)
         toast('PDF dibuat dengan cara cadangan, tata letak bisa kurang rapi. Penyebab: ' + (alasanCadangan_ || 'tidak diketahui') + '.', 'info');
         const kerja = window.html2pdf().set(opt).from(area).toPdf();
         await kerja.get('pdf').then(beriFooter);

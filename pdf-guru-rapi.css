@@ -27,3 +27,9 @@
 
 /* v43z244: gambar soal tidak boleh terbelah saat cetak */
 @media print { #cetak-area img { break-inside: avoid; page-break-inside: avoid; } }
+
+/* v43z260: pilihan jawaban, baris tabel, dan rumus tidak terbelah; kotak pembahasan yang bersambung tetap berbingkai */
+@media print {
+  #cetak-area .opsi-item, #cetak-area .dj-jodoh-row, #cetak-area tr, #cetak-area .katex-display { break-inside: avoid; page-break-inside: avoid; }
+  #cetak-area .dj-pembahasan { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+}

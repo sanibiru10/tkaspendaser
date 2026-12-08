@@ -494,6 +494,8 @@ const HasilTes = (function () {
       const opt = { margin: [13, 14, 16, 14], image: { type: 'jpeg', quality: 0.75 }, html2canvas: { scale: ukuranSkala || 1.35, useCORS: true, backgroundColor: '#ffffff', logging: false }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['.dj-card', 'img', 'tr', '.ht-grup', '.cp-banner', '.cp-chip'] } };
       // v43z241: susun halaman per kartu soal (tidak terbelah di tengah); bila gagal, pakai cara lama di bawah
       if (window.PdfGuruRapi) { try { return await window.PdfGuruRapi.buat(area, opt); } catch (e) { console.warn('PDF per bagian gagal, memakai cara lama:', e); } }
+      // v43z260: cadangan per kartu sebelum cara lama
+      if (window.PdfSusun && window.PdfGuruRapi) { try { return (await window.PdfSusun.perKartu(area, opt, 'cetak-area', window.PdfGuruRapi.cariPotong)).output('blob'); } catch (e) { console.warn('Cadangan per kartu gagal:', e); } }
       return await window.html2pdf().set(opt).from(area).outputPdf('blob');
     } finally { penampung.remove(); }
   }

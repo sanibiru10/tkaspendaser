@@ -160,6 +160,21 @@ const PdfGuruRapi = (() => {
   const tanpaPemisah_ = (opt) => Object.assign({}, opt, { pagebreak: { mode: [], before: [], after: [], avoid: [] } });
 
   // area: elemen #cetak-area yang sudah terpasang di DOM (di luar layar), rumus & gambar sudah siap.
+  // v43z258: posisi kartu di gambar bisa bergeser dari ukuran layar. Batas asli kartu dibaca dari garis tepi kirinya pada kanvas.
+  function rentangKartu_(c, x, k) {
+    try {
+      const x0 = Math.max(0, Math.round(x * k)), lebar = Math.max(2, Math.round(2 * k)), d = c.getContext('2d').getImageData(x0, 0, lebar, c.height).data, hasil = [];
+      let m = -1;
+      for (let y = 0; y <= c.height; y++) {
+        let isi = false;
+        for (let i = y * lebar * 4; y < c.height && i < (y + 1) * lebar * 4 && !isi; i += 4) isi = d[i] < 245 || d[i + 1] < 245 || d[i + 2] < 245;
+        if (isi && m < 0) m = y;
+        if (!isi && m >= 0) { if (y - m > 20 * k) hasil.push({ a: m, b: y }); m = -1; }
+      }
+      return hasil;
+    } catch (e) { return []; }
+  }
+
   // opt: pengaturan html2pdf (margin, image, html2canvas, jsPDF). Mengembalikan Blob PDF.
   async function buat(area, opt) {
     if (!window.html2pdf) throw new Error('html2pdf belum dimuat.');
@@ -185,6 +200,7 @@ const PdfGuruRapi = (() => {
       const penampung = document.createElement('div');
       penampung.style.cssText = 'position:fixed;left:-10000px;top:0;width:182mm;background:#fff';
       const wr = document.createElement('div'); wr.id = 'cetak-area';
+      wr.style.setProperty('padding-bottom', '60mm', 'important'); // cadangan ruang agar dasar kartu terakhir tidak terpangkas
       const salinan = grup.map((g) => g.els.map((el) => { const c = el.cloneNode(true); wr.appendChild(c); return c; }));
       penampung.appendChild(wr); document.body.appendChild(penampung);
       let c, lebarSalinan = lebarCss; const ukur = [];
@@ -197,7 +213,9 @@ const PdfGuruRapi = (() => {
           const idxKartu = g.kartu ? g.els.indexOf(g.kartu) : -1; // kartu bisa diikuti keterangan cetak, jadi bukan selalu elemen terakhir
           const kartuSalinan = idxKartu >= 0 ? salinan[i][idxKartu] : null;
           const cs = kartuSalinan ? getComputedStyle(kartuSalinan) : null;
+          const rk = kartuSalinan && kartuSalinan.getBoundingClientRect();
           ukur.push({
+            kartu: rk ? { a: rk.top - rw.top, b: rk.bottom - rw.top, x: rk.left - rw.left } : null,
             a: f.top - rw.top, b: l.bottom - rw.top,
             titik: kartuSalinan ? window.PdfSusun.titik(kartuSalinan, f.top) : [],
             gambar: window.PdfSusun.gambar(salinan[i], f.top),
@@ -208,11 +226,24 @@ const PdfGuruRapi = (() => {
       } finally { penampung.remove(); }
       if (!c || !c.width || !c.height) throw new Error('Kanvas bagian dokumen kosong.');
       const k = c.width / lebarSalinan;
+      let geser = 0;
       grup.forEach((g, i) => {
-        const u = ukur[i];
-        const sa = Math.max(0, Math.round(u.a * k)), sb = Math.min(c.height, Math.round(u.b * k));
+        const u = ukur[i], kt = u.kartu;
+        let atas = u.a * k + geser, bawah = u.b * k + geser, rasio = 1;
+        if (kt) {
+          // rentang yang tingginya mirip dan posisinya paling dekat dengan perkiraan; bila tidak ada, pakai perkiraan
+          const tinggi = (kt.b - kt.a) * k, kira = kt.a * k + geser;
+          const r = rentangKartu_(c, kt.x, k)
+            .filter((q) => Math.abs(q.b - q.a - tinggi) <= Math.max(12 * k, tinggi * 0.15) && Math.abs(q.a - kira) <= 150 * k)
+            .sort((p, q) => Math.abs(p.a - kira) - Math.abs(q.a - kira))[0];
+          if (r) {
+            atas = r.a - (kt.a - u.a) * k; bawah = r.b + (u.b - kt.b) * k;
+            rasio = (r.b - r.a) / tinggi; geser = r.b - kt.b * k;
+          }
+        }
+        const sa = Math.max(0, Math.round(atas)), sb = Math.min(c.height, Math.round(bawah));
         const gap = sebelumnya ? Math.max(0, Math.round((g.a - sebelumnya.b) * k)) : 0;
-        tata.tempatkan(c, sa, sb, gap, { kartu: g.kartu, titik: u.titik.map((t) => t * k), gambar: u.gambar.map((r) => ({ a: r.a * k, b: r.b * k })), warna: u.warna, warnaKiri: u.warnaKiri });
+        tata.tempatkan(c, sa, sb, gap, { kartu: g.kartu, titik: u.titik.map((t) => t * k * rasio), gambar: u.gambar.map((r) => ({ a: r.a * k * rasio, b: r.b * k * rasio })), warna: u.warna, warnaKiri: u.warnaKiri });
         sebelumnya = g;
       });
     }
@@ -228,7 +259,7 @@ const PdfGuruRapi = (() => {
     return pdf.output('blob');
   }
 
-  return { buat };
+  return { buat, cariPotong: cariPotong_ };
 })();
 // v43z245: const tingkat-atas TIDAK menjadi window.PdfGuruRapi; hasil-tes.js memeriksa window.PdfGuruRapi sehingga jalur rapi tak pernah berjalan.
 window.PdfGuruRapi = PdfGuruRapi;
