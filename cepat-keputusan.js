@@ -18,17 +18,31 @@
   const tidakDihitung = (r) => kunciBlokir(r) && kp(r) !== 'sah';                 // menunggu keputusan atau ditolak
   const menunggu = (r) => kunciBlokir(r) && !kp(r);
 
+  // Ikon SVG garis tipis (konsisten, tidak bergantung pada font ikon)
+  const IKON = {
+    bolt: '<path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12.2z"/>',
+    scale: '<path d="M12 3.5v17M7.5 20.5h9M5 7.5h14"/><path d="M5 7.5 2.2 14a2.9 2.9 0 0 0 5.6 0zM19 7.5 16.2 14a2.9 2.9 0 0 0 5.6 0z"/>',
+    shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 7.8 7.5 9 4.3-1.2 7.5-4.4 7.5-9V6z"/><path d="m8.7 12 2.3 2.3 4.3-4.6"/>',
+    ban: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
+    lock: '<rect x="5" y="11" width="14" height="9.5" rx="2.2"/><path d="M8.2 11V8.2a3.9 3.9 0 0 1 7.4-1.7"/>',
+    undo: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5V9H8"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+    list: '<path d="M4 6h16M7 12h10M10 18h4"/>'
+  };
+  const I = (n) => `<svg class="kc-i" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKON[n] || ''}</svg>`;
+
   // ---------- 1) penanda status di kolom kecepatan ----------
   const _sel = Guru.selCepatRekap_;
   Guru.selCepatRekap_ = function (r) {
-    const html = _sel.apply(this, arguments);
+    let html = _sel.apply(this, arguments);
     if (!kunciBlokir(r)) return html;
+    html = html.replace(/⚡\uFE0F?/g, I('bolt'));
     const s = kp(r);
-    const klik = `onclick="Guru.bukaDetailCepat_('${esc(r.sesiId)}')" style="cursor:pointer" role="button" tabindex="0"`;
-    const tag = s === 'sah' ? `<span class="badge ok kc-tag" ${klik} title="Guru menganggap nilai sah. Klik untuk rincian.">Dianggap sah</span>`
-      : s === 'tolak' ? `<span class="badge no kc-tag" ${klik} title="Nilai tidak dihitung di rata-rata dan peringkat. Klik untuk rincian.">Tidak dihitung</span>`
-        : `<span class="badge warn kc-tag" ${klik} title="Akun diblokir otomatis. Nilai belum dihitung di rata-rata dan peringkat. Klik untuk keputusan.">Menunggu keputusan</span>`;
-    return html + ' ' + tag;
+    const klik = `onclick="Guru.bukaDetailCepat_('${esc(r.sesiId)}')"`;
+    const tag = s === 'sah' ? `<button type="button" class="kc-pil kc-pil-sah" ${klik} title="Guru menganggap nilai sah. Klik untuk rincian.">${I('shield')}<span>Dianggap sah</span></button>`
+      : s === 'tolak' ? `<button type="button" class="kc-pil kc-pil-tolak" ${klik} title="Nilai tidak dihitung di rata-rata dan peringkat. Klik untuk rincian.">${I('ban')}<span>Tidak dihitung</span></button>`
+        : `<button type="button" class="kc-pil kc-pil-tunggu" ${klik} title="Akun diblokir otomatis. Klik untuk mengambil keputusan.">${I('scale')}<span>Menunggu keputusan</span></button>`;
+    return `<div class="kc-sel">${html}${tag}</div>`;
   };
 
   // ---------- 2) filter "Hanya diblokir" ikut menampilkan siswa terblokir otomatis ----------
@@ -65,7 +79,7 @@
       const cont = document.getElementById('tabel-rekap');
       if (cont && tunggu) {
         const aktif = !!document.getElementById('cepat-rekap')?.checked;
-        cont.insertAdjacentHTML('afterbegin', `<div class="kc-banner"><i class="fa-solid fa-bolt"></i><span><b>${tunggu} siswa</b> diblokir karena mengerjakan terlalu cepat dan <b>menunggu keputusan guru</b>. Nilainya tetap tercatat, tetapi belum dihitung di rata-rata dan peringkat.</span><button type="button" class="secondary small" onclick="KeputusanCepat.saring()">${aktif ? 'Tampilkan semua' : 'Lihat siswa'}</button></div>`);
+        cont.insertAdjacentHTML('afterbegin', `<div class="kc-banner"><span class="kc-medali">${I('bolt')}</span><span class="kc-banner-teks"><b>${tunggu} siswa</b> diblokir karena mengerjakan terlalu cepat dan <b>menunggu keputusan guru</b>. Nilainya tetap tercatat, tetapi belum dihitung di rata-rata dan peringkat.</span><button type="button" class="kc-btn kc-ghost" onclick="KeputusanCepat.saring()">${aktif ? I('list') + '<span>Tampilkan semua</span>' : I('eye') + '<span>Lihat siswa</span>'}</button></div>`);
       }
     } catch (e) { /* abaikan: tampilan asli tetap */ }
     return hasil;
@@ -92,7 +106,7 @@
     const el = document.createElement('div');
     el.className = 'kc-bg';
     el.innerHTML = `<div class="kc-box" role="dialog" aria-modal="true">
-      <h3 class="kc-h">⚡ Kecepatan Mengerjakan</h3>
+      <h3 class="kc-h">${I('bolt')}<span>Kecepatan Mengerjakan</span></h3>
       <p class="kc-sub">${esc(r.nama)} • ${esc(r.kelas)} • Nilai tercatat: <b>${esc(fmtNilai_(r.nilai))}</b></p>
       <p class="kc-status kc-${s || 'tunggu'}">${esc(status)}</p>
       <table class="ledger" style="margin:8px 0"><tbody>
@@ -105,11 +119,11 @@
       <div class="kc-aksi"><p class="kc-judul">Keputusan guru</p>
         <p class="kc-ket">Nilai tidak pernah dihapus. Periksa Detail Jawaban sebelum memutuskan.</p>
         <div class="kc-tombol">
-          ${s === 'sah' ? '' : '<button type="button" class="ok small" data-k="sah"><i class="fa-solid fa-lock-open"></i> Anggap Sah &amp; Buka Blokir</button>'}
-          ${s === 'tolak' ? '' : '<button type="button" class="secondary small" data-k="tolak"><i class="fa-solid fa-user-slash"></i> Nilai Tidak Dihitung</button>'}
-          ${s ? '<button type="button" class="secondary small" data-k="tunggu"><i class="fa-solid fa-rotate-left"></i> Kembali Menunggu</button>' : ''}
+          ${s === 'sah' ? '' : `<button type="button" class="kc-btn kc-sah" data-k="sah">${I('lock')}<span>Anggap Sah &amp; Buka Blokir</span></button>`}
+          ${s === 'tolak' ? '' : `<button type="button" class="kc-btn kc-tolak" data-k="tolak">${I('ban')}<span>Nilai Tidak Dihitung</span></button>`}
+          ${s ? `<button type="button" class="kc-btn kc-ghost" data-k="tunggu">${I('undo')}<span>Kembali Menunggu</span></button>` : ''}
         </div></div>
-      <div style="text-align:right;margin-top:10px"><button type="button" class="secondary" data-k="tutup">Tutup</button></div></div>`;
+      <div style="text-align:right;margin-top:10px"><button type="button" class="kc-btn kc-ghost" data-k="tutup"><span>Tutup</span></button></div></div>`;
     el.addEventListener('click', async (ev) => {
       if (ev.target === el) { el.remove(); return; }
       const b = ev.target.closest('[data-k]'); if (!b || b.disabled) return;
