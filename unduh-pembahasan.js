@@ -231,7 +231,25 @@ const UnduhPembahasan = (() => {
       for (let x = x1; x < x2; x += 2) { const i = dasar + x * 4; if (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < 205) { ok = 0; break; } }
       aman[r] = ok;
     }
+    // v43z254: celah PUTIH murni didahulukan (antar pilihan/paragraf). Baris di dalam kotak berwarna pucat (pilihan jawaban, pembahasan)
+    // tidak lagi dianggap celah selama masih ada celah putih di jendela pencarian; cara lama hanya dipakai bila celah putih tidak ada.
+    const putih = new Uint8Array(h); let adaPutih = false;
+    for (let r = 0; r < h; r++) {
+      if (!aman[r]) continue;
+      let ok = 1; const dasar = r * W * 4;
+      for (let x = x1; x < x2; x += 2) { const i = dasar + x * 4; if (d[i] < 252 || d[i + 1] < 252 || d[i + 2] < 252) { ok = 0; break; } }
+      putih[r] = ok; if (ok) adaPutih = true;
+    }
     let terbaik = null, mulai = -1;
+    if (adaPutih) {
+      for (let r = 0; r <= h; r++) {
+        const a = r < h && putih[r] === 1;
+        if (a && mulai < 0) mulai = r;
+        if (!a && mulai >= 0) { if (r - mulai >= Math.max(3, minRun)) terbaik = { mulai, akhir: r }; mulai = -1; }
+      }
+      if (terbaik) return y0 + terbaik.akhir - Math.min(Math.floor((terbaik.akhir - terbaik.mulai) / 2), 8);
+      mulai = -1;
+    }
     for (let r = 0; r <= h; r++) {
       const a = r < h && aman[r] === 1;
       if (a && mulai < 0) mulai = r;

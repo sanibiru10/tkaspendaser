@@ -1,6 +1,10 @@
 /* v43z243 - Penyusun halaman PDF (dipakai PDF siswa & ZIP PDF guru).
    Halaman diisi penuh; kartu soal boleh bersambung, tetapi hanya dipotong di antara baris teks, pilihan jawaban,
-   atau gambar (tidak pernah di tengahnya). */
+   atau gambar (tidak pernah di tengahnya).
+   v43z254: setiap titik potong DIPERIKSA pada piksel hasil gambar (bukan hanya pada ukuran di layar): garis potong hanya boleh jatuh
+   di deretan baris yang benar-benar putih (celah antar pilihan/paragraf), tidak pernah di dalam teks, kotak pilihan, kotak pembahasan,
+   atau gambar. Bila ukuran di layar sedikit meleset dari hasil gambar, titik potong digeser ke celah putih terdekat. Tepi atas/bawah tiap
+   blok juga dirapikan agar garis bingkai kartu tidak terpotong. */
 window.PdfSusun = (() => {
   'use strict';
   const BOROS = 0.1; // kartu dipindah utuh hanya bila ruang yang ditinggalkan <= 10% halaman
@@ -74,6 +78,65 @@ window.PdfSusun = (() => {
     return c;
   }
 
+
+  // ---------- v43z254: pemeriksaan piksel ----------
+  // Peta baris yang benar-benar putih di bagian dalam kanvas (tanpa tepi kiri/kanan tempat garis bingkai kartu berada).
+  const _putih = { 252: new WeakMap(), 235: new WeakMap() };
+  // ambang 252 = putih murni (celah antar pilihan/paragraf); 235 = putih atau latar kuning kotak pembahasan (#fbf4df) tanpa tinta (celah antar baris di dalam kotak pembahasan; kotak pilihan hijau/merah tidak termasuk)
+  function petaPutih(src, ambang) {
+    ambang = ambang || 252;
+    let p = _putih[ambang].get(src); if (p) return p;
+    const W = src.width, H = src.height, ctx = src.getContext('2d');
+    const x1 = Math.floor(W * 0.06), lebar = Math.max(1, Math.ceil(W * 0.955) - x1);
+    p = new Uint8Array(H);
+    for (let y0 = 0; y0 < H; y0 += 256) {
+      const h = Math.min(256, H - y0), d = ctx.getImageData(x1, y0, lebar, h).data;
+      for (let r = 0; r < h; r++) {
+        let ok = 1; const dasar = r * lebar * 4;
+        for (let x = 0; x < lebar; x += 2) { const i = dasar + x * 4; const r = d[i], g = d[i + 1], b = d[i + 2];
+          if (ambang >= 252 ? (r < 252 || g < 252 || b < 252) : !((r >= 252 && g >= 252 && b >= 252) || (Math.abs(r - 251) <= 6 && Math.abs(g - 244) <= 6 && Math.abs(b - 223) <= 9))) { ok = 0; break; } }
+        p[y0 + r] = ok;
+      }
+    }
+    _putih[ambang].set(src, p); return p;
+  }
+  // Deretan baris putih (celah) di rentang [lo, hi]; bagian yang menyentuh gambar (dengan sedikit jarak aman) dibuang.
+  function celahPutih(p, lo, hi, minRun, foto, aman) {
+    lo = Math.max(0, Math.floor(lo)); hi = Math.min(p.length, Math.floor(hi));
+    const hasil = []; let m = -1;
+    for (let r = lo; r <= hi; r++) {
+      const w = r < hi && p[r] === 1;
+      if (w && m < 0) m = r;
+      if (!w && m >= 0) { if (r - m >= minRun) hasil.push({ a: m, b: r }); m = -1; }
+    }
+    if (!foto || !foto.length) return hasil;
+    let pecah = hasil;
+    foto.forEach((f) => {
+      const fa = f.a - aman, fb = f.b + aman, baru = [];
+      pecah.forEach((c) => {
+        if (c.b <= fa || c.a >= fb) { baru.push(c); return; }
+        if (fa - c.a >= minRun) baru.push({ a: c.a, b: fa });
+        if (c.b - fb >= minRun) baru.push({ a: fb, b: c.b });
+      });
+      pecah = baru;
+    });
+    return pecah;
+  }
+
+  // v43z254: bila potongan jatuh di dalam kotak pembahasan (latar pucat), ukur lebar kotak & warna garisnya dari baris itu
+  function ukurKotak(src, baris) {
+    try {
+      const W = src.width, d = src.getContext('2d').getImageData(0, baris, W, 1).data;
+      const ink = (x) => { const i = x * 4; return d[i] < 252 || d[i + 1] < 252 || d[i + 2] < 252; };
+      let x1 = -1, x2 = -1;
+      for (let x = Math.round(W * 0.02); x < Math.round(W * 0.985); x++) if (ink(x)) { if (x1 < 0) x1 = x; x2 = x; }
+      if (x1 < 0 || x2 - x1 < W * 0.5) return null;
+      const lum = (x) => { const i = x * 4; return 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; };
+      const px = lum(x2) < 225 ? x2 : (lum(x1) < 225 ? x1 : -1), i = px * 4;
+      return { x1, x2: x2 + 1, warna: px < 0 ? '#e3c36a' : 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')' };
+    } catch (e) { return null; }
+  }
+
   // Menempatkan blok-blok gambar ke halaman PDF.
   function penata(pdf, opt, cariCelah) {
     const mt = opt.margin[0], ml = opt.margin[1], mb = opt.margin[2], mr = opt.margin[3];
@@ -93,6 +156,13 @@ window.PdfSusun = (() => {
       if (!W) { W = src.width; TH = Math.floor(W * tinggiMm / lebarMm); mm = W / lebarMm; }
       if (src.width !== W) throw new Error('Lebar bagian dokumen tidak seragam.');
       if (sb <= sa) return;
+      const sa0 = sa; // titik potong & gambar diukur dari tepi atas semula
+      // v43z254: tepi atas/bawah blok dirapikan ke baris putih terdekat agar garis bingkai kartu tidak terpotong bila ukuran layar meleset sedikit
+      try {
+        const pt = petaPutih(src), lim = Math.round(3 * mm);
+        let k1 = 0; while (sa > 0 && k1 < lim && pt[sa] === 0 && pt[sa - 1] === 0) { sa--; k1++; }
+        let k2 = 0; while (sb < src.height && k2 < lim && pt[sb - 1] === 0 && pt[sb] === 0) { sb++; k2++; }
+      } catch (e) { /* bila kanvas tidak terbaca, pakai ukuran semula */ }
       if (!pg) baru();
       const pad = g.kartu ? Math.round(2.4 * mm) : 0, tebal = Math.max(2, Math.round(0.35 * mm));
       const bingkai = (py, atas) => {
@@ -100,29 +170,57 @@ window.PdfSusun = (() => {
         x.fillStyle = g.warnaKiri; x.fillRect(0, py, Math.round(1.2 * mm), pad);
         x.fillStyle = g.warna; x.fillRect(W - tebal, py, tebal, pad); x.fillRect(0, atas ? py : py + pad - tebal, W, tebal);
       };
-      let mulai = sa, lanjut = false, jaga = 0;
+      let mulai = sa, lanjut = false, jaga = 0, kotakLanjut = null;
       while (mulai < sb && jaga++ < 300) {
         const py = y + (y && !lanjut ? gap : 0), tp = lanjut ? pad : 0, ruang = TH - py - tp, sisa = sb - mulai;
         if (sisa <= ruang) {
           if (lanjut) bingkai(py, true);
-          x.drawImage(src, 0, mulai, W, sisa, 0, py + tp, W, sisa); y = py + tp + sisa; return;
+          x.drawImage(src, 0, mulai, W, sisa, 0, py + tp, W, sisa);
+          if (kotakLanjut) { x.fillStyle = kotakLanjut.warna; x.fillRect(kotakLanjut.x1, py + tp, kotakLanjut.x2 - kotakLanjut.x1, Math.max(2, Math.round(0.3 * mm))); }
+          y = py + tp + sisa; return;
         }
         // pindah utuh bila ruang yang terbuang kecil
         if (y && !lanjut && sisa <= TH && ruang <= TH * BOROS) { tutup(); baru(); continue; }
-        const foto = (g.gambar || []).map((r) => ({ a: sa + r.a, b: sa + r.b }));
-        let cut = 0;
-        g.titik.forEach((c) => { const p = Math.round(sa + c); if (p > mulai + 8 * mm && p - mulai <= ruang - pad && p < sb - 6 * mm && p > cut && hindari(p, foto) === p) cut = p; });
+        const foto = (g.gambar || []).map((r) => ({ a: sa0 + r.a, b: sa0 + r.b }));
+        // v43z254: titik potong dari ukuran layar hanya dipakai bila (setelah digeser ke celah) benar-benar jatuh di baris putih
+        const lo = mulai + Math.round(8 * mm), hi = Math.min(sb - Math.round(6 * mm), mulai + ruang - pad), geser = Math.round(6 * mm), jarak = Math.round(0.8 * mm);
+        let cut = 0, pt = null, pb = null;
+        try { pt = petaPutih(src, 252); pb = petaPutih(src, 235); } catch (e) { pt = null; }
+        if (pt) {
+          // tingkat 1: celah putih murni. Tingkat 2: celah bebas tinta di latar pucat, hanya di dekat titik potong dari ukuran layar
+          // (titik itu tidak pernah berada di dalam kotak pilihan, sehingga pilihan jawaban tidak ikut terbelah).
+          const celah = celahPutih(pt, lo - geser, hi + geser, 3, foto, jarak);
+          const celah2 = celahPutih(pb, lo - geser, hi + geser, 3, foto, jarak);
+          const calon = g.titik.map((c) => Math.round(sa0 + c)).filter((c) => c > lo - geser && c <= hi + geser).sort((a, b) => b - a);
+          const dekat = (daftar, c, batas) => { let t0 = 0, jauh = batas + 1; daftar.forEach((r) => { const t = (r.a + r.b) >> 1, d = Math.abs(t - c); if (d < jauh && t >= lo && t <= hi) { jauh = d; t0 = t; } }); return t0; };
+          for (let i2 = 0; i2 < calon.length && !cut; i2++) cut = dekat(celah, calon[i2], geser) || dekat(celah2, calon[i2], Math.round(3 * mm));
+        } else {
+          g.titik.forEach((c) => { const p = Math.round(sa0 + c); if (p > lo && p <= hi && p > cut && hindari(p, foto) === p) cut = p; });
+        }
         if (!cut) {
           if (y) { tutup(); baru(); continue; }
-          // satu bagian lebih tinggi dari halaman: cari celah kosong
+          // satu bagian lebih tinggi dari halaman: cari celah PUTIH terendah di halaman ini; bila tidak ada, celah tanpa tinta (cara lama)
           const batas = mulai + ruang - pad;
-          cut = cariCelah(src.getContext('2d'), W, batas, Math.floor(TH * 0.25), 4);
-          if (cut <= mulai + 10 || cut > batas) cut = batas;
-          cut = hindari(cut, foto);
-          if (cut <= mulai + 10) cut = batas;
+          if (pt) {
+            const semua = celahPutih(pt, mulai + Math.round(10 * mm), batas, 3, foto, jarak);
+            if (semua.length) { const c = semua[semua.length - 1]; cut = (c.a + c.b) >> 1; }
+          }
+          if (!cut) {
+            cut = cariCelah(src.getContext('2d'), W, batas, Math.floor(TH * 0.25), 4);
+            if (cut <= mulai + 10 || cut > batas) cut = batas;
+            cut = hindari(cut, foto);
+            if (cut <= mulai + 10) cut = batas;
+          }
         }
         if (lanjut) bingkai(py, true);
         x.drawImage(src, 0, mulai, W, cut - mulai, 0, py + tp, W, cut - mulai);
+        // kotak pembahasan yang terbelah diberi garis penutup di bawah dan garis pembuka di halaman berikutnya
+        const tk = Math.max(2, Math.round(0.3 * mm));
+        let kotak = null;
+        try { if (pt && pt[cut] === 0) kotak = ukurKotak(src, cut); } catch (e) { kotak = null; }
+        if (kotakLanjut) { x.fillStyle = kotakLanjut.warna; x.fillRect(kotakLanjut.x1, py + tp, kotakLanjut.x2 - kotakLanjut.x1, tk); }
+        if (kotak) { x.fillStyle = kotak.warna; x.fillRect(kotak.x1, py + tp + cut - mulai - tk, kotak.x2 - kotak.x1, tk); }
+        kotakLanjut = kotak;
         bingkai(py + tp + cut - mulai, false);
         y = py + tp + cut - mulai + pad; tutup(); baru();
         mulai = cut; lanjut = true;
