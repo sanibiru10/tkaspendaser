@@ -1,0 +1,17 @@
+/* v43z267 — keputusan guru untuk siswa diblokir terlalu cepat */
+.kc-tag{margin-left:4px;white-space:nowrap}
+.kc-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:10px 14px;border:1px solid rgba(180,130,30,.5);border-radius:10px;background:linear-gradient(135deg,rgba(255,244,214,.7),rgba(255,255,255,.95));font-size:.88rem}
+.kc-banner>i{color:#b7791f}
+.kc-banner>span{flex:1 1 220px}
+.kc-bg{position:fixed;inset:0;z-index:9000;background:rgba(15,30,55,.55);display:grid;place-items:center;padding:16px}
+.kc-box{max-width:500px;width:100%;max-height:90vh;overflow:auto;background:var(--c-surface,#fff);padding:20px;border-radius:12px}
+.kc-h{margin:0 0 4px}
+.kc-sub{margin:0 0 8px;color:var(--c-muted,#667);font-size:.9rem}
+.kc-status{display:inline-block;margin:0 0 6px;padding:3px 10px;border-radius:999px;font-weight:700;font-size:.82rem;background:#fff3cd;color:#8a5a00}
+.kc-status.kc-sah{background:#d9f4e1;color:#14663a}
+.kc-status.kc-tolak{background:#fde0e0;color:#a12020}
+.kc-aksi{margin:12px 0 4px;padding:12px 14px;border:1px solid rgba(180,130,30,.45);border-radius:10px;background:linear-gradient(135deg,rgba(255,244,214,.55),rgba(255,255,255,.9))}
+.kc-judul{margin:0 0 2px;font-weight:700}
+.kc-ket{margin:0 0 8px;font-size:.82rem;color:var(--c-muted,#667)}
+.kc-tombol{display:flex;flex-wrap:wrap;gap:8px}
+.kc-tombol button{flex:1 1 170px}

@@ -3221,6 +3221,32 @@ const LocalBackend = (function () {
       case 'getSertifikatGuru': case 'simpanSertifikatGuru': case 'getSertifikatSiswa':
         if (!window.SertifikatLokal) return { ok: false, error: 'Modul sertifikat lokal belum termuat. Muat ulang halaman.' };
         return window.SertifikatLokal.aksi(action, data, D, simpan);
+      case 'setKeputusanCepat': {
+        // v43z267: keputusan guru untuk sesi yang diblokir karena terlalu cepat. keputusan: 'sah' | 'tolak' | '' (kembali menunggu).
+        const sesiK = D.sesi.find(s => String(s.id) === String(data.sesiId));
+        if (!sesiK) return { ok: false, error: 'Sesi tidak ditemukan.' };
+        const kp = ['sah', 'tolak'].includes(String(data.keputusan)) ? String(data.keputusan) : '';
+        let oc = null; try { oc = sesiK.cepat_json ? JSON.parse(sesiK.cepat_json) : null; } catch (e) { oc = null; }
+        if (!oc || !oc.b) return { ok: false, error: 'Sesi ini tidak diblokir karena terlalu cepat.' };
+        if (kp) oc.kp = kp; else delete oc.kp;
+        sesiK.cepat_json = JSON.stringify(oc);
+        const sidK = String(sesiK.siswa_id), swK = D.siswa.find(x => String(x.id) === sidK);
+        const petaK = Object.assign({}, D.config.lbKecuali || {});
+        const masihTertahan = D.sesi.some(x => { if (String(x.siswa_id) !== sidK) return false; let c = null; try { c = x.cepat_json ? JSON.parse(x.cepat_json) : null; } catch (e) { c = null; } return !!(c && c.b && c.kp !== 'sah'); });
+        let blokirDibuka = false;
+        if (kp === 'sah') {
+          if (swK && String(swK.blokir) === 'ya' && String(swK.blokir_alasan || '').indexOf('Terdeteksi mengerjakan soal tidak serius') === 0) { swK.blokir = ''; swK.blokir_alasan = ''; swK.blokir_sejak = ''; swK.blokir_massal = ''; swK.blokir_ujian = ''; blokirDibuka = true; }
+          if (!masihTertahan && petaK[sidK] && petaK[sidK].otomatis) delete petaK[sidK];
+        } else if (swK) {
+          const ada = petaK[sidK] || { alasan: 'Lainnya', waktu: new Date().toISOString(), nama: swK.nama || '', kelas: swK.kelas || '' };
+          ada.otomatis = kp !== 'tolak';
+          ada.catatan = kp === 'tolak' ? 'Nilai tidak dihitung: mengerjakan terlalu cepat (keputusan guru)' : 'Mengerjakan terlalu cepat (otomatis, menunggu keputusan guru)';
+          petaK[sidK] = ada;
+        }
+        D.config.lbKecuali = petaK;
+        simpan();
+        return { ok: true, keputusan: kp, blokirDibuka };
+      }
       case 'getLbKecuali': return { ok: true, data: clone(D.config.lbKecuali || {}) };
       case 'setLbKecuali': {
         const ids = Array.isArray(data.siswaIds) ? [...new Set(data.siswaIds.map(String))].slice(0, 500) : [];
@@ -4174,6 +4200,8 @@ const LocalBackend = (function () {
           const sSub = D.siswa.find(x => String(x.id) === String(sesi.siswa_id));
           const sejakOto = new Date().toISOString();
           if (sSub) { sSub.blokir = 'ya'; sSub.blokir_alasan = alasanOto; sSub.blokir_sejak = sejakOto; sSub.blokir_massal = ''; sSub.blokir_ujian = ''; }
+          // v43z267: siswa terblokir karena terlalu cepat otomatis tidak ikut peringkat sampai guru memutuskan (Anggap Sah / Tidak Dihitung).
+          if (sSub) { const pk = Object.assign({}, D.config.lbKecuali || {}); if (!pk[String(sSub.id)]) { pk[String(sSub.id)] = { alasan: 'Lainnya', catatan: 'Mengerjakan terlalu cepat (otomatis, menunggu keputusan guru)', waktu: sejakOto, nama: sSub.nama || '', kelas: sSub.kelas || '', otomatis: true }; D.config.lbKecuali = pk; } }
           simpan();
           return { ok: true, nilai: hasil.nilai, lulus: hasil.lulus, blokirOtomatis: true, blokirInfo: { aktif: true, alasan: alasanOto, sejak: sejakOto } };
         }
