@@ -40,11 +40,19 @@ const PopupBlokir = (function () {
   }
   function onKey(ev) { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); kembaliKeLogin(); } }
 
+  // Alasan blokir otomatis ditampilkan ke siswa tanpa angka batas minimal. Data asli untuk guru tidak diubah.
+  function rapikanAlasan(teks) {
+    const t = String(teks == null ? '' : teks).trim();
+    const oto = t.match(/^Terdeteksi mengerjakan soal tidak serius atau asal jawab \(([\s\S]*) selesai dalam ([^;]*); batas minimal[\s\S]*$/i);
+    if (!oto) return t;
+    return 'Terdeteksi mengerjakan soal secara tidak serius, asal-asalan, atau asal jawab. Ujian ' + oto[1] + ' diselesaikan dalam waktu ' + oto[2].trim() + '.';
+  }
+
   function tampil(b, opsi) {
     if (!b || !b.aktif) return;
     if (el) el.remove();
     modeLogin = !!(opsi && opsi.login);
-    const alasan = String(b.alasan || '').trim();
+    const alasan = rapikanAlasan(b.alasan);
     const nonaktif = b.jenis === 'nonaktif';   // akun dinonaktifkan sementara (siswa yang belum pernah ikut ujian), bukan blokir
     const nama = String((opsi && opsi.nama) || (typeof state !== 'undefined' && state.user && state.user.nama) || '').trim();
     const tSejak = b.sejak ? new Date(b.sejak) : null;
