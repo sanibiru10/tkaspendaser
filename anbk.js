@@ -75,6 +75,25 @@ const Anbk = (function () {
     isiPilihanTanggal();
     $('input-token-ujian').value = ''; $('token-error').textContent = '';
     segarkanToken(false);
+    infoUjianTertunda();
+  }
+  // v43z277: peringatan bila siswa masih wajib mengerjakan ujian yang tertunda (blokirnya dibuka guru)
+  async function infoUjianTertunda() {
+    try {
+      let el = $('info-ujian-tertunda');
+      if (!el) {
+        const f = document.querySelector('#siswa-portal .anbk-f-token'); if (!f || !f.parentNode) return;
+        el = document.createElement('div'); el.id = 'info-ujian-tertunda'; el.setAttribute('role', 'status');
+        el.style.cssText = 'background:#fff4d6;border:1px solid #e9b44c;color:#6b4a00;border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.5;margin:0 0 12px';
+        f.parentNode.insertBefore(el, f);
+      }
+      el.style.display = 'none';
+      if (!state.user || !state.user.id) return;
+      const res = await api('getUjianTertunda', { siswaId: state.user.id });
+      if (!res || !res.ok || !Array.isArray(res.daftar) || !res.daftar.length) return;
+      el.textContent = 'Anda masih punya ujian yang belum dikerjakan: ' + res.daftar.join(', ') + '. Kerjakan terlebih dahulu sebelum mengikuti ujian yang lebih baru.';
+      el.style.display = 'block';
+    } catch (e) { /* abaikan: hanya peringatan tambahan */ }
   }
   // Peserta mengetik nama & memilih tanggal lahir sendiri (konfirmasi data, seperti ANBK asli)
   function isiPilihanTanggal() {
@@ -716,6 +735,11 @@ const Anbk = (function () {
   // v43z270: seragamkan Tanggal Lahir yang tersimpan berjam/UTC (mis. 2010-09-30T16:00:00.000Z) menjadi yyyy-mm-dd (WITA).
   // Hanya menyentuh kolom tanggal_lahir milik siswa yang nilainya berjam; data lain tidak diubah.
   Guru.rapikanTanggalLahir = async function () {
+    if (Guru._rapikanJalan) { toast('Proses merapikan Tanggal Lahir sedang berjalan.', 'error'); return; }   // v43z279: cegah dijalankan dua kali
+    Guru._rapikanJalan = true;
+    try { await rapikanTanggalLahirIsi_(); } finally { Guru._rapikanJalan = false; }
+  };
+  async function rapikanTanggalLahirIsi_() {
     let daftar = state.guru.daftarSiswa;
     if (!daftar || !daftar.length) { const r = await api('getDaftarSiswa', { guruId: state.user.id }); if (r.ok) { state.guru.daftarSiswa = r.data; daftar = r.data; } }
     const BERJAM = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
@@ -730,11 +754,40 @@ const Anbk = (function () {
       teksYa: 'Rapikan Sekarang', teksBatal: 'Batal'
     });
     if (!ya) return;
-    let ok = 0, gagal = 0;
-    for (const t of target) { const r = await api('updateSiswa', { siswa: JSON.stringify({ id: t.id, tanggal_lahir: t.baru }) }); if (r.ok) ok++; else gagal++; }
-    toast(ok + ' Tanggal Lahir dirapikan' + (gagal ? ', ' + gagal + ' gagal (coba lagi)' : '') + '.', gagal ? 'error' : 'success');
+    // v43z278: SATU pop up progres untuk seluruh proses (dulu muncul satu pop up per siswa sehingga berkedip tiap detik).
+    const P = (window.Proses && typeof Proses.mulai === 'function') ? Proses : null;
+    const JUDUL_P = 'Merapikan Tanggal Lahir', total = target.length;
+    let ok = 0, gagal = 0, selesaiP = 0;
+    if (P) { try { P.mulai({ owner: 'rapikan', judul: JUDUL_P, ikon: 'fa-calendar-check', pesan: 'Merapikan 0/' + total + ' siswa', tunda: 0, tanpaTutup: true }); } catch (e) { /* abaikan */ } }
+    try {
+      // v43z279: dikirim per kelompok 25 siswa (aksi server updateSiswaBanyak). Server lama tanpa aksi ini -> otomatis satu per satu.
+      const UKURAN = 25; let kelompokOk = true;
+      for (let i = 0; i < total; i += UKURAN) {
+        const bagian = target.slice(i, i + UKURAN);
+        let berhasil = 0;
+        if (kelompokOk) {
+          let r = null;
+          try { r = await api('updateSiswaBanyak', { daftar: JSON.stringify(bagian.map(t => ({ id: t.id, tanggal_lahir: t.baru }))) }); } catch (e) { r = null; }
+          if (r && r.ok) berhasil = Number(r.diperbarui) || 0; else kelompokOk = false;   // gagal/tidak dikenal -> jalur satu per satu
+        }
+        if (!kelompokOk && berhasil === 0) {
+          for (const t of bagian) {
+            let r = null;
+            try { r = await api('updateSiswa', { siswa: JSON.stringify({ id: t.id, tanggal_lahir: t.baru }) }); } catch (e) { r = null; }
+            if (r && r.ok) berhasil++;
+          }
+        }
+        ok += berhasil; gagal += bagian.length - berhasil; selesaiP += bagian.length;
+        if (P) { try { P.perbarui({ judul: JUDUL_P, ikon: 'fa-calendar-check', pesan: 'Merapikan ' + selesaiP + '/' + total + ' siswa' }); } catch (e) { /* abaikan */ } }
+      }
+    } finally {
+      const pesanAkhir = ok + ' Tanggal Lahir dirapikan' + (gagal ? ', ' + gagal + ' gagal (coba lagi)' : '') + '.';
+      let tampil = false;
+      if (P) { try { tampil = gagal ? P.gagal(pesanAkhir, 'Sebagian Gagal') : P.sukses(pesanAkhir, 'Tanggal Lahir Dirapikan'); } catch (e) { tampil = false; } }
+      if (!tampil) toast(pesanAkhir, gagal ? 'error' : 'success');
+    }
     Guru.muatDaftarSiswa();
-  };
+  }
   Guru.importSiswaDariFile = function (ev) {
     const file = ev.target.files[0]; if (!file) return;
     const kelasOverride = $('siswa-import-kelas').value.trim();

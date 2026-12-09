@@ -3064,6 +3064,43 @@ const LocalBackend = (function () {
   function infoBlokirLokal(s) {
     return { aktif: !!s && String(s.blokir || '').toLowerCase() === 'ya', alasan: (s && s.blokir_alasan) || '', sejak: (s && s.blokir_sejak) || '' };
   }
+  // v43z277: DAFTAR ujian tertunda per siswa (kolom wajib_ujian berisi ID dipisah koma; nilai lama berisi satu ID, tetap terbaca).
+  function ujianTertundaDaftar_(siswaId) {
+    const Dm = muat();
+    const sw = (Dm.siswa || []).find(x => x.id === siswaId);
+    const ids = sw ? String(sw.wajib_ujian || '').split(',').map(x => x.trim()).filter(Boolean) : [];
+    const hasil = [];
+    ids.forEach(wid => {
+      const u = (Dm.ujian || []).find(x => String(x.id) === wid);
+      if (!u) return;   // ujian sudah dihapus guru
+      if ((Dm.sesi || []).some(x => x.ujian_id === wid && x.siswa_id === siswaId && (x.status === 'selesai' || x.status === 'diblokir'))) return;   // sudah dikerjakan
+      if (!hasil.some(h => h.id === u.id)) hasil.push(u);
+    });
+    return hasil;
+  }
+  // true bila ujian tertunda tidak bisa dibuka siswa itu lagi (nonaktif / jadwal sudah lewat dan siswa bukan peserta khusus)
+  function ujianTertundaTerkunci_(u, siswaId) {
+    if (!u) return false;
+    if (u.status !== 'aktif') return true;
+    if (siswaDiaktifkanKhusus_(u, siswaId)) return false;
+    const batas = u.selesai ? new Date(u.selesai).getTime() + (Number(u.toleransi_menit) || 0) * 60000 : NaN;
+    return isFinite(batas) && Date.now() > batas;
+  }
+  // v43z275/277: siswa yang blokirnya dibuka guru, tetapi ujian penyebab blokirnya BELUM dikerjakan, tidak boleh mengikuti ujian yang lebih baru.
+  function ujianTertundaLokal_(ujian, siswaId) {
+    if (!ujian || !siswaId) return { ok: true };
+    const daftar = (muat().ujian || []);
+    const iu = daftar.findIndex(u => String(u.id) === String(ujian.id));
+    const tu = Date.parse(ujian.mulai);
+    const penghalang = ujianTertundaDaftar_(siswaId).filter(w => {
+      if (String(w.id) === String(ujian.id)) return false;
+      const tw = Date.parse(w.mulai), iw = daftar.findIndex(u => String(u.id) === String(w.id));
+      return (isFinite(tw) && isFinite(tu) && tw !== tu) ? tu > tw : iu > iw;
+    });
+    if (!penghalang.length) return { ok: true };
+    const judul = penghalang.map(w => String(w.judul || 'tanpa judul')).join(', ');
+    return { ok: false, error: 'Anda belum bisa mengikuti ujian ini karena ujian sebelumnya (' + judul + ') belum dikerjakan. Kerjakan terlebih dahulu ' + 'ujian tersebut' + ', baru coba ujian ini.' };
+  }
   // ---- Akun NONAKTIF sementara (siswa yang sama sekali belum pernah mengikuti ujian) ----
   // Berbeda dari blokir: tidak dihitung di rekap keikutsertaan, dan hanya boleh untuk siswa tanpa satu pun sesi ujian.
   const ALASAN_NONAKTIF_BAWAAN = 'Akun dinonaktifkan sementara karena tidak pernah mengikuti ujian.';
@@ -3831,6 +3868,9 @@ const LocalBackend = (function () {
       }
       case 'getDaftarSiswa': {
         const sudahIkutSet = new Set(D.sesi.map(x => String(x.siswa_id)));
+        // v43z276: judul ujian tertunda (penyebab blokir / wajib dikerjakan dulu) untuk label di daftar siswa
+        const judulUjianById_ = id => { const u = id ? D.ujian.find(x => String(x.id) === String(id)) : null; return u ? String(u.judul || 'tanpa judul') : ''; };
+        const wajibSiswa_ = s => ujianTertundaDaftar_(s.id);
         let list = D.siswa.map(s => ({
           id: s.id, username: s.username, password: s.password, nama: s.nama, kelas: s.kelas,
           nisn: String(s.nisn || ''), jenis_kelamin: s.jenis_kelamin || '', tempat_lahir: s.tempat_lahir || '', tanggal_lahir: s.tanggal_lahir || '',
@@ -3839,6 +3879,9 @@ const LocalBackend = (function () {
           blokirMassal: infoBlokirLokal(s).aktif && (s.blokir_massal === 'ya' || s.blokir_alasan === ALASAN_TIDAK_IKUT),
           nonaktif: infoNonaktifLokal(s).aktif, nonaktifAlasan: s.nonaktif_alasan || '', nonaktifSejak: s.nonaktif_sejak || '', pernahIkut: sudahIkutSet.has(String(s.id)),
           blokirUjian: infoBlokirLokal(s).aktif ? String(s.blokir_ujian || '') : '', // ID ujian penyebab blokir (diisi jendela Belum Mengerjakan)
+          blokirUjianJudul: infoBlokirLokal(s).aktif ? judulUjianById_(s.blokir_ujian) : '',
+          wajibUjianJudul: infoBlokirLokal(s).aktif ? '' : wajibSiswa_(s).map(u => String(u.judul || 'tanpa judul')).join(', '),
+          wajibUjianTerkunci: infoBlokirLokal(s).aktif ? false : wajibSiswa_(s).some(u => ujianTertundaTerkunci_(u, s.id)),
           foto: s.foto || '', fotoUrl: '', fotoWaktu: s.foto_waktu || ''
         }));
         if (data.kelas) list = list.filter(s => s.kelas === data.kelas);
@@ -3848,6 +3891,7 @@ const LocalBackend = (function () {
         const s = D.siswa.find(x => x.id === data.siswaId);
         if (!s) return { ok: false, error: 'Siswa tidak ditemukan.' };
         const aktif = data.aktif === true || String(data.aktif).toLowerCase() === 'true';
+        if (!aktif && String(s.blokir_ujian || '').trim()) { const dft = String(s.wajib_ujian || '').split(',').map(x => x.trim()).filter(Boolean); const baru = String(s.blokir_ujian).trim(); if (dft.indexOf(baru) < 0) dft.push(baru); s.wajib_ujian = dft.join(','); }   // v43z275: ujian penyebab blokir wajib dikerjakan dulu sebelum ujian yang lebih baru
         s.blokir = aktif ? 'ya' : '';
         s.blokir_alasan = aktif ? String(data.alasan || '').trim().slice(0, 5000) : '';
         s.blokir_sejak = aktif ? new Date().toISOString() : '';
@@ -3855,6 +3899,17 @@ const LocalBackend = (function () {
         s.blokir_ujian = aktif ? String(data.ujianId || '').trim().slice(0, 100) : '';
         simpan();
         return { ok: true, aktif };
+      }
+      case 'getUjianTertunda': {   // v43z277: siswa melihat ujian yang wajib dikerjakan dulu (peringatan di layar token)
+        if (!data.siswaId || !D.siswa.find(x => x.id === data.siswaId)) return { ok: false, error: 'Akun siswa tidak dikenali.' };
+        return { ok: true, daftar: ujianTertundaDaftar_(data.siswaId).map(u => String(u.judul || 'tanpa judul')) };
+      }
+      case 'lepasWajibUjian': {   // v43z276: guru melepas kewajiban "kerjakan ujian tertunda dulu" untuk satu siswa
+        const s = D.siswa.find(x => x.id === data.siswaId);
+        if (!s) return { ok: false, error: 'Siswa tidak ditemukan.' };
+        s.wajib_ujian = '';
+        simpan();
+        return { ok: true };
       }
       case 'nonaktifkanSiswa': {
         // Nonaktifkan / aktifkan kembali / ubah alasan. Menonaktifkan HANYA untuk siswa yang belum punya sesi ujian sama sekali.
@@ -3919,6 +3974,18 @@ const LocalBackend = (function () {
         target.forEach(s => { s.blokir = ''; s.blokir_alasan = ''; s.blokir_sejak = ''; s.blokir_massal = ''; s.blokir_ujian = ''; });
         simpan();
         return { ok: true, count: target.length };
+      }
+      case 'updateSiswaBanyak': {   // v43z279: rapikan Tanggal Lahir per kelompok (hanya kolom tanggal_lahir yang boleh diubah)
+        let daftar = null; try { daftar = JSON.parse(String(data.daftar == null ? '[]' : data.daftar)); } catch (e) { daftar = null; }
+        if (!Array.isArray(daftar) || !daftar.length || daftar.length > 200) return { ok: false, error: 'Daftar siswa tidak valid.' };
+        let diperbarui = 0;
+        daftar.forEach(it => {
+          const s = it && D.siswa.find(x => String(x.id) === String(it.id));
+          if (!s || typeof it.tanggal_lahir !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(it.tanggal_lahir)) return;
+          s.tanggal_lahir = it.tanggal_lahir; diperbarui++;
+        });
+        simpan();
+        return { ok: true, diperbarui };
       }
       case 'updateSiswa': {
         const siswa = JSON.parse(data.siswa);
@@ -4054,6 +4121,7 @@ const LocalBackend = (function () {
         if (sBlokirCek && infoBlokirLokal(sBlokirCek).aktif) return { ok: false, error: pesanBlokirLokal(infoBlokirLokal(sBlokirCek)) };
         const ujian = pilihUjianByToken_(D.ujian, data.token);
         if (!ujian) return { ok: false, error: 'Token ujian tidak ditemukan.' };
+        if (!D.sesi.find(s => s.ujian_id === ujian.id && s.siswa_id === data.siswaId && s.status !== 'selesai' && s.status !== 'diblokir')) { const tt = ujianTertundaLokal_(ujian, data.siswaId); if (!tt.ok) return { ok: false, error: tt.error, tertunda: true }; }   // v43z275
         const now = new Date();
         let khusus = siswaDiaktifkanKhusus_(ujian, data.siswaId); // siswa terpilih: jadwal tidak berlaku (mis. ujian susulan)
         // Siswa terpilih yang SUDAH mengerjakan tetap boleh melanjutkan walau jadwal token siswanya berakhir di tengah ujian.
@@ -4085,6 +4153,7 @@ const LocalBackend = (function () {
           return { ok: false, error: 'Anda sudah menyelesaikan ujian ini.' };
         }
         if (existing && existing.status === 'diblokir') return { ok: false, error: 'Sesi ujian Anda telah diblokir karena pelanggaran. Hubungi guru.' };
+        if (!existing) { const tt = ujianTertundaLokal_(ujian, data.siswaId); if (!tt.ok) return { ok: false, error: tt.error, tertunda: true }; }   // v43z275
         if (!existing && ujian.status !== 'aktif') return { ok: false, error: 'Ujian ini sedang tidak aktif.' }; // siswa yang sudah mengerjakan tetap boleh melanjutkan
         if (!existing) { const izK = izinKelasLokal_(ujian, data.siswaId); if (!izK.ok) return { ok: false, error: izK.error }; }
 
@@ -7942,7 +8011,7 @@ const Guru = {
         <td class="sw-foto">${typeof FotoProfil !== 'undefined' ? FotoProfil.miniGuru(s) : ''}</td>
         <td class="sw-user"><span class="sw-kode">${escapeHtml_(s.username)}</span>${salin(s.username, 'Username')}</td>
         <td class="sw-pass"><span class="sw-kode">${escapeHtml_(s.password)}</span>${salin(s.password, 'Password')}</td>
-        <td class="sw-nama">${escapeHtml_(s.nama)}${s.nonaktif ? ` <span class="badge no nn-lencana" title="${escapeHtml_(s.nonaktifAlasan || 'Akun dinonaktifkan sementara')}"><i class="fa-solid fa-user-slash"></i> Nonaktif</span>` : ''}</td>
+        <td class="sw-nama">${escapeHtml_(s.nama)}${s.wajibUjianJudul ? ` <span class="badge no" title="${s.wajibUjianTerkunci ? 'PERHATIAN: ujian ini sudah tidak bisa dibuka siswa (jadwal lewat/tidak aktif). Perpanjang jadwal, jadikan siswa peserta khusus, atau tekan Lepas Wajib.' : 'Siswa ini belum bisa mengikuti ujian yang lebih baru sebelum mengerjakan ujian tersebut'}"><i class="fa-solid ${s.wajibUjianTerkunci ? 'fa-triangle-exclamation' : 'fa-list-check'}"></i> Wajib kerjakan dulu: ${escapeHtml_(s.wajibUjianJudul)}${s.wajibUjianTerkunci ? ' (tidak bisa dibuka!)' : ''}</span>` : ''}${s.nonaktif ? ` <span class="badge no nn-lencana" title="${escapeHtml_(s.nonaktifAlasan || 'Akun dinonaktifkan sementara')}"><i class="fa-solid fa-user-slash"></i> Nonaktif</span>` : ''}</td>
         <td class="sw-nisn">${escapeHtml_(s.nisn || '')}</td>
         <td class="sw-kelas"><span class="sw-kelas-pil">${escapeHtml_(s.kelas)}</span></td>
         <td class="sw-status"><span class="badge sw-st sw-st-${st} ${kelasBadge}" title="${s.lastPing ? 'Aktif terakhir: ' + escapeHtml_(formatSudahBerapaLama(s.lastPing)) : 'Belum ada aktivitas tercatat'}">${labelLogin}</span>${s.online && s.lastPing ? `<div class="sw-waktu">${escapeHtml_(formatSudahBerapaLama(s.lastPing))}</div>` : ''}${s.blokir ? `<div class="sw-blokir-info"><span class="badge no sw-st sw-st-blokir ab-pemicu" role="button" tabindex="0" aria-label="Lihat alasan blokir ${escapeHtml_(s.nama)}" data-ab-alasan="${encodeURIComponent(s.blokirAlasan || '')}" data-ab-sejak="${encodeURIComponent(s.blokirSejak ? formatSudahBerapaLama(s.blokirSejak) : '')}"><i class="fa-solid fa-ban"></i> Diblokir</span></div>` : ''}</td>
@@ -7953,6 +8022,7 @@ const Guru = {
           ${s.blokir
             ? `<button class="ok small" onclick="Guru.bukaBlokirSiswa('${s.id}')"><i class="fa-solid fa-lock-open"></i> Buka Blokir</button>`
             : `<button class="secondary small" onclick="Guru.blokirSiswa('${s.id}')"><i class="fa-solid fa-ban"></i> Blokir</button>`}
+          ${s.wajibUjianJudul ? `<button class="secondary small" onclick="Guru.lepasWajibUjian('${s.id}')" title="Lepaskan kewajiban mengerjakan ujian tertunda"><i class="fa-solid fa-link-slash"></i> Lepas Wajib</button>` : ''}
           ${s.online ? `<button class="secondary small" onclick="Guru.resetDevice('${s.id}')"><i class="fa-solid fa-unlock-keyhole"></i> Lepas Kunci</button>` : ''}
           <button class="secondary small" onclick="Guru.bukaEditSiswa('${s.id}')"><i class="fa-solid fa-pen"></i> Ubah</button>
           <button class="danger small" onclick="Guru.hapusSiswa('${s.id}')"><i class="fa-solid fa-trash-can"></i> Hapus</button>
@@ -8124,13 +8194,27 @@ const Guru = {
     else toast('Gagal memblokir: ' + res.error, 'error');
   },
 
+  async lepasWajibUjian(siswaId) {
+    const s = (state.guru.daftarSiswa || []).find(x => x.id === siswaId);
+    if (!s) return;
+    if (!(await Dialog.konfirmasi({
+      judul: 'Lepas Kewajiban Ujian?', tipe: 'warning', ikon: 'fa-link-slash',
+      pesan: `**${s.nama}** tidak lagi wajib mengerjakan ujian sebelumnya dan bisa langsung mengikuti ujian yang lebih baru.`,
+      rincian: [['Siswa', s.nama], ['Kelas', s.kelas], ['Ujian tertunda', s.wajibUjianJudul || '']],
+      teksYa: 'Ya, Lepas Kewajiban'
+    }))) return;
+    const res = await api('lepasWajibUjian', { siswaId });
+    if (res.ok) { toast('Kewajiban ujian dilepas.', 'success'); Guru.muatDaftarSiswa(); }
+    else toast('Gagal: ' + res.error, 'error');
+  },
+
   async bukaBlokirSiswa(siswaId) {
     const s = (state.guru.daftarSiswa || []).find(x => x.id === siswaId);
     if (!s) return;
     if (!(await Dialog.konfirmasi({
       judul: 'Buka Blokir Akun?', tipe: 'success', ikon: 'fa-lock-open',
       pesan: `Blokir akun **${s.nama}** akan dibuka. Siswa ini bisa mengikuti kuis lagi.`,
-      rincian: [['Siswa', s.nama], ['Kelas', s.kelas], ['Alasan blokir', s.blokirAlasan || ''], ['Diblokir', s.blokirSejak ? formatSudahBerapaLama(s.blokirSejak) : '']],
+      rincian: [['Siswa', s.nama], ['Kelas', s.kelas], ['Alasan blokir', s.blokirAlasan || ''], ['Diblokir', s.blokirSejak ? formatSudahBerapaLama(s.blokirSejak) : '']].concat(s.blokirUjianJudul ? [['Wajib dikerjakan dulu', s.blokirUjianJudul + ' (siswa tidak bisa ikut ujian yang lebih baru sebelum ini dikerjakan; pastikan jadwal ujian ini masih terbuka untuknya)']] : []),
       teksYa: 'Ya, Buka Blokir'
     }))) return;
     const res = await api('blokirSiswa', { siswaId, aktif: false });

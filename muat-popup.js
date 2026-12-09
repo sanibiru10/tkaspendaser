@@ -15,7 +15,7 @@
 (function () {
   'use strict';
   if (window.MuatPopup) return;
-  const TUNDA = 100;          // ms: pop up baru tampil bila memuat lebih lama dari ini
+  const TUNDA = 800;          // ms: pop up baru tampil bila memuat lebih lama dari ini (v43z278: 100 -> 800 agar muat cepat tidak berkedip)
   const JENDELA = 2500;       // ms: sejak pemicu, permintaan data pertama dianggap dimulai pengguna
   const JEDA = 250;           // ms: jeda antar permintaan beruntun sebelum pop up ditutup
 

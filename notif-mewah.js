@@ -278,7 +278,7 @@
         if (baca && Date.now() - klikAt > 1500) return p;                                     // pembacaan otomatis -> diam
         const info = EXTRA[action] || turunkan(action);
         if (!info) return p;
-        const h = Proses.mulai({ owner: 'api', judul: info[0], pesan: info[1], ikon: info[2], tunda: info[3] });
+        const h = Proses.mulai({ owner: 'api', judul: info[0], pesan: info[1], ikon: info[2], tunda: (typeof Proses.tundaUntuk === 'function' ? Proses.tundaUntuk(action, info[3]) : info[3]) });
         const fin = () => Proses.akhiri(h);
         Promise.resolve(p).then(fin, fin);
       } catch (e) { /* abaikan: pemanggilan tetap berjalan seperti biasa */ }
@@ -298,7 +298,7 @@
     if (!POLA_LABEL.test(t) || !window.Proses || Proses.aktif()) return;
     lacakTombol.add(b);
     const judul = t.replace(/(\.\.\.|…)\s*$/, '').trim();
-    const h = Proses.mulai({ owner: 'tombol', judul: judul.length > 3 ? judul : 'Sedang Diproses', pesan: 'Mohon tunggu, proses sedang berjalan', ikon: 'fa-gear', tunda: 400 });
+    const h = Proses.mulai({ owner: 'tombol', judul: judul.length > 3 ? judul : 'Sedang Diproses', pesan: 'Mohon tunggu, proses sedang berjalan', ikon: 'fa-gear', tunda: 800 });
     const mulaiAt = Date.now();
     const timer = setInterval(() => {
       const masih = b.isConnected && POLA_LABEL.test(bersih(b.textContent));

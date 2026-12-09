@@ -20,7 +20,7 @@
 
   const MIN_TAMPIL = 700;      // ms: pop up minimal tampil sebelum berubah ke hasil (agar tidak berkedip)
   const TUTUP_SUKSES = 1800;   // ms: Selesai menutup sendiri
-  const TUNDA_TOMBOL = 300;    // ms: tunda untuk proses tombol
+  const TUNDA_TOMBOL = 800;    // ms: tunda untuk proses tombol (v43z278: 300 -> 800 agar proses singkat tidak berkedip)
   const IDLE_TUTUP = 5000;     // ms: tanpa kegiatan & tanpa permintaan jaringan -> tutup sendiri
   const BATAS_MAKS = 240000;   // ms: batas mutlak
   const TOMBOL_TUTUP_SETELAH = 15000;
@@ -175,7 +175,7 @@
     S = {
       mode: 'kerja', owner: opsi.owner || 'manual',
       judul: opsi.judul || tb.judul, ikon: opsi.ikon || tb.ikon, pesan: pesan, persen: persenDari(pesan),
-      mulai: Date.now(), ubah: Date.now(), el: null, tampilAt: 0, selesai: false, timerTunda: null,
+      mulai: Date.now(), ubah: Date.now(), el: null, tampilAt: 0, selesai: false, timerTunda: null, tanpaTutup: !!opsi.tanpaTutup,
     };
     if (typeof opsi.persen === 'number') S.persen = { n: Math.round(opsi.persen), t: 100, p: Math.max(0, Math.min(100, Math.round(opsi.persen))), hanyaPersen: true };
     document.addEventListener('keydown', onKey, true);
@@ -185,6 +185,7 @@
   function perbarui(opsi) {
     if (!S || S.mode !== 'kerja') return mulai(opsi);
     opsi = opsi || {};
+    if (opsi.tanpaTutup) S.tanpaTutup = true;   // v43z279: proses yang tidak boleh ditutup di tengah jalan
     if (opsi.pesan != null) {
       S.pesan = bersih(opsi.pesan);
       if (!opsi.judul) { const tb = tebak(S.pesan); S.ikon = opsi.ikon || tb.ikon; if (!S.judulTetap) S.judul = tb.judul; }
@@ -222,8 +223,8 @@
     const sekarang = Date.now();
     if (S.mode === 'kerja') {
       perbaruiWaktu();
-      if (S.el && sekarang - S.mulai > TOMBOL_TUTUP_SETELAH) { const k = S.el.querySelector('.pr-kartu'); if (k) k.classList.add('pr-boleh-tutup'); }
-      if (sekarang - S.mulai > BATAS_MAKS) { tutup(); return; }
+      if (!S.tanpaTutup && S.el && sekarang - S.mulai > TOMBOL_TUTUP_SETELAH) { const k = S.el.querySelector('.pr-kartu'); if (k) k.classList.add('pr-boleh-tutup'); }
+      if (sekarang - S.mulai > (S.tanpaTutup ? 600000 : BATAS_MAKS)) { tutup(); return; }
       if (S.owner === 'toast' || S.owner.indexOf('pantau:') === 0) {
         let aktif = false; try { aktif = jumlahRequestBerjalan > 0; } catch (e) { /* abaikan */ }
         if (!aktif && sekarang - S.ubah > IDLE_TUTUP) tutup();
@@ -311,6 +312,14 @@
     S.timerAkhir = setTimeout(() => { if (S === h && S.mode === 'kerja') tutup(); }, 450);
   }
 
+  // v43z278: jeda sebelum pop up muncul. Proses ringan baru memunculkan pop up bila > 1 detik; proses yang dikenal berat > 0,5 detik.
+  // Proses yang selesai lebih cepat dari jeda ini tidak memunculkan pop up sama sekali (hasilnya tetap lewat toast).
+  const TUNDA_RINGAN = 1000, TUNDA_BERAT = 500;
+  const AKSI_BERAT = new Set(['importSiswa', 'importSoal', 'hapusKelas', 'blokirTidakIkut', 'bukaBlokirTidakIkut', 'hitungUlangNilaiUjian', 'resetDeviceKelas',
+    'hapusSemuaSaran', 'hapusSoalBanyak', 'ubahStatusSoalBanyak', 'ubahNamaKategori', 'hapusUjian', 'hapusNilaiSiswa', 'nonaktifkanSiswa', 'cekSiswaGanda',
+    'hapusSiswaGanda', 'uploadGambar', 'uploadBuktiOrek', 'uploadFotoProfil', 'getDetailJawabanBanyak', 'getDetailJawaban', 'mulaiUjian', 'paksaFlushSesiSekarang']);
+  function tundaUntuk(aksi, dasar) { return Math.max(Number(dasar) || 0, AKSI_BERAT.has(aksi) ? TUNDA_BERAT : TUNDA_RINGAN); }
+
   // ---- 4) pembungkus api(): proses server yang lambat (akun siswa & guru) ----
   // [judul, pesan, ikon, tunda ms (opsional)]. Pop up hanya muncul bila proses > tunda, jadi aksi cepat tidak mengganggu.
   // Sengaja TIDAK memuat: submitUjian & simpanSurvei (sudah punya layar kirim sendiri), ping/simpanJawaban (otomatis), dan get* (memakai penanda memuat).
@@ -368,7 +377,7 @@
       const info = API[action];
       if (!info || S) return apiAsli.apply(this, arguments);   // sudah ada pop up lain -> jangan menimpa
       let h = null;
-      try { h = mulai({ owner: 'api', judul: info[0], pesan: info[1], ikon: info[2], tunda: info[3] }); } catch (e) { /* abaikan */ }
+      try { h = mulai({ owner: 'api', judul: info[0], pesan: info[1], ikon: info[2], tunda: tundaUntuk(action, info[3]) }); } catch (e) { /* abaikan */ }
       const p = apiAsli.apply(this, arguments);
       const fin = () => akhiri(h);
       Promise.resolve(p).then(fin, fin);
@@ -383,7 +392,7 @@
     obj[nama] = function () {
       if (S) return asli.apply(this, arguments);
       let h = null;
-      try { h = mulai({ owner: 'api', judul, pesan, ikon, tunda: 150 }); } catch (e) { /* abaikan */ }
+      try { h = mulai({ owner: 'api', judul, pesan, ikon, tunda: 500 }); } catch (e) { /* abaikan */ }
       let r;
       try { r = asli.apply(this, arguments); } catch (e) { akhiri(h); throw e; }
       const fin = () => akhiri(h);
@@ -408,5 +417,5 @@
   }
   pasangBungkus();
 
-  window.Proses = { mulai, perbarui, sukses, gagal, akhiri, saatIni: () => S, tutup: () => tutup(), aktif: () => !!S };
+  window.Proses = { mulai, perbarui, sukses, gagal, akhiri, tundaUntuk, saatIni: () => S, tutup: () => tutup(), aktif: () => !!S };
 })();
