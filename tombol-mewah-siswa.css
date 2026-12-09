@@ -1,0 +1,54 @@
+/* v43z292 -- Data Siswa: tombol & ikon mewah (ikon berwarna timbul). Hanya menyentuh #tab-siswa. Hapus <link> berkas ini + <script> tombol-mewah-siswa.js = kembali seperti sebelumnya. */
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___) { --m1: #3b82f6; --m2: #1747a8; --mt: #12356e; --mb: #e3c377;
+  position: relative; overflow: hidden; min-height: 60px; gap: .8rem; padding: .5rem 1rem .5rem .6rem; border-radius: 16px; font-weight: 800; letter-spacing: .005em; color: var(--mt);
+  border: 1.5px solid var(--mb); background: linear-gradient(180deg, #ffffff 0%, #fffaf0 55%, #fcf0d2 100%);
+  box-shadow: 0 12px 20px -14px rgba(122, 82, 0, .75), 0 1px 0 #fff inset, 0 -3px 0 rgba(217, 168, 60, .18) inset; transition: transform .16s ease, box-shadow .16s ease, filter .16s ease, border-color .16s ease; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___)::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; transform: skewX(-20deg); pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .75), transparent); transition: left .55s ease; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___):hover:not(:disabled) { transform: translateY(-3px); border-color: var(--m1); box-shadow: 0 20px 28px -14px color-mix(in srgb, var(--m2) 55%, transparent), 0 0 0 3px color-mix(in srgb, var(--m1) 22%, transparent), 0 1px 0 #fff inset, 0 -3px 0 rgba(217, 168, 60, .2) inset; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___):hover:not(:disabled)::after { left: 120%; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___):active:not(:disabled) { transform: translateY(0); box-shadow: 0 6px 10px -8px rgba(122, 82, 0, .8), 0 3px 6px rgba(0, 0, 0, .12) inset; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___):focus-visible { outline: none; box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--m1); }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___):disabled { opacity: .55; cursor: not-allowed; filter: grayscale(.4); }
+/* ikon timbul berwarna */
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___) > i:first-child { flex: 0 0 auto; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; font-size: 1.1rem; color: #fff; position: relative;
+  background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--m1) 50%, #fff) 0%, var(--m1) 40%, var(--m2) 100%); border: 1.5px solid color-mix(in srgb, var(--m1) 55%, #fff);
+  box-shadow: 0 9px 14px -6px color-mix(in srgb, var(--m2) 85%, transparent), 0 2px 0 color-mix(in srgb, var(--m2) 90%, #000), inset 0 2px 0 rgba(255, 255, 255, .6), inset 0 -4px 6px rgba(0, 0, 0, .22);
+  text-shadow: 0 2px 3px rgba(0, 0, 0, .38); transition: transform .16s ease; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___):hover:not(:disabled) > i:first-child { transform: translateY(-1px) scale(1.06); }
+/* palet ikon */
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___).mw-biru   { --m1: #3b82f6; --m2: #1747a8; --mt: #12356e; --mb: #cddcf7; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___).mw-teal   { --m1: #14b8a6; --m2: #0b6e63; --mt: #0b5a51; --mb: #bfe3de; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___).mw-hijau  { --m1: #34c07c; --m2: #11783f; --mt: #0d5a2f; --mb: #c4e8d3; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___).mw-ungu   { --m1: #8b5cf6; --m2: #5b2fc9; --mt: #4a2f94; --mb: #dccffa; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___).mw-indigo { --m1: #6366f1; --m2: #3730a3; --mt: #312e81; --mb: #d3d4fa; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___).mw-jingga { --m1: #fb923c; --m2: #c2410c; --mt: #9a3412; --mb: #f9d4b4; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___).mw-rose   { --m1: #f0627a; --m2: #b3203d; --mt: #8f1a33; --mb: #f4c3cc; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___).mw-merah  { --m1: #ef4444; --m2: #b91c1c; --mt: #991b1b; --mb: #f6c0c0; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___).mw-langit { --m1: #38bdf8; --m2: #0369a1; --mt: #075985; --mb: #bfe3f6; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___).mw-emas   { --m1: #f5b83d; --m2: #a8650a; --mt: #7a4a05; --mb: #e8c978; }
+/* muka tombol */
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___).mw-m-emas { color: #2b2100; border-color: #d9a83c; background: linear-gradient(135deg, #fbe7a6 0%, #f1c24f 55%, #d99a0b 100%);
+  box-shadow: 0 16px 24px -14px rgba(185, 120, 0, .95), 0 1.5px 0 rgba(255, 255, 255, .7) inset, 0 -3px 0 rgba(122, 82, 0, .22) inset; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___).mw-m-emas > i:first-child { color: #fff7de; background: radial-gradient(circle at 30% 20%, #4f86d6 0%, #1d4b94 55%, #0f2f66 100%); border-color: #7fa8e6; box-shadow: 0 9px 14px -6px rgba(15, 47, 102, .85), 0 2px 0 #0a2250, inset 0 2px 0 rgba(255, 255, 255, .45), inset 0 -4px 6px rgba(0, 0, 0, .3); }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___).mw-m-navy { color: #fff; border-color: #d9a83c; background: linear-gradient(135deg, #2a5db8 0%, #12356e 65%, #0c2452 100%);
+  box-shadow: 0 16px 26px -14px rgba(18, 53, 110, .95), 0 1.5px 0 rgba(255, 255, 255, .35) inset, 0 -3px 0 rgba(0, 0, 0, .25) inset; }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___).mw-m-navy > i:first-child { color: #7a4a05; text-shadow: 0 1px 0 rgba(255, 255, 255, .5); }
+#guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___).mw-m-bahaya { background: linear-gradient(180deg, #fff, #fff4f6 55%, #fde0e6 100%); }
+/* tombol Tambah Siswa */
+#guru-portal #tab-siswa #btn-tambah-siswa-manual.mw-tambah:not(#_):not(#__) { position: relative; display: inline-flex; align-items: center; gap: .65rem; min-height: 52px; padding: 0 1.3rem 0 .6rem; border-radius: 16px; font-weight: 800; color: #2b2100; border: 1.5px solid #d9a83c;
+  background: linear-gradient(135deg, #fbe7a6 0%, #f1c24f 55%, #d99a0b 100%); box-shadow: 0 16px 24px -14px rgba(185, 120, 0, .95), 0 1.5px 0 rgba(255, 255, 255, .7) inset, 0 -3px 0 rgba(122, 82, 0, .22) inset; transition: transform .16s ease, filter .16s ease; }
+#guru-portal #tab-siswa #btn-tambah-siswa-manual.mw-tambah:hover:not(:disabled) { transform: translateY(-3px); filter: brightness(1.05); }
+#guru-portal #tab-siswa #btn-tambah-siswa-manual.mw-tambah > i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 13px; font-size: 1rem; color: #fff7de; border: 1.5px solid #7fa8e6;
+  background: radial-gradient(circle at 30% 20%, #4f86d6 0%, #1d4b94 55%, #0f2f66 100%); box-shadow: 0 8px 12px -6px rgba(15, 47, 102, .85), 0 2px 0 #0a2250, inset 0 2px 0 rgba(255, 255, 255, .45), inset 0 -4px 6px rgba(0, 0, 0, .3); text-shadow: 0 2px 3px rgba(0, 0, 0, .4); }
+@media (max-width: 640px) {
+  #guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___) { min-height: 62px; gap: .5rem; padding: .4rem .55rem .4rem .45rem; font-size: .76rem; }
+  #guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___) > i:first-child { width: 34px; height: 34px; font-size: .95rem; border-radius: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { #guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___), #guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___) > i:first-child { transition: none !important; } #guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___)::after { display: none; } }
+
+/* cadangan untuk browser lama yang belum mengenal color-mix() (Chrome < 111) */
+@supports not (color: color-mix(in srgb, red 50%, white)) {
+  #guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___):hover:not(:disabled) { border-color: var(--m1); box-shadow: 0 20px 28px -14px rgba(0, 0, 0, .3), 0 0 0 3px rgba(217, 168, 60, .3), 0 1px 0 #fff inset; }
+  #guru-portal #tab-siswa .sw-bar .toolbar-actions > button.mw:not(#_):not(#__):not(#___) > i:first-child { background: radial-gradient(circle at 30% 20%, var(--m1) 0%, var(--m1) 40%, var(--m2) 100%); border: 1.5px solid var(--m1);
+    box-shadow: 0 9px 14px -6px rgba(0, 0, 0, .35), 0 2px 0 rgba(0, 0, 0, .4), inset 0 2px 0 rgba(255, 255, 255, .6), inset 0 -4px 6px rgba(0, 0, 0, .22); }
+}

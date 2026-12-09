@@ -14,8 +14,9 @@
   const JEDA_CEK = 30000;      // cek ulang tiap 30 detik (hanya saat layar portal tampil & tab terlihat)
   const UMUR_MAKS = 20000;     // data dianggap segar 20 detik
   const TIP_MATI = 'Belum ada simulasi yang aktif. Tunggu guru/pengawas membuka simulasi.';
+  const TIP_SELESAI = 'Semua simulasi yang aktif sudah Anda kerjakan. Tunggu guru/pengawas membuka simulasi berikutnya.';   // v43z282
 
-  let uid = null, aktif = null, judul = '', waktu = 0, minta = false, antri = 0;
+  let uid = null, aktif = null, judul = '', waktu = 0, minta = false, antri = 0, selesaiSemua = false;
 
   const portalTampil = () => {
     try {
@@ -35,7 +36,7 @@
         b.disabled = false; b.removeAttribute('aria-disabled');
         b.title = judul ? 'Simulasi aktif: ' + judul : 'Ada simulasi aktif — klik untuk mulai';
       } else {
-        b.disabled = true; b.setAttribute('aria-disabled', 'true'); b.title = TIP_MATI;
+        b.disabled = true; b.setAttribute('aria-disabled', 'true'); b.title = selesaiSemua ? TIP_SELESAI : TIP_MATI;
       }
     });
   }
@@ -54,13 +55,13 @@
 
   async function segarkan(paksa) {
     if (minta || !portalTampil() || document.hidden) return;
-    if (uid !== state.user.id) { uid = state.user.id; aktif = null; judul = ''; waktu = 0; jadwalkan(); }
+    if (uid !== state.user.id) { uid = state.user.id; aktif = null; judul = ''; waktu = 0; selesaiSemua = false; jadwalkan(); }
     if (!paksa && aktif !== null && Date.now() - waktu < UMUR_MAKS) return;
     minta = true;
     try {
       const res = await ambil();
       if (res && res.ok && Array.isArray(res.ujian)) {
-        aktif = res.ujian.length > 0; judul = aktif ? String(res.ujian[0].judul || '') : ''; waktu = Date.now();
+        aktif = res.ujian.length > 0; judul = aktif ? String(res.ujian[0].judul || '') : ''; selesaiSemua = !aktif && res.semuaSelesai === true; waktu = Date.now();
         terapkan();
       }
       // jika gagal (jaringan/server): status lama dipertahankan; bila belum pernah berhasil, tombol tetap tampil seperti semula

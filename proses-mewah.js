@@ -175,7 +175,7 @@
     S = {
       mode: 'kerja', owner: opsi.owner || 'manual',
       judul: opsi.judul || tb.judul, ikon: opsi.ikon || tb.ikon, pesan: pesan, persen: persenDari(pesan),
-      mulai: Date.now(), ubah: Date.now(), el: null, tampilAt: 0, selesai: false, timerTunda: null, tanpaTutup: !!opsi.tanpaTutup,
+      mulai: Date.now(), ubah: Date.now(), el: null, tampilAt: 0, selesai: false, timerTunda: null,
     };
     if (typeof opsi.persen === 'number') S.persen = { n: Math.round(opsi.persen), t: 100, p: Math.max(0, Math.min(100, Math.round(opsi.persen))), hanyaPersen: true };
     document.addEventListener('keydown', onKey, true);
@@ -185,7 +185,6 @@
   function perbarui(opsi) {
     if (!S || S.mode !== 'kerja') return mulai(opsi);
     opsi = opsi || {};
-    if (opsi.tanpaTutup) S.tanpaTutup = true;   // v43z279: proses yang tidak boleh ditutup di tengah jalan
     if (opsi.pesan != null) {
       S.pesan = bersih(opsi.pesan);
       if (!opsi.judul) { const tb = tebak(S.pesan); S.ikon = opsi.ikon || tb.ikon; if (!S.judulTetap) S.judul = tb.judul; }
@@ -223,8 +222,8 @@
     const sekarang = Date.now();
     if (S.mode === 'kerja') {
       perbaruiWaktu();
-      if (!S.tanpaTutup && S.el && sekarang - S.mulai > TOMBOL_TUTUP_SETELAH) { const k = S.el.querySelector('.pr-kartu'); if (k) k.classList.add('pr-boleh-tutup'); }
-      if (sekarang - S.mulai > (S.tanpaTutup ? 600000 : BATAS_MAKS)) { tutup(); return; }
+      if (S.el && sekarang - S.mulai > TOMBOL_TUTUP_SETELAH) { const k = S.el.querySelector('.pr-kartu'); if (k) k.classList.add('pr-boleh-tutup'); }
+      if (sekarang - S.mulai > BATAS_MAKS) { tutup(); return; }
       if (S.owner === 'toast' || S.owner.indexOf('pantau:') === 0) {
         let aktif = false; try { aktif = jumlahRequestBerjalan > 0; } catch (e) { /* abaikan */ }
         if (!aktif && sekarang - S.ubah > IDLE_TUTUP) tutup();
