@@ -328,6 +328,8 @@ function hitung(D, guruId, cfg) {
                 return;
             const uid = String(u.id), dihitung = !kecuali.has(uid), jenis = ptJenisUjian_(u);
             const t = best[sid + '|' + uid], sudah = t !== undefined;
+            if (!sudah && siswaDikecualikan_(u, s.id))
+                return; // v43z285: dikecualikan guru & belum mengerjakan -> bukan syarat sertifikat siswa ini
             stat[uid].berlaku++;
             if (sudah)
                 stat[uid].selesai++;

@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 const akar = resolve(import.meta.dirname, '..');
 const tmp = mkdtempSync(join(tmpdir(), 'sertifikat-'));
 copyFileSync(join(akar, 'supabase/functions/cbt-api/sertifikat.ts'), join(tmp, 'sertifikat.ts'));
-writeFileSync(join(tmp, 'helpers.ts'), "export const latihanUjianAktif_=(u:any)=>true; export const latihanUntukSiswa_=(u:any,s:any)=>true; export const jenjangDariKelas_=(k:any)=>String(k).charAt(0); export const normKelas_=(k:any)=>String(k); export const kelasAktifUjian_=(u:any)=>null; export const siswaTerdaftarKhusus_=(u:any,id:any)=>false; export const ptJenisUjian_=(u:any)=>''; export const ptLabelTes_=(j:any)=>String(j||'');");
+writeFileSync(join(tmp, 'helpers.ts'), "export const latihanUjianAktif_=(u:any)=>true; export const latihanUntukSiswa_=(u:any,s:any)=>true; export const jenjangDariKelas_=(k:any)=>String(k).charAt(0); export const normKelas_=(k:any)=>String(k); export const kelasAktifUjian_=(u:any)=>null; export const siswaTerdaftarKhusus_=(u:any,id:any)=>false; export const ptJenisUjian_=(u:any)=>''; export const ptLabelTes_=(j:any)=>String(j||''); export const siswaDikecualikan_=(u:any,s:any)=>false;");
 const S = await import(pathToFileURL(join(tmp, 'sertifikat.ts')).href);
 const P = createRequire(import.meta.url)(join(akar, 'sertifikat-pdf.js'));
 

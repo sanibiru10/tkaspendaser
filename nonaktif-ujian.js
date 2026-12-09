@@ -80,6 +80,7 @@
     finally { M.memuatSesi = false; }
   }
   function sasaran(u, s) {
+    if (siswaDikecualikan_(u, s.id)) return false;   // v43z285: siswa dikecualikan dari ujian itu = bukan sasaran (selaras dengan server)
     const aktif = kelasAktifUjian_(u);   // null = semua kelas
     return aktif === null || aktif.indexOf(normKelas_(s.kelas)) >= 0 || siswaTerdaftarKhusus_(u, s.id);
   }
