@@ -290,7 +290,13 @@ window.PdfSusun = (() => {
       let c;
       let ukur = null;
       const pindai = Object.assign({}, polos, { html2canvas: Object.assign({}, polos.html2canvas, { onclone: (d) => { if (opt.html2canvas && opt.html2canvas.onclone) opt.html2canvas.onclone(d); ukur = larangan_(d); } }) });
-      try { await siapkan(wr); c = await window.html2pdf().set(pindai).from(wr).toCanvas().get('canvas'); }
+      let fotoLive = [], lebarLive = 0;
+      try {
+        await siapkan(wr);
+        // v43z274: zona gambar juga diukur dari tata letak asli (sumber kedua); bila ukuran dari salinan html2canvas meleset, gambar tetap terlindungi
+        try { const rw = wr.getBoundingClientRect(); lebarLive = rw.width; fotoLive = gambar([wr], rw.top); } catch (e) { fotoLive = []; }
+        c = await window.html2pdf().set(pindai).from(wr).toCanvas().get('canvas');
+      }
       finally { penampung.remove(); }
       if (!c || !c.width || !c.height) throw new Error('Kanvas kartu kosong.');
       const W = c.width, TH = Math.floor(W * tinggiMm / lebarMm);
@@ -299,6 +305,20 @@ window.PdfSusun = (() => {
       const H = Math.min(c.height, akhir + Math.round(W * 3 / lebarMm)); // sisakan jarak 3 mm antar kartu
       const k = ukur && ukur.lebar ? W / ukur.lebar : 0, mm = W / lebarMm;
       const aman = k ? ukur.daftar.map((z) => ({ a: z.a * k, b: z.b * k })) : null;
+      // v43z274: sabuk pengaman piksel. Titik potong dari ukuran layar hanya dipakai bila baris di sekitarnya benar-benar kosong
+      // (putih / latar kuning pembahasan tanpa tinta); bila tidak, dicari celah kosong terdekat yang tidak menyentuh gambar.
+      const kLive = lebarLive ? W / lebarLive : 0;
+      const zFoto = kLive ? fotoLive.map((r) => ({ a: r.a * kLive - 2, b: r.b * kLive + 2 })) : [];
+      const amanGab = aman ? aman.concat(zFoto) : null;
+      let pb = null; try { pb = petaPutih(c, 235); } catch (e) { pb = null; }
+      const dalam = (yy, daftar) => !!daftar && daftar.some((z) => yy > z.a && yy < z.b);
+      const barisKosong = (yy) => !pb || (yy > 1 && yy < c.height - 2 && pb[yy - 1] === 1 && pb[yy] === 1 && pb[yy + 1] === 1);
+      const celahPiksel = (lo, hi) => {
+        if (!pb) return 0;
+        const gaps = celahPutih(pb, lo, hi, 3, null, 0);
+        for (let i = gaps.length - 1; i >= 0; i--) { const m = (gaps[i].a + gaps[i].b) >> 1; if (!dalam(m, aman) && !dalam(m, zFoto)) return m; }
+        return 0;
+      };
       let a = 0;
       while (a < H) {
         const ruang = Math.floor((tinggiMm - y) * mm);
@@ -306,9 +326,13 @@ window.PdfSusun = (() => {
         if (H - a > ruang) {
           // isi sisa halaman bila masih cukup luas (>= 18%); potongan minimal 18 mm di tiap halaman
           let cut = 0;
-          if (aman && (!y || ruang >= TH * 0.18)) cut = titikAman_(aman, a + 18 * mm, Math.min(a + ruang, H - 28 * mm));
+          const lo = a + 18 * mm, hi = Math.min(a + ruang, H - 28 * mm), bisaIsi = !y || ruang >= TH * 0.18;
+          if (aman && bisaIsi) cut = titikAman_(amanGab, lo, hi);
+          if (cut && !barisKosong(Math.round(cut))) cut = celahPiksel(lo, hi); // titik dari ukuran layar tidak jatuh di baris kosong: cari celah nyata
+          if (!cut && !aman && bisaIsi) cut = celahPiksel(lo, hi);
           if (!cut && y) { pdf.addPage(); y = 0; continue; }
-          if (!cut) { cut = cariCelah(c.getContext('2d'), W, a + TH, Math.floor(TH * 0.25), 4); if (cut <= a + 10) cut = a + TH; }
+          if (!cut) cut = celahPiksel(a + 10 * mm, Math.min(a + TH, H - 10 * mm));
+          if (!cut) { cut = cariCelah(c.getContext('2d'), W, a + TH, Math.floor(TH * 0.25), 4); if (cut <= a + 10) cut = a + TH; cut = hindari(cut, zFoto) > a + 10 ? hindari(cut, zFoto) : cut; }
           b = cut;
         }
         const t = document.createElement('canvas'); t.width = W; t.height = b - a;

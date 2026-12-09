@@ -352,9 +352,9 @@ const UnduhPembahasan = (() => {
       ringan = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1 && !(window.matchMedia && window.matchMedia('(hover: hover)').matches)) ||
         (navigator.deviceMemory && navigator.deviceMemory <= 4) || !!k.saveData || /(^|-)(slow-)?2g|3g/.test(k.effectiveType || '');
     } catch (e) { ringan = true; }
-    return ringan ? { skala: 1.2, kualitas: 0.66, hal: 4 } : { skala: 1.4, kualitas: 0.76, hal: 5 };
+    return ringan ? { skala: 1.6, kualitas: 0.8, hal: 4 } : { skala: 2.0, kualitas: 0.86, hal: 5 }; // v43z274: lebih tajam saat di-zoom (sebelumnya 1.2/0.66 dan 1.4/0.76)
   }
-  let profAktif_ = { skala: 1.4, kualitas: 0.76, hal: 5 };
+  let profAktif_ = { skala: 2.0, kualitas: 0.86, hal: 5 };
   let modePolos_ = false; // true = percobaan ulang tanpa jalan pintas html2canvas
   // html2canvas menyalin SELURUH dokumen aplikasi (DOM + CSS) tiap kali dipanggil; itu yang membuat penyusunan halaman lama di HP.
   // Elemen lain di <body> diabaikan sehingga yang disalin hanya wadah PDF. Bila hasilnya kosong/gagal, diulang dengan cara biasa.
