@@ -5,6 +5,7 @@
      dan walau kelasnya tidak aktif di "Token Kelas". Token-nya juga tampil di layar siswa itu saja.
    - Opsi "Nonaktifkan token semua kelas": siswa lain langsung ditolak (token kelas dikunci); hanya yang tercentang bisa.
    - Ujian harus berstatus AKTIF. Siswa yang sudah mulai mengerjakan tetap bisa melanjutkan.
+   v43z283: bagian "Kecualikan siswa dari ujian ini" (penanda "~kecuali:<id>" di token_siswa): siswa dikecualikan tidak dihitung urutan, tidak melihat & ditolak mengikuti ujian ini.
    Penegakan ada di server (Code.gs: siswaDiaktifkanKhusus_) dan Mode Lokal (app.js). Dimuat SETELAH app.js.
    ============================================================================ */
 'use strict';
@@ -61,6 +62,12 @@ const TokenSiswa = (function () {
       #modal-token-siswa .modal-close-row button { padding: .6rem 1.3rem; border-radius: 12px; font-weight: 700; }
       #modal-token-siswa .modal-close-row .accent { color: #fff7de; background: linear-gradient(135deg, #0f2a52, #1d4577); border: 1.5px solid #c9a24a; box-shadow: 0 6px 16px -6px rgba(15, 42, 82, .6); }
       #modal-token-siswa .modal-close-row .accent:hover { filter: brightness(1.12); }
+      #modal-token-siswa .ts-kec { margin-top: .9rem; border: 1.5px solid #e6c4c4; border-radius: 16px; background: linear-gradient(160deg, #fff8f8, #fdf1f1); padding: .15rem .95rem .85rem; }
+      #modal-token-siswa .ts-kec > summary { cursor: pointer; padding: .7rem 0; font-size: .76rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #8a2a2a; list-style: none; display: flex; align-items: center; gap: .5rem; }
+      #modal-token-siswa .ts-kec > summary::-webkit-details-marker { display: none; }
+      #modal-token-siswa .ts-kec > summary small { margin-left: auto; font-size: .7rem; letter-spacing: .03em; text-transform: none; font-weight: 700; color: #a05a5a; }
+      #modal-token-siswa .ts-kec .ts-item.on { background: linear-gradient(90deg, #fde8e8, #fff5f5); }
+      #modal-token-siswa .ts-kec .ts-item input { accent-color: #b33a3a; }
       @media (max-width: 520px) { #modal-token-siswa .ts-jadwal-judul small { display: none; } }`;
     document.head.appendChild(st);
   }
@@ -77,7 +84,7 @@ const TokenSiswa = (function () {
     const lama = $('modal-token-siswa'); if (lama) lama.remove();
     daftar.sort((a, b) => String(a.kelas || '').localeCompare(String(b.kelas || ''), 'id', { numeric: true }) || String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
     const ada = new Set(daftar.map(s => String(s.id)));
-    T = { id: u.id, judul: u.judul, token: u.token, daftar, sibuk: false, pilih: new Set(siswaKhususUjian_(u).filter(id => ada.has(id))) };
+    T = { id: u.id, judul: u.judul, token: u.token, daftar, sibuk: false, pilih: new Set(siswaKhususUjian_(u).filter(id => ada.has(id))), kecuali: new Set(daftarDikecualikan_(u).filter(id => ada.has(id))) };   // v43z283: kecuali = siswa dikecualikan
     const jw = jendelaKhususUjian_(u);
     const kelas = Array.from(new Set(daftar.map(s => s.kelas || ''))).sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
     const m = document.createElement('div'); m.id = 'modal-token-siswa'; m.className = 'modal-backdrop';
@@ -85,6 +92,7 @@ const TokenSiswa = (function () {
       <p class="subtitle" style="margin:0">${esc(u.judul)} — token <strong>${esc(u.token)}</strong></p>
       <p class="subtitle" style="margin:.4rem 0">Centang siswa yang token-nya <strong>diaktifkan khusus</strong> (mis. siswa susulan karena sakit). Siswa tercentang boleh memasukkan token dan mengerjakan walau <strong>jadwal ujian sudah lewat</strong> dan walau kelasnya tidak aktif; tokennya juga tampil di layar siswa itu. Ujian harus berstatus <strong>aktif</strong>. Siswa yang sudah mulai mengerjakan tetap bisa melanjutkan.</p>
       <label class="ts-kunci"><input type="checkbox" id="ts-kunci" checked><span><strong>Nonaktifkan token semua kelas</strong> — siswa lain ditolak, hanya siswa yang dicentang yang bisa mengerjakan.<br><span style="color:var(--c-muted)">Saat ini: <span id="ts-kelas-kini"></span>. Untuk membuka kelas lagi nanti, pakai tombol Token Kelas.</span></span></label>
+      <label class="ts-kunci"><input type="checkbox" id="ts-bebas"${tokenBebasUrutan_(u) ? ' checked' : ''}><span><strong>Bebaskan siswa terpilih dari urutan simulasi</strong> — siswa tercentang boleh mengerjakan ujian ini tanpa menyelesaikan ujian aktif sebelumnya.<br><span style="color:var(--c-muted)">Biarkan kosong untuk siswa susulan: mereka tetap mengerjakan berurutan (Literasi 1, Numerasi 1, dst.).</span></span></label>
       <div class="ts-jadwal">
         <div class="ts-jadwal-judul"><span class="ts-medali"><i class="fa-solid fa-clock"></i></span>Jadwal aktif token siswa<small>opsional</small></div>
         <div class="ts-jadwal-grid">
@@ -103,6 +111,16 @@ const TokenSiswa = (function () {
       </div>
       <div class="ts-list" id="ts-list"></div>
       <p class="ts-info" id="ts-info"></p>
+      <details class="ts-kec" id="ts-kec-box"${T.kecuali.size ? ' open' : ''}>
+        <summary><i class="fa-solid fa-user-slash"></i> Kecualikan siswa dari ujian ini<small id="ts-kec-n"></small></summary>
+        <p class="subtitle" style="margin:0 0 .6rem">Siswa yang dicentang di sini <strong>tidak dihitung dalam urutan simulasi</strong> (tidak menahan ujian berikutnya), <strong>tidak melihat ujian ini</strong> di layar token, dan <strong>ditolak</strong> saat memasukkan token. Cocok untuk siswa pindahan / sakit panjang. Siswa yang sudah punya sesi berjalan tetap bisa melanjutkan. Bawaan: kosong. Satu siswa tidak bisa sekaligus terpilih dan dikecualikan.</p>
+        <div class="ts-tools">
+          <input type="search" id="ts-kec-cari" placeholder="Cari nama / NISN..." autocomplete="off">
+          <select id="ts-kec-kelas"><option value="">Semua kelas</option>${kelas.map(k => `<option value="${esc(k)}">${esc(k || '(tanpa kelas)')}</option>`).join('')}</select>
+          <button type="button" class="secondary" id="ts-kec-kosong">Kosongkan</button>
+        </div>
+        <div class="ts-list" id="ts-kec-list"></div>
+      </details>
       <div class="modal-close-row"><button type="button" class="secondary" onclick="TokenSiswa.tutup()">Batal</button><button type="button" class="accent" id="ts-simpan" onclick="TokenSiswa.simpan()">Simpan</button></div></div>`;
     document.body.appendChild(m);
     $('ts-kelas-kini').innerHTML = ringkasTokenKelasSaja_(u);
@@ -120,6 +138,17 @@ const TokenSiswa = (function () {
       const n = T.pilih.size;
       $('ts-info').textContent = n ? n + ' siswa dipilih — token aktif khusus untuk mereka.' : 'Belum ada siswa dipilih (tidak ada token khusus).';
       $('ts-simpan').textContent = n ? 'Simpan (' + n + ' siswa)' : 'Simpan';
+      const nk = T.kecuali.size; $('ts-kec-n').textContent = nk ? nk + ' dikecualikan' : '';
+    };
+    const tampilK = () => {
+      const k = $('ts-kec-kelas').value, q = $('ts-kec-cari').value.trim().toLowerCase();
+      return T.daftar.filter(s => (!k || (s.kelas || '') === k) && (!q || String(s.nama || '').toLowerCase().includes(q) || String(s.nisn || '').toLowerCase().includes(q)));
+    };
+    const gambarK = () => {
+      const t = tampilK();
+      $('ts-kec-list').innerHTML = t.length ? t.map(s => `<label class="ts-item${T.kecuali.has(String(s.id)) ? ' on' : ''}"><input type="checkbox" data-id="${esc(s.id)}"${T.kecuali.has(String(s.id)) ? ' checked' : ''}><span class="n">${esc(s.nama || '(tanpa nama)')}</span><span class="m">${esc(s.kelas || '')}${s.nisn ? ' · ' + esc(s.nisn) : ''}</span></label>`).join('')
+        : '<div class="ts-kosong">Tidak ada siswa yang cocok.</div>';
+      ringkas();
     };
     const gambar = () => {
       const t = tampil();
@@ -129,15 +158,24 @@ const TokenSiswa = (function () {
     };
     $('ts-kelas').addEventListener('change', gambar);
     $('ts-cari').addEventListener('input', gambar);
-    $('ts-semua').addEventListener('click', () => { tampil().forEach(s => T.pilih.add(String(s.id))); gambar(); });
+    $('ts-semua').addEventListener('click', () => { tampil().forEach(s => { T.pilih.add(String(s.id)); T.kecuali.delete(String(s.id)); }); gambar(); gambarK(); });
     $('ts-kosong').addEventListener('click', () => { T.pilih = new Set(); gambar(); });
+    $('ts-kec-kelas').addEventListener('change', gambarK);
+    $('ts-kec-cari').addEventListener('input', gambarK);
+    $('ts-kec-kosong').addEventListener('click', () => { T.kecuali = new Set(); gambarK(); });
+    $('ts-kec-list').addEventListener('change', (e) => {
+      const c = e.target; if (!c || c.type !== 'checkbox') return;
+      const id = c.getAttribute('data-id');
+      if (c.checked) { T.kecuali.add(id); T.pilih.delete(id); } else T.kecuali.delete(id);   // satu siswa tidak bisa terpilih sekaligus dikecualikan
+      gambar(); gambarK();
+    });
     $('ts-list').addEventListener('change', (e) => {
       const c = e.target; if (!c || c.type !== 'checkbox') return;
-      const id = c.getAttribute('data-id'); if (c.checked) T.pilih.add(id); else T.pilih.delete(id);
+      const id = c.getAttribute('data-id'); if (c.checked) { T.pilih.add(id); T.kecuali.delete(id); } else T.pilih.delete(id);   // v43z283: mencentang di sini melepas dari daftar dikecualikan
       const baris = c.closest('.ts-item'); if (baris) baris.classList.toggle('on', c.checked);
-      ringkas();
+      ringkas(); if (c.checked) gambarK();
     });
-    gambar();
+    gambar(); gambarK();
   }
 
   function tutup() { const m = $('modal-token-siswa'); if (m) m.remove(); T = null; }
@@ -165,19 +203,19 @@ const TokenSiswa = (function () {
       if (!ya) return;
     }
     T.sibuk = true; const btn = $('ts-simpan'); if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
-    const res = await api('setTokenSiswa', { ujianId: T.id, siswa: JSON.stringify(ids), kunciKelas: kunci, dari: isNaN(tDari) ? '' : new Date(tDari).toISOString(), sampai: isNaN(tSampai) ? '' : new Date(tSampai).toISOString() });
+    const res = await api('setTokenSiswa', { ujianId: T.id, siswa: JSON.stringify(ids), kunciKelas: kunci, kecuali: JSON.stringify(Array.from(T.kecuali)), bebas: !!($('ts-bebas') || {}).checked, dari: isNaN(tDari) ? '' : new Date(tDari).toISOString(), sampai: isNaN(tSampai) ? '' : new Date(tSampai).toISOString() });
     if (!res || !res.ok) {
       T.sibuk = false; if (btn) { btn.disabled = false; btn.textContent = 'Simpan'; }
       toast((res && res.error) || 'Gagal menyimpan token siswa.', 'error'); return;
     }
     const u = (state.guru.ujianList || []).find(x => x.id === T.id);
     if (u) {
-      u.token_siswa = res.siswa !== undefined ? res.siswa : (ids.length ? JSON.stringify(ids.concat(isNaN(tDari) ? [] : ['~dari:' + new Date(tDari).toISOString()], isNaN(tSampai) ? [] : ['~sampai:' + new Date(tSampai).toISOString()])) : '');
+      u.token_siswa = res.siswa !== undefined ? res.siswa : (ids.length && !T.kecuali.size ? JSON.stringify(ids.concat(isNaN(tDari) ? [] : ['~dari:' + new Date(tDari).toISOString()], isNaN(tSampai) ? [] : ['~sampai:' + new Date(tSampai).toISOString()])) : '');
       if (kunci) u.token_kelas = res.kelas !== undefined ? res.kelas : '[]';
       const el = $('tk-ringkas-' + T.id); if (el) el.innerHTML = ringkasTokenKelas_(u);
     }
-    const judul = T.judul; tutup();
-    toast(ids.length ? `Token "${judul}" diaktifkan untuk ${ids.length} siswa terpilih${kunci ? '; kelas lain dinonaktifkan' : ''}.` : `Token siswa terpilih untuk "${judul}" dikosongkan${kunci ? '; token semua kelas dinonaktifkan' : ''}.`, 'success');
+    const judul = T.judul, nKec = T.kecuali.size; tutup();
+    toast((nKec ? nKec + ' siswa dikecualikan dari "' + judul + '". ' : '') + (ids.length ? `Token "${judul}" diaktifkan untuk ${ids.length} siswa terpilih${kunci ? '; kelas lain dinonaktifkan' : ''}.` : `Token siswa terpilih untuk "${judul}" dikosongkan${kunci ? '; token semua kelas dinonaktifkan' : ''}.`), 'success');
   }
 
   return { buka, tutup, simpan };

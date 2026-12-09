@@ -322,6 +322,12 @@ function jendelaKhususUjian_(u) {
   return j;
 }
 function siswaTerdaftarKhusus_(u, siswaId) { return !!siswaId && siswaKhususUjian_(u).indexOf(String(siswaId)) >= 0; }
+// v43z281: siswa terpilih yang ditandai "bebas urutan simulasi" di dialog Token Siswa (penanda "~bebas:1"); hanya berlaku selama token siswa aktif.
+function tokenBebasUrutan_(u) { return bacaTokenSiswaRaw_(u).indexOf('~bebas:1') >= 0; }
+function siswaBebasUrutan_(u, siswaId) { return tokenBebasUrutan_(u) && siswaDiaktifkanKhusus_(u, siswaId); }
+// v43z283: siswa DIKECUALIKAN dari ujian ini (penanda "~kecuali:<id>" di token_siswa).
+function daftarDikecualikan_(u) { return bacaTokenSiswaRaw_(u).filter(x => x.indexOf('~kecuali:') === 0).map(x => x.slice(9)); }
+function siswaDikecualikan_(u, siswaId) { return !!siswaId && daftarDikecualikan_(u).indexOf(String(siswaId)) >= 0; }
 function siswaDiaktifkanKhusus_(u, siswaId) {
   if (!siswaTerdaftarKhusus_(u, siswaId)) return false;
   const j = jendelaKhususUjian_(u), now = Date.now();
@@ -330,7 +336,8 @@ function siswaDiaktifkanKhusus_(u, siswaId) {
   return true;
 }
 function ringkasTokenKelas_(u) {
-  const n = siswaKhususUjian_(u).length;
+  const n = siswaKhususUjian_(u).length, nk = daftarDikecualikan_(u).length;   // v43z283: nk = siswa dikecualikan
+  if (!n && nk) return ringkasTokenKelasSaja_(u) + '<br><span class="badge no" title="Siswa ini dikecualikan dari ujian (lihat tombol Token Siswa)">' + nk + ' siswa dikecualikan</span>';
   if (!n) return ringkasTokenKelasSaja_(u);
   const j = jendelaKhususUjian_(u), now = Date.now();
   const f = (ms) => new Date(ms).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -338,7 +345,7 @@ function ringkasTokenKelas_(u) {
   if (j.sampai !== null && now > j.sampai) { kls = 'no'; info = ' · berakhir ' + f(j.sampai); }
   else if (j.dari !== null && now < j.dari) info = ' · mulai ' + f(j.dari);
   else if (j.sampai !== null) info = ' · sampai ' + f(j.sampai);
-  return ringkasTokenKelasSaja_(u) + '<br><span class="badge ' + kls + '" title="Token diaktifkan khusus untuk siswa terpilih (lihat tombol Token Siswa)">+ ' + n + ' siswa terpilih' + info + '</span>';
+  return ringkasTokenKelasSaja_(u) + '<br><span class="badge ' + kls + '" title="Token diaktifkan khusus untuk siswa terpilih (lihat tombol Token Siswa)">+ ' + n + ' siswa terpilih' + info + (tokenBebasUrutan_(u) ? ' · bebas urutan' : '') + (nk ? ' · ' + nk + ' dikecualikan' : '') + '</span>';
 }
 function ringkasTokenKelasSaja_(u) {
   const raw = String((u && u.token_kelas) == null ? '' : u.token_kelas).trim();
@@ -3073,6 +3080,7 @@ const LocalBackend = (function () {
     ids.forEach(wid => {
       const u = (Dm.ujian || []).find(x => String(x.id) === wid);
       if (!u) return;   // ujian sudah dihapus guru
+      if (siswaDikecualikan_(u, siswaId)) return;   // v43z283: siswa dikecualikan dari ujian itu -> tidak menahan ujian berikutnya
       if ((Dm.sesi || []).some(x => x.ujian_id === wid && x.siswa_id === siswaId && (x.status === 'selesai' || x.status === 'diblokir'))) return;   // sudah dikerjakan
       if (!hasil.some(h => h.id === u.id)) hasil.push(u);
     });
@@ -3101,6 +3109,39 @@ const LocalBackend = (function () {
     const judul = penghalang.map(w => String(w.judul || 'tanpa judul')).join(', ');
     return { ok: false, error: 'Anda belum bisa mengikuti ujian ini karena ujian sebelumnya (' + judul + ') belum dikerjakan. Kerjakan terlebih dahulu ' + 'ujian tersebut' + ', baru coba ujian ini.' };
   }
+  // v43z283 — siswa dikecualikan
+  const PESAN_DIKECUALIKAN_ = 'Anda dikecualikan dari ujian ini. Hubungi guru.';   // v43z283
+  function sesiBerjalanLokal_(Dm, u, siswaId) { return (Dm.sesi || []).some(x => String(x.ujian_id) === String(u.id) && String(x.siswa_id) === String(siswaId) && x.status !== 'selesai' && x.status !== 'diblokir'); }
+  // v43z281 — URUTAN SIMULASI (BEGIN)
+  // Ujian aktif yang boleh diikuti siswa ini, diurutkan menurut jadwal mulai (terlama dulu), tanpa yang sudah selesai/diblokir.
+  // giliran = ujian "bebas urutan" (Token Siswa) + SATU ujian biasa pertama yang belum dikerjakan.
+  function giliranSimulasiLokal_(siswaId) {
+    const Dm = muat(), now = new Date();
+    const aktifU = (Dm.ujian || []).filter(u => {
+      if (u.status !== 'aktif') return false;
+      if (siswaDiaktifkanKhusus_(u, siswaId)) return true;   // siswa terpilih: tampil walau di luar jadwal
+      if (u.mulai && now < new Date(u.mulai)) return false;
+      const batas = u.selesai ? new Date(new Date(u.selesai).getTime() + (Number(u.toleransi_menit) || 0) * 60000) : null;
+      return !(batas && now > batas);
+    }).filter(u => izinKelasLokal_(u, siswaId).ok).filter(u => !siswaDikecualikan_(u, siswaId) || sesiBerjalanLokal_(Dm, u, siswaId));   // v43z283: dikecualikan = tidak dihitung/tidak tampil (kecuali sesinya sedang berjalan)
+    const selesai = {};
+    (Dm.sesi || []).forEach(x => { if (String(x.siswa_id) === String(siswaId) && (x.status === 'selesai' || x.status === 'diblokir')) selesai[String(x.ujian_id)] = 1; });
+    const belum = aktifU.filter(u => !selesai[String(u.id)]);
+    const urut = (a, b) => ((new Date(a.mulai || 0).getTime() || 0) - (new Date(b.mulai || 0).getTime() || 0)) || String(a.judul || '').localeCompare(String(b.judul || ''), 'id', { numeric: true });
+    const bebas = belum.filter(u => siswaBebasUrutan_(u, siswaId) || siswaDikecualikan_(u, siswaId)).sort(urut);
+    const biasa = belum.filter(u => !(siswaBebasUrutan_(u, siswaId) || siswaDikecualikan_(u, siswaId))).sort(urut);
+    return { bebas, biasa, giliran: bebas.concat(biasa.slice(0, 1)), semua: aktifU.length };
+  }
+  // Tolak ujian biasa yang belum gilirannya (ada ujian aktif sebelumnya yang belum dikerjakan). Hanya dipanggil untuk sesi BARU.
+  function urutanSimulasiLokal_(ujian, siswaId) {
+    if (!ujian || !siswaId) return { ok: true };
+    const g = giliranSimulasiLokal_(siswaId);
+    const ix = g.biasa.findIndex(u => String(u.id) === String(ujian.id));
+    if (ix <= 0) return { ok: true };   // bukan ujian biasa yang belum dikerjakan, atau memang gilirannya, atau bebas urutan
+    const judul = g.biasa.slice(0, ix).map(w => String(w.judul || 'tanpa judul')).join(', ');
+    return { ok: false, error: 'Anda belum bisa mengikuti ujian ini karena ujian sebelumnya (' + judul + ') belum dikerjakan. Kerjakan terlebih dahulu ujian tersebut, baru coba ujian ini.' };
+  }
+  // v43z281 — URUTAN SIMULASI (END)
   // ---- Akun NONAKTIF sementara (siswa yang sama sekali belum pernah mengikuti ujian) ----
   // Berbeda dari blokir: tidak dihitung di rekap keikutsertaan, dan hanya boleh untuk siswa tanpa satu pun sesi ujian.
   const ALASAN_NONAKTIF_BAWAAN = 'Akun dinonaktifkan sementara karena tidak pernah mengikuti ujian.';
@@ -3340,14 +3381,17 @@ const LocalBackend = (function () {
       case 'getTokenAktif': {
         const bawaan = D.config.tampilTokenSiswa !== false;
         const now = new Date();
-        const list = D.ujian.filter(u => {
+        // v43z280/281 — URUTAN SIMULASI: siswa mengerjakan ujian aktif berurutan (jadwal mulai terlama dulu); yang selesai dilewati.
+        // Ujian yang ditandai "bebas urutan" di Token Siswa tampil lebih dulu. Tanpa siswaId (pratinjau guru): perilaku lama.
+        const gilir_ = data.siswaId ? giliranSimulasiLokal_(data.siswaId) : null;   // v43z282
+        const aktifU = gilir_ ? gilir_.giliran : D.ujian.filter(u => {
           if (u.status !== 'aktif') return false;
-          if (siswaDiaktifkanKhusus_(u, data.siswaId)) return true; // siswa terpilih: token tampil walau di luar jadwal
           if (u.mulai && now < new Date(u.mulai)) return false;
           const batas = u.selesai ? new Date(new Date(u.selesai).getTime() + (Number(u.toleransi_menit) || 0) * 60000) : null;
           return !(batas && now > batas);
-        }).filter(u => !data.siswaId || izinKelasLokal_(u, data.siswaId).ok).map(u => { const t = tokenTampilUjian_(u, bawaan); return { judul: u.judul, token: t ? u.token : '', tampil: t }; });
-        return { ok: true, tampil: list.length ? list[0].tampil : bawaan, ujian: list };
+        });
+        const list = aktifU.map(u => { const t = tokenTampilUjian_(u, bawaan); return { judul: u.judul, token: t ? u.token : '', tampil: t }; });
+        return { ok: true, tampil: list.length ? list[0].tampil : bawaan, ujian: list, semuaSelesai: !!(gilir_ && !list.length && gilir_.semua > 0) };
       }
       case 'setAntiCurangUjian': {
         const ix = cariIdx(D.ujian, data.ujianId);
@@ -3580,8 +3624,20 @@ const LocalBackend = (function () {
         if (unik.length) {
           if (!isNaN(tDari)) simpanDaftar.push('~dari:' + new Date(tDari).toISOString());
           if (!isNaN(tSampai)) simpanDaftar.push('~sampai:' + new Date(tSampai).toISOString());
+          if (data.bebas === true || String(data.bebas).toLowerCase() === 'true' || String(data.bebas) === '1') simpanDaftar.push('~bebas:1');   // v43z281: bebas dari urutan simulasi
         }
-        D.ujian[ix].token_siswa = unik.length ? JSON.stringify(simpanDaftar) : '';
+        // v43z283: siswa dikecualikan ("~kecuali:<id>"). Klien lama (tanpa isian kecuali) -> pengecualian yang sudah ada dipertahankan.
+        let kec = [];
+        if (data.kecuali === undefined) kec = (typeof daftarDikecualikan_ === 'function') ? daftarDikecualikan_(D.ujian[ix]) : [];
+        else {
+          let ak = null; try { ak = JSON.parse(String(data.kecuali == null ? '[]' : data.kecuali)); } catch (e) { ak = null; }
+          if (!Array.isArray(ak) || ak.length > 3000) return { ok: false, error: 'Daftar siswa dikecualikan tidak valid.' };
+          kec = ak.map(x => String(x == null ? '' : x).trim().slice(0, 80)).filter(Boolean);
+        }
+        const dipilih_ = {}; unik.forEach(x => { dipilih_[x] = 1; });
+        const kecUnik = []; kec.forEach(x => { if (!dipilih_[x] && kecUnik.indexOf(x) < 0) kecUnik.push(x); });   // satu siswa tidak bisa terpilih sekaligus dikecualikan
+        kecUnik.forEach(x => simpanDaftar.push('~kecuali:' + x));
+        D.ujian[ix].token_siswa = simpanDaftar.length ? JSON.stringify(simpanDaftar) : '';
         const kunci = data.kunciKelas === true || String(data.kunciKelas).toLowerCase() === 'true' || String(data.kunciKelas) === '1';
         if (kunci) D.ujian[ix].token_kelas = '[]';
         simpan();
@@ -3938,6 +3994,7 @@ const LocalBackend = (function () {
           const sudah = new Set(sesiS.map(x => String(x.ujian_id)));
           const luput = ujianPilih.some(u => {
             if (sudah.has(String(u.id))) return false;
+            if (siswaDikecualikan_(u, s.id)) return false;   // v43z283: dikecualikan = bukan sasaran ujian itu
             const aktifK = kelasAktifUjian_(u);   // null = semua kelas
             return aktifK === null || aktifK.indexOf(normKelas_(s.kelas)) >= 0 || siswaTerdaftarKhusus_(u, s.id);
           });
@@ -4121,7 +4178,9 @@ const LocalBackend = (function () {
         if (sBlokirCek && infoBlokirLokal(sBlokirCek).aktif) return { ok: false, error: pesanBlokirLokal(infoBlokirLokal(sBlokirCek)) };
         const ujian = pilihUjianByToken_(D.ujian, data.token);
         if (!ujian) return { ok: false, error: 'Token ujian tidak ditemukan.' };
+        if (siswaDikecualikan_(ujian, data.siswaId) && !D.sesi.find(s => s.ujian_id === ujian.id && s.siswa_id === data.siswaId && s.status !== 'selesai' && s.status !== 'diblokir')) return { ok: false, error: PESAN_DIKECUALIKAN_ };   // v43z283
         if (!D.sesi.find(s => s.ujian_id === ujian.id && s.siswa_id === data.siswaId && s.status !== 'selesai' && s.status !== 'diblokir')) { const tt = ujianTertundaLokal_(ujian, data.siswaId); if (!tt.ok) return { ok: false, error: tt.error, tertunda: true }; }   // v43z275
+        if (!D.sesi.find(s => s.ujian_id === ujian.id && s.siswa_id === data.siswaId && s.status !== 'selesai' && s.status !== 'diblokir')) { const ur = urutanSimulasiLokal_(ujian, data.siswaId); if (!ur.ok) return { ok: false, error: ur.error }; }   // v43z281
         const now = new Date();
         let khusus = siswaDiaktifkanKhusus_(ujian, data.siswaId); // siswa terpilih: jadwal tidak berlaku (mis. ujian susulan)
         // Siswa terpilih yang SUDAH mengerjakan tetap boleh melanjutkan walau jadwal token siswanya berakhir di tengah ujian.
@@ -4153,7 +4212,9 @@ const LocalBackend = (function () {
           return { ok: false, error: 'Anda sudah menyelesaikan ujian ini.' };
         }
         if (existing && existing.status === 'diblokir') return { ok: false, error: 'Sesi ujian Anda telah diblokir karena pelanggaran. Hubungi guru.' };
+        if (!existing && siswaDikecualikan_(ujian, data.siswaId)) return { ok: false, error: PESAN_DIKECUALIKAN_ };   // v43z283
         if (!existing) { const tt = ujianTertundaLokal_(ujian, data.siswaId); if (!tt.ok) return { ok: false, error: tt.error, tertunda: true }; }   // v43z275
+        if (!existing) { const ur = urutanSimulasiLokal_(ujian, data.siswaId); if (!ur.ok) return { ok: false, error: ur.error }; }   // v43z281
         if (!existing && ujian.status !== 'aktif') return { ok: false, error: 'Ujian ini sedang tidak aktif.' }; // siswa yang sudah mengerjakan tetap boleh melanjutkan
         if (!existing) { const izK = izinKelasLokal_(ujian, data.siswaId); if (!izK.ok) return { ok: false, error: izK.error }; }
 
