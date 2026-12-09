@@ -3933,6 +3933,7 @@ const LocalBackend = (function () {
           online: !!s.device_id, deviceId: s.device_id || '', lastPing: s.last_ping || '',
           blokir: infoBlokirLokal(s).aktif, blokirAlasan: s.blokir_alasan || '', blokirSejak: s.blokir_sejak || '',
           blokirMassal: infoBlokirLokal(s).aktif && (s.blokir_massal === 'ya' || s.blokir_alasan === ALASAN_TIDAK_IKUT),
+          blokirJenis: infoBlokirLokal(s).aktif && s.blokir_massal === 'cepat' ? 'cepat' : '',   // v43z295
           nonaktif: infoNonaktifLokal(s).aktif, nonaktifAlasan: s.nonaktif_alasan || '', nonaktifSejak: s.nonaktif_sejak || '', pernahIkut: sudahIkutSet.has(String(s.id)),
           blokirUjian: infoBlokirLokal(s).aktif ? String(s.blokir_ujian || '') : '', // ID ujian penyebab blokir (diisi jendela Belum Mengerjakan)
           blokirUjianJudul: infoBlokirLokal(s).aktif ? judulUjianById_(s.blokir_ujian) : '',
@@ -4347,7 +4348,7 @@ const LocalBackend = (function () {
           sesi.cepat_json = JSON.stringify(oc);
           const sSub = D.siswa.find(x => String(x.id) === String(sesi.siswa_id));
           const sejakOto = new Date().toISOString();
-          if (sSub) { sSub.blokir = 'ya'; sSub.blokir_alasan = alasanOto; sSub.blokir_sejak = sejakOto; sSub.blokir_massal = ''; sSub.blokir_ujian = ''; }
+          if (sSub) { sSub.blokir = 'ya'; sSub.blokir_alasan = alasanOto; sSub.blokir_sejak = sejakOto; sSub.blokir_massal = 'cepat'; sSub.blokir_ujian = ''; }   // v43z295: penanda jenis "Terlalu Cepat" (bukan 'ya', jadi tidak dianggap blokir massal; terhapus otomatis oleh semua aksi blokir/buka)
           // v43z267: siswa terblokir karena terlalu cepat otomatis tidak ikut peringkat sampai guru memutuskan (Anggap Sah / Tidak Dihitung).
           if (sSub) { const pk = Object.assign({}, D.config.lbKecuali || {}); if (!pk[String(sSub.id)]) { pk[String(sSub.id)] = { alasan: 'Lainnya', catatan: 'Mengerjakan terlalu cepat (otomatis, menunggu keputusan guru)', waktu: sejakOto, nama: sSub.nama || '', kelas: sSub.kelas || '', otomatis: true }; D.config.lbKecuali = pk; } }
           simpan();

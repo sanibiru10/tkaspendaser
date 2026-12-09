@@ -1,0 +1,28 @@
+/* v43z297 — Pesan Dashboard Siswa berganti-ganti. BERKAS BARU, pasangan pesan-dashboard.js.
+   Seluruh pesan ditumpuk dalam satu sel grid, jadi tinggi banner mengikuti pesan terpanjang (tidak melompat). */
+#sw-screen .sw-hero .pdp-stack { display: grid; }
+#sw-screen .sw-hero .pdp-m {
+  grid-area: 1 / 1; display: block; opacity: 0; visibility: hidden; transform: translateY(6px);
+  transition: opacity .45s ease, transform .45s ease, visibility 0s linear .45s;
+}
+#sw-screen .sw-hero .pdp-m.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+#sw-screen .sw-hero .pdp-ik { margin-right: .55rem; font-size: .95em; vertical-align: -1px; }
+#sw-screen .sw-hero .pdp-ok .pdp-ik { color: #86efac; }
+#sw-screen .sw-hero .pdp-warn .pdp-ik { color: #ffd24d; }
+#sw-screen .sw-hero .pdp-bad .pdp-ik { color: #fda4af; }
+#sw-screen .sw-hero .pdp-info .pdp-ik { color: #a5d0ff; }
+#sw-screen .sw-hero .pdp-dots { display: flex; align-items: center; margin-top: .5rem; margin-left: -4px; }
+#sw-screen .sw-hero .pdp-dot {
+  all: unset; box-sizing: border-box; cursor: pointer; min-width: 22px; height: 22px; padding: 0 4px;
+  display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;
+}
+#sw-screen .sw-hero .pdp-dot::before {
+  content: ''; display: block; width: 8px; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .42);
+  transition: width .3s ease, background .3s ease;
+}
+#sw-screen .sw-hero .pdp-dot:hover::before { background: rgba(255, 255, 255, .8); }
+#sw-screen .sw-hero .pdp-dot[aria-current="true"]::before { width: 22px; background: #ffd24d; }
+#sw-screen .sw-hero .pdp-dot:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) {
+  #sw-screen .sw-hero .pdp-m, #sw-screen .sw-hero .pdp-dot::before { transition: none !important; }
+}

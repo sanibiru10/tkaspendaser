@@ -1,0 +1,17 @@
+/* v43z296 — Avatar siswa di ikon akun (pengganti ikon topi). BERKAS BARU; pasangan foto-di-ikon.js.
+   Memakai :not(#_) + kelas tambahan agar menang atas aturan lama (siswa-mewah.css, hasil-mewah.css, mobile.css)
+   tanpa mengubah berkas tersebut. Hanya berlaku pada ikon yang memuat avatar (.fpx-has). */
+.anbk-user .anbk-user-ico.fpx-has:not(#_),
+.anbk-page .anbk-user .anbk-user-ico.fpx-has:not(#_),
+#sw-screen .anbk-hero .anbk-user .anbk-user-ico.fpx-has:not(#_) {
+  background: transparent !important; border-radius: 50% !important; padding: 0 !important;
+  overflow: hidden; color: inherit !important; text-shadow: none;
+}
+.anbk-user-ico.fpx-has .fpx-in, .sm-av.fpx-has .fpx-in {
+  width: 100%; height: 100%; border-radius: 50%; position: relative; z-index: 1;
+}
+.anbk-user-ico.fpx-has .fpx-in img, .sm-av.fpx-has .fpx-in img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* kilau lama tetap di atas avatar tetapi tidak menghalangi klik */
+.anbk-user-ico.fpx-has::after { z-index: 2; }
+/* lingkaran di kepala menu akun */
+.sm-av.fpx-has { background: transparent; padding: 0; overflow: hidden; }
