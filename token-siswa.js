@@ -5,6 +5,7 @@
      dan walau kelasnya tidak aktif di "Token Kelas". Token-nya juga tampil di layar siswa itu saja.
    - Opsi "Nonaktifkan token semua kelas": siswa lain langsung ditolak (token kelas dikunci); hanya yang tercentang bisa.
    - Ujian harus berstatus AKTIF. Siswa yang sudah mulai mengerjakan tetap bisa melanjutkan.
+   v43z284: kotak "Nonaktifkan token semua kelas" otomatis tidak tercentang bila hanya ada siswa dikecualikan (tanpa siswa terpilih); teks konfirmasi disesuaikan.
    v43z283: bagian "Kecualikan siswa dari ujian ini" (penanda "~kecuali:<id>" di token_siswa): siswa dikecualikan tidak dihitung urutan, tidak melihat & ditolak mengikuti ujian ini.
    Penegakan ada di server (Code.gs: siswaDiaktifkanKhusus_) dan Mode Lokal (app.js). Dimuat SETELAH app.js.
    ============================================================================ */
@@ -49,6 +50,7 @@ const TokenSiswa = (function () {
       #modal-token-siswa .ts-tools select { flex: 0 1 140px; min-width: 0; padding: .5rem .7rem; border: 1.5px solid #d9dfe8; border-radius: 12px; background: #fff; }
       #modal-token-siswa .ts-tools button { padding: .45rem .85rem; font-size: .8rem; font-weight: 700; color: #0f2a52; background: #f1f4f9; border: 1.5px solid #d9dfe8; border-radius: 12px; cursor: pointer; }
       #modal-token-siswa .ts-tools button:hover { border-color: #c9a24a; background: #fbf6e6; }
+      #modal-token-siswa .ts-tools button.aktif { color: #fff7de; background: linear-gradient(135deg, #0f2a52, #1d4577); border-color: #c9a24a; }
       #modal-token-siswa .ts-list { max-height: 32vh; overflow-y: auto; border: 1.5px solid #d9dfe8; border-radius: 14px; background: #fff; scrollbar-width: thin; scrollbar-color: #c9a24a #f1f4f9; }
       #modal-token-siswa .ts-item { display: flex; align-items: center; gap: .65rem; padding: .5rem .8rem; min-height: 42px; border-bottom: 1px solid #eef1f6; cursor: pointer; margin: 0; font-weight: 400; color: #2d3a4f; transition: background .12s; }
       #modal-token-siswa .ts-item:last-child { border-bottom: 0; }
@@ -84,14 +86,14 @@ const TokenSiswa = (function () {
     const lama = $('modal-token-siswa'); if (lama) lama.remove();
     daftar.sort((a, b) => String(a.kelas || '').localeCompare(String(b.kelas || ''), 'id', { numeric: true }) || String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
     const ada = new Set(daftar.map(s => String(s.id)));
-    T = { id: u.id, judul: u.judul, token: u.token, daftar, sibuk: false, pilih: new Set(siswaKhususUjian_(u).filter(id => ada.has(id))), kecuali: new Set(daftarDikecualikan_(u).filter(id => ada.has(id))) };   // v43z283: kecuali = siswa dikecualikan
+    T = { id: u.id, judul: u.judul, token: u.token, daftar, sibuk: false, pilih: new Set(siswaKhususUjian_(u).filter(id => ada.has(id))), kecuali: new Set(daftarDikecualikan_(u).filter(id => ada.has(id))), kunciManual: false };   // v43z283: kecuali = siswa dikecualikan
     const jw = jendelaKhususUjian_(u);
     const kelas = Array.from(new Set(daftar.map(s => s.kelas || ''))).sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
     const m = document.createElement('div'); m.id = 'modal-token-siswa'; m.className = 'modal-backdrop';
     m.innerHTML = `<div class="modal" style="max-width:600px"><h3><span class="ts-medali"><i class="fa-solid fa-user-clock"></i></span>Token Siswa Terpilih</h3>
       <p class="subtitle" style="margin:0">${esc(u.judul)} — token <strong>${esc(u.token)}</strong></p>
       <p class="subtitle" style="margin:.4rem 0">Centang siswa yang token-nya <strong>diaktifkan khusus</strong> (mis. siswa susulan karena sakit). Siswa tercentang boleh memasukkan token dan mengerjakan walau <strong>jadwal ujian sudah lewat</strong> dan walau kelasnya tidak aktif; tokennya juga tampil di layar siswa itu. Ujian harus berstatus <strong>aktif</strong>. Siswa yang sudah mulai mengerjakan tetap bisa melanjutkan.</p>
-      <label class="ts-kunci"><input type="checkbox" id="ts-kunci" checked><span><strong>Nonaktifkan token semua kelas</strong> — siswa lain ditolak, hanya siswa yang dicentang yang bisa mengerjakan.<br><span style="color:var(--c-muted)">Saat ini: <span id="ts-kelas-kini"></span>. Untuk membuka kelas lagi nanti, pakai tombol Token Kelas.</span></span></label>
+      <label class="ts-kunci"><input type="checkbox" id="ts-kunci"${(T.kecuali.size && !T.pilih.size) ? '' : ' checked'}><span><strong>Nonaktifkan token semua kelas</strong> — siswa lain ditolak, hanya siswa yang dicentang yang bisa mengerjakan.<br><span style="color:var(--c-muted)">Saat ini: <span id="ts-kelas-kini"></span>. Untuk membuka kelas lagi nanti, pakai tombol Token Kelas.</span><span id="ts-kunci-ket" style="display:block;margin-top:.3rem;font-weight:700"></span></span></label>
       <label class="ts-kunci"><input type="checkbox" id="ts-bebas"${tokenBebasUrutan_(u) ? ' checked' : ''}><span><strong>Bebaskan siswa terpilih dari urutan simulasi</strong> — siswa tercentang boleh mengerjakan ujian ini tanpa menyelesaikan ujian aktif sebelumnya.<br><span style="color:var(--c-muted)">Biarkan kosong untuk siswa susulan: mereka tetap mengerjakan berurutan (Literasi 1, Numerasi 1, dst.).</span></span></label>
       <div class="ts-jadwal">
         <div class="ts-jadwal-judul"><span class="ts-medali"><i class="fa-solid fa-clock"></i></span>Jadwal aktif token siswa<small>opsional</small></div>
@@ -108,6 +110,7 @@ const TokenSiswa = (function () {
         <select id="ts-kelas"><option value="">Semua kelas</option>${kelas.map(k => `<option value="${esc(k)}">${esc(k || '(tanpa kelas)')}</option>`).join('')}</select>
         <button type="button" class="secondary" id="ts-semua">Pilih semua</button>
         <button type="button" class="secondary" id="ts-kosong">Kosongkan</button>
+        <button type="button" class="secondary" id="ts-hanya" aria-pressed="false" title="Tampilkan hanya siswa yang dicentang, berurutan, tanpa perlu menggulir satu per satu"><i class="fa-solid fa-filter"></i> <span id="ts-hanya-t">Terpilih saja</span></button>
       </div>
       <div class="ts-list" id="ts-list"></div>
       <p class="ts-info" id="ts-info"></p>
@@ -118,6 +121,7 @@ const TokenSiswa = (function () {
           <input type="search" id="ts-kec-cari" placeholder="Cari nama / NISN..." autocomplete="off">
           <select id="ts-kec-kelas"><option value="">Semua kelas</option>${kelas.map(k => `<option value="${esc(k)}">${esc(k || '(tanpa kelas)')}</option>`).join('')}</select>
           <button type="button" class="secondary" id="ts-kec-kosong">Kosongkan</button>
+          <button type="button" class="secondary" id="ts-kec-hanya" aria-pressed="false" title="Tampilkan hanya siswa yang dicentang, berurutan, tanpa perlu menggulir satu per satu"><i class="fa-solid fa-filter"></i> <span id="ts-kec-hanya-t">Terpilih saja</span></button>
         </div>
         <div class="ts-list" id="ts-kec-list"></div>
       </details>
@@ -129,37 +133,52 @@ const TokenSiswa = (function () {
       $('ts-sampai').value = lokal(awal + Number(b.getAttribute('data-jam')) * 3600000);
     }));
     $('ts-hapus-jadwal').addEventListener('click', () => { $('ts-sampai').value = ''; });
+    $('ts-kunci').addEventListener('change', () => { T.kunciManual = true; ringkas(); });   // v43z284: guru mengubah kotaknya sendiri -> tidak ditimpa otomatis
 
     const tampil = () => {
       const k = $('ts-kelas').value, q = $('ts-cari').value.trim().toLowerCase();
-      return T.daftar.filter(s => (!k || (s.kelas || '') === k) && (!q || String(s.nama || '').toLowerCase().includes(q) || String(s.nisn || '').toLowerCase().includes(q)));
+      return T.daftar.filter(s => (!T.hanya || T.pilih.has(String(s.id))) && (!k || (s.kelas || '') === k) && (!q || String(s.nama || '').toLowerCase().includes(q) || String(s.nisn || '').toLowerCase().includes(q)));
     };
     const ringkas = () => {
       const n = T.pilih.size;
       $('ts-info').textContent = n ? n + ' siswa dipilih — token aktif khusus untuk mereka.' : 'Belum ada siswa dipilih (tidak ada token khusus).';
       $('ts-simpan').textContent = n ? 'Simpan (' + n + ' siswa)' : 'Simpan';
+      const bh = $('ts-hanya'); if (bh) { bh.classList.toggle('aktif', !!T.hanya); bh.setAttribute('aria-pressed', T.hanya ? 'true' : 'false'); $('ts-hanya-t').textContent = 'Terpilih saja' + (n ? ' (' + n + ')' : ''); }
       const nk = T.kecuali.size; $('ts-kec-n').textContent = nk ? nk + ' dikecualikan' : '';
+      const bk = $('ts-kec-hanya'); if (bk) { bk.classList.toggle('aktif', !!T.hanyaK); bk.setAttribute('aria-pressed', T.hanyaK ? 'true' : 'false'); $('ts-kec-hanya-t').textContent = 'Terpilih saja' + (nk ? ' (' + nk + ')' : ''); }
+      // v43z284: hanya ada siswa dikecualikan (tanpa siswa terpilih) -> kotak "Nonaktifkan token semua kelas" otomatis tidak tercentang,
+      // supaya kelas tetap terbuka dan hanya siswa dikecualikan yang ditolak. Bila guru sudah mengubah kotaknya sendiri, pilihannya dihormati.
+      const kk = $('ts-kunci'), hanyaKec = nk > 0 && n === 0;
+      if (kk && !T.kunciManual) kk.checked = !hanyaKec;
+      const ket = $('ts-kunci-ket');
+      if (ket) {
+        if (hanyaKec && kk && kk.checked) { ket.style.color = '#b33a3a'; ket.textContent = 'Perhatian: dengan kotak ini tercentang, SEMUA kelas terkunci (bukan hanya ' + nk + ' siswa yang dikecualikan). Hapus centang bila kelas harus tetap terbuka.'; }
+        else if (hanyaKec) { ket.style.color = '#2d6a3f'; ket.textContent = 'Kelas tetap terbuka; hanya ' + nk + ' siswa yang dikecualikan akan ditolak.'; }
+        else ket.textContent = '';
+      }
     };
     const tampilK = () => {
       const k = $('ts-kec-kelas').value, q = $('ts-kec-cari').value.trim().toLowerCase();
-      return T.daftar.filter(s => (!k || (s.kelas || '') === k) && (!q || String(s.nama || '').toLowerCase().includes(q) || String(s.nisn || '').toLowerCase().includes(q)));
+      return T.daftar.filter(s => (!T.hanyaK || T.kecuali.has(String(s.id))) && (!k || (s.kelas || '') === k) && (!q || String(s.nama || '').toLowerCase().includes(q) || String(s.nisn || '').toLowerCase().includes(q)));
     };
     const gambarK = () => {
       const t = tampilK();
       $('ts-kec-list').innerHTML = t.length ? t.map(s => `<label class="ts-item${T.kecuali.has(String(s.id)) ? ' on' : ''}"><input type="checkbox" data-id="${esc(s.id)}"${T.kecuali.has(String(s.id)) ? ' checked' : ''}><span class="n">${esc(s.nama || '(tanpa nama)')}</span><span class="m">${esc(s.kelas || '')}${s.nisn ? ' · ' + esc(s.nisn) : ''}</span></label>`).join('')
-        : '<div class="ts-kosong">Tidak ada siswa yang cocok.</div>';
+        : '<div class="ts-kosong">' + (T.hanyaK && !T.kecuali.size ? 'Belum ada siswa yang dicentang.' : 'Tidak ada siswa yang cocok.') + '</div>';
       ringkas();
     };
     const gambar = () => {
       const t = tampil();
       $('ts-list').innerHTML = t.length ? t.map(s => `<label class="ts-item${T.pilih.has(String(s.id)) ? ' on' : ''}"><input type="checkbox" data-id="${esc(s.id)}"${T.pilih.has(String(s.id)) ? ' checked' : ''}><span class="n">${esc(s.nama || '(tanpa nama)')}</span><span class="m">${esc(s.kelas || '')}${s.nisn ? ' · ' + esc(s.nisn) : ''}</span></label>`).join('')
-        : '<div class="ts-kosong">Tidak ada siswa yang cocok.</div>';
+        : '<div class="ts-kosong">' + (T.hanya && !T.pilih.size ? 'Belum ada siswa yang dicentang.' : 'Tidak ada siswa yang cocok.') + '</div>';
       ringkas();
     };
+    $('ts-hanya').addEventListener('click', () => { T.hanya = !T.hanya; if (T.hanya) { $('ts-cari').value = ''; $('ts-kelas').value = ''; } gambar(); });   // v43z286: filter "Terpilih saja" (urutan daftar tidak diubah)
     $('ts-kelas').addEventListener('change', gambar);
     $('ts-cari').addEventListener('input', gambar);
     $('ts-semua').addEventListener('click', () => { tampil().forEach(s => { T.pilih.add(String(s.id)); T.kecuali.delete(String(s.id)); }); gambar(); gambarK(); });
     $('ts-kosong').addEventListener('click', () => { T.pilih = new Set(); gambar(); });
+    $('ts-kec-hanya').addEventListener('click', () => { T.hanyaK = !T.hanyaK; if (T.hanyaK) { $('ts-kec-cari').value = ''; $('ts-kec-kelas').value = ''; } gambarK(); });   // v43z294
     $('ts-kec-kelas').addEventListener('change', gambarK);
     $('ts-kec-cari').addEventListener('input', gambarK);
     $('ts-kec-kosong').addEventListener('click', () => { T.kecuali = new Set(); gambarK(); });
@@ -184,7 +203,12 @@ const TokenSiswa = (function () {
     if (!T || T.sibuk) return;
     const kunci = !!$('ts-kunci').checked, ids = Array.from(T.pilih);
     if (kunci && !ids.length) {
-      const ya = await Dialog.konfirmasi({
+      const nKecK = T.kecuali.size;   // v43z284: teksnya membedakan "hanya mengecualikan siswa" dari "kunci semua kelas"
+      const ya = await Dialog.konfirmasi(nKecK ? {
+        judul: 'Seluruh kelas akan terkunci', tipe: 'warning', ikon: 'fa-user-lock',
+        pesan: `Anda mengecualikan **${nKecK} siswa**, tetapi kotak **Nonaktifkan token semua kelas** masih tercentang. Akibatnya **SEMUA kelas terkunci** dan tidak ada siswa yang bisa mengerjakan **${T.judul}** — bukan hanya ${nKecK} siswa yang dikecualikan.\n\nBila hanya ingin menolak siswa yang dikecualikan, pilih **Periksa Lagi**, hapus centang kotak itu, lalu simpan.`,
+        teksYa: 'Ya, Kunci Semua Kelas', teksBatal: 'Periksa Lagi'
+      } : {
         judul: 'Tidak ada siswa dipilih', tipe: 'warning', ikon: 'fa-user-lock',
         pesan: `Tidak ada siswa yang dicentang, sedangkan token **semua kelas akan dinonaktifkan**. Akibatnya tidak ada siswa yang bisa mengerjakan **${T.judul}**.\n\nLanjutkan?`,
         teksYa: 'Ya, Lanjutkan'

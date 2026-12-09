@@ -735,11 +735,6 @@ const Anbk = (function () {
   // v43z270: seragamkan Tanggal Lahir yang tersimpan berjam/UTC (mis. 2010-09-30T16:00:00.000Z) menjadi yyyy-mm-dd (WITA).
   // Hanya menyentuh kolom tanggal_lahir milik siswa yang nilainya berjam; data lain tidak diubah.
   Guru.rapikanTanggalLahir = async function () {
-    if (Guru._rapikanJalan) { toast('Proses merapikan Tanggal Lahir sedang berjalan.', 'error'); return; }   // v43z279: cegah dijalankan dua kali
-    Guru._rapikanJalan = true;
-    try { await rapikanTanggalLahirIsi_(); } finally { Guru._rapikanJalan = false; }
-  };
-  async function rapikanTanggalLahirIsi_() {
     let daftar = state.guru.daftarSiswa;
     if (!daftar || !daftar.length) { const r = await api('getDaftarSiswa', { guruId: state.user.id }); if (r.ok) { state.guru.daftarSiswa = r.data; daftar = r.data; } }
     const BERJAM = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
@@ -758,26 +753,13 @@ const Anbk = (function () {
     const P = (window.Proses && typeof Proses.mulai === 'function') ? Proses : null;
     const JUDUL_P = 'Merapikan Tanggal Lahir', total = target.length;
     let ok = 0, gagal = 0, selesaiP = 0;
-    if (P) { try { P.mulai({ owner: 'rapikan', judul: JUDUL_P, ikon: 'fa-calendar-check', pesan: 'Merapikan 0/' + total + ' siswa', tunda: 0, tanpaTutup: true }); } catch (e) { /* abaikan */ } }
+    if (P) { try { P.mulai({ owner: 'rapikan', judul: JUDUL_P, ikon: 'fa-calendar-check', pesan: 'Merapikan 0/' + total + ' siswa', tunda: 0 }); } catch (e) { /* abaikan */ } }
     try {
-      // v43z279: dikirim per kelompok 25 siswa (aksi server updateSiswaBanyak). Server lama tanpa aksi ini -> otomatis satu per satu.
-      const UKURAN = 25; let kelompokOk = true;
-      for (let i = 0; i < total; i += UKURAN) {
-        const bagian = target.slice(i, i + UKURAN);
-        let berhasil = 0;
-        if (kelompokOk) {
-          let r = null;
-          try { r = await api('updateSiswaBanyak', { daftar: JSON.stringify(bagian.map(t => ({ id: t.id, tanggal_lahir: t.baru }))) }); } catch (e) { r = null; }
-          if (r && r.ok) berhasil = Number(r.diperbarui) || 0; else kelompokOk = false;   // gagal/tidak dikenal -> jalur satu per satu
-        }
-        if (!kelompokOk && berhasil === 0) {
-          for (const t of bagian) {
-            let r = null;
-            try { r = await api('updateSiswa', { siswa: JSON.stringify({ id: t.id, tanggal_lahir: t.baru }) }); } catch (e) { r = null; }
-            if (r && r.ok) berhasil++;
-          }
-        }
-        ok += berhasil; gagal += bagian.length - berhasil; selesaiP += bagian.length;
+      for (const t of target) {
+        let r = null;
+        try { r = await api('updateSiswa', { siswa: JSON.stringify({ id: t.id, tanggal_lahir: t.baru }) }); } catch (e) { r = null; }
+        if (r && r.ok) ok++; else gagal++;
+        selesaiP++;
         if (P) { try { P.perbarui({ judul: JUDUL_P, ikon: 'fa-calendar-check', pesan: 'Merapikan ' + selesaiP + '/' + total + ' siswa' }); } catch (e) { /* abaikan */ } }
       }
     } finally {
@@ -787,7 +769,7 @@ const Anbk = (function () {
       if (!tampil) toast(pesanAkhir, gagal ? 'error' : 'success');
     }
     Guru.muatDaftarSiswa();
-  }
+  };
   Guru.importSiswaDariFile = function (ev) {
     const file = ev.target.files[0]; if (!file) return;
     const kelasOverride = $('siswa-import-kelas').value.trim();

@@ -1,0 +1,14 @@
+/* v43z288 -- Tambah Siswa Manual & Impor Massal (Data Siswa) bisa dilipat. Hanya menyentuh #tab-siswa .sw-lipat.
+   Hapus <link> berkas ini + <script> lipat-siswa.js = kembali ke tampilan sebelumnya. */
+#guru-portal #tab-siswa .sw-panel.sw-lipat > .sw-judul,
+#guru-portal #tab-siswa .sw-panel.sw-lipat > .sw-bar > .sw-judul { cursor: pointer; user-select: none; border-radius: 16px; outline: none; }
+#guru-portal #tab-siswa .sw-panel.sw-lipat .sw-judul:focus-visible { box-shadow: 0 0 0 3px rgba(201, 162, 74, .45); }
+#guru-portal #tab-siswa .sw-panel.sw-lipat .sw-judul .sw-chev {
+  margin-left: auto; flex: 0 0 auto; align-self: center; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 12px; font-size: .85rem; color: #7a5200; background: linear-gradient(180deg, #fff8e1, #f7e3a1); border: 1.5px solid #d9b45a;
+  box-shadow: 0 6px 14px -8px rgba(122, 82, 0, .6); transition: transform .2s ease, filter .15s;
+}
+#guru-portal #tab-siswa .sw-panel.sw-lipat .sw-judul:hover .sw-chev { filter: brightness(1.06); }
+#guru-portal #tab-siswa .sw-panel.sw-lipat:not(.sw-tutup) .sw-judul .sw-chev { transform: rotate(180deg); }
+#guru-portal #tab-siswa .sw-panel.sw-lipat.sw-tutup > *:not(.sw-judul):not(.sw-bar) { display: none !important; }
+#guru-portal #tab-siswa .sw-panel.sw-lipat.sw-tutup > .sw-bar > *:not(.sw-judul) { display: none !important; }

@@ -1,0 +1,90 @@
+/* v43z289 -- menu Siswa Diblokir. Hanya menyentuh #tab-diblokir. Hapus <link> ini + <script> siswa-diblokir.js + section/tombol menu = kembali seperti sebelumnya. */
+#tab-diblokir { --db-navy: #12356e; --db-emas: #d9a83c; }
+#tab-diblokir .db-panel { padding: 1.1rem 1.2rem 1.3rem; border: 1px solid #ecd9a6; border-radius: 22px; background: linear-gradient(180deg, #fffdf6, #fffaf0 60%, #fff); box-shadow: 0 22px 40px -28px rgba(18, 53, 110, .45); position: relative; overflow: hidden; }
+#tab-diblokir .db-panel::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: linear-gradient(90deg, #12356e, #2a5db8 45%, #d9a83c); }
+#tab-diblokir .db-bar { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; margin: .45rem 0 1.1rem; }
+#tab-diblokir .db-kelas { display: flex; align-items: center; gap: .55rem; margin: 0; font-weight: 800; color: var(--db-navy); font-size: .84rem; }
+#tab-diblokir .db-kelas select { min-height: 42px; min-width: 150px; border-radius: 12px; border: 1.5px solid #e3c377; background: #fff; padding: 0 .7rem; }
+#tab-diblokir .db-cari { position: relative; flex: 1 1 220px; min-width: 0; }
+#tab-diblokir .db-cari i { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: #a58a3f; font-size: .85rem; }
+#tab-diblokir .db-cari input { width: 100%; min-height: 42px; padding: 0 .8rem 0 2.2rem; border-radius: 12px; border: 1.5px solid #e3c377; background: #fff; }
+#tab-diblokir .db-cari input:focus, #tab-diblokir .db-kelas select:focus { outline: none; border-color: #c9a24a; box-shadow: 0 0 0 3px rgba(201, 162, 74, .25); }
+#tab-diblokir .db-putar i { animation: db-putar .8s linear infinite; }
+@keyframes db-putar { to { transform: rotate(360deg); } }
+/* tombol utama: Buka Semua Blokir */
+#tab-diblokir .db-semua { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; padding: 0 1.1rem .1rem; border-radius: 14px; font-weight: 800; letter-spacing: .01em; cursor: pointer; color: #fff; border: 1.5px solid #e6c36a;
+  background: linear-gradient(145deg, #2fae7a 0%, #17794f 60%, #0f5a3a 100%); box-shadow: 0 12px 22px -12px rgba(15, 90, 58, .85), inset 0 1.5px 0 rgba(255, 255, 255, .45), inset 0 -3px 0 rgba(0, 0, 0, .18); transition: transform .15s, filter .15s; }
+#tab-diblokir .db-semua:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.07); }
+#tab-diblokir .db-semua:disabled { opacity: .5; cursor: not-allowed; }
+#tab-diblokir .db-semua i { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 9px; font-size: .8rem; color: #7a5200; background: radial-gradient(circle at 30% 25%, #fff3c9, #f2cf74 60%, #d9a83c); box-shadow: inset 0 1px 0 #fff, 0 3px 6px rgba(0, 0, 0, .25); }
+#tab-diblokir .db-semua b { min-width: 24px; padding: .05rem .5rem; border-radius: 999px; font-size: .78rem; color: #0f5a3a; background: #fff7de; }
+#tab-diblokir .db-semua b:empty { display: none; }
+/* kartu jenis blokir */
+#tab-diblokir .db-kartu { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: .95rem; margin-bottom: 1.2rem; }
+#tab-diblokir .db-k { --w1: #8b5cf6; --w2: #5b2fc9; --wb: #ddd2fb; --wt: #4a2f94; display: flex; flex-direction: column; gap: .7rem; padding: .95rem; border-radius: 18px; border: 1.5px solid var(--wb);
+  background: linear-gradient(160deg, #fff, color-mix(in srgb, var(--w1) 7%, #fff)); box-shadow: 0 16px 26px -20px color-mix(in srgb, var(--w2) 70%, transparent); transition: transform .15s, box-shadow .15s, border-color .15s; }
+#tab-diblokir .db-k:hover { transform: translateY(-2px); }
+#tab-diblokir .db-k.aktif { border-color: var(--w2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--w1) 30%, transparent), 0 18px 28px -18px color-mix(in srgb, var(--w2) 80%, transparent); }
+#tab-diblokir .db-w-ungu { --w1: #8b5cf6; --w2: #5b2fc9; --wb: #ddd2fb; --wt: #4a2f94; }
+#tab-diblokir .db-w-biru { --w1: #3b82f6; --w2: #1747a8; --wb: #c8dcfb; --wt: #12356e; }
+#tab-diblokir .db-w-jingga { --w1: #fb923c; --w2: #c2410c; --wb: #fbd9bd; --wt: #9a3412; }
+#tab-diblokir .db-w-hijau { --w1: #14b8a6; --w2: #0b6e63; --wb: #bfe9e3; --wt: #0b5a51; }
+#tab-diblokir .db-w-emas { --w1: #f5b83d; --w2: #a8650a; --wb: #f4dfaa; --wt: #7a4a05; }
+#tab-diblokir .db-w-merah { --w1: #f0627a; --w2: #b3203d; --wb: #f6c4cd; --wt: #8f1a33; }
+#tab-diblokir .db-catatan { margin: -.4rem 0 1rem; padding: .6rem .85rem; border-radius: 12px; font-size: .8rem; color: #8a5a00; background: #fff6df; border: 1.5px solid #f0d28a; }
+#tab-diblokir .db-k-atas { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .8rem; align-items: center; width: 100%; padding: 0; margin: 0; text-align: left; background: none; border: 0; box-shadow: none; cursor: pointer; color: inherit; }
+/* ikon timbul berwarna */
+#tab-diblokir .db-ikon { display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 17px; font-size: 1.35rem; color: #fff;
+  background: radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--w1) 55%, #fff) 0%, var(--w1) 38%, var(--w2) 100%); border: 1.5px solid color-mix(in srgb, var(--w1) 60%, #fff);
+  box-shadow: 0 10px 16px -6px color-mix(in srgb, var(--w2) 85%, transparent), 0 2px 0 color-mix(in srgb, var(--w2) 90%, #000), inset 0 2px 0 rgba(255, 255, 255, .55), inset 0 -4px 6px rgba(0, 0, 0, .22); text-shadow: 0 2px 3px rgba(0, 0, 0, .35); }
+#tab-diblokir .db-k-teks b { display: block; font-size: 1rem; font-weight: 800; color: var(--wt); }
+#tab-diblokir .db-k-teks small { display: block; margin-top: .15rem; font-size: .74rem; line-height: 1.4; color: #6b7280; }
+#tab-diblokir .db-n { min-width: 46px; padding: .3rem .6rem; text-align: center; font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--wt); border-radius: 14px; background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--w1) 14%, #fff)); border: 1.5px solid var(--wb); box-shadow: inset 0 2px 0 #fff, 0 4px 8px -5px color-mix(in srgb, var(--w2) 70%, transparent); }
+/* tombol buka blokir */
+#tab-diblokir .db-buka { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 40px; padding: 0 .9rem; border-radius: 12px; font-weight: 800; font-size: .82rem; cursor: pointer; color: #fff; border: 1.5px solid color-mix(in srgb, var(--w1, #17794f) 55%, #fff);
+  background: linear-gradient(160deg, var(--w1, #2fae7a), var(--w2, #0f5a3a)); box-shadow: 0 8px 14px -8px color-mix(in srgb, var(--w2, #0f5a3a) 90%, transparent), inset 0 1.5px 0 rgba(255, 255, 255, .45), inset 0 -2.5px 0 rgba(0, 0, 0, .18); transition: transform .15s, filter .15s; }
+#tab-diblokir .db-buka:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
+#tab-diblokir .db-buka:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.5); }
+#tab-diblokir .db-buka.db-kecil { min-height: 34px; padding: 0 .8rem; font-size: .76rem; --w1: #2fae7a; --w2: #0f5a3a; }
+/* daftar */
+#tab-diblokir .db-judul-daftar { margin: 0 0 .5rem; font-size: .86rem; color: #5a5448; }
+#tab-diblokir .db-judul-daftar b { color: var(--db-navy); font-size: 1rem; }
+#tab-diblokir .db-scroll { overflow: auto; max-height: 62vh; border: 1.5px solid #ecd9a6; border-radius: 16px; background: #fff; }
+#tab-diblokir .db-tabel { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .86rem; }
+#tab-diblokir .db-tabel th { position: sticky; top: 0; z-index: 2; text-align: left; padding: .65rem .7rem; font-size: .7rem; letter-spacing: .09em; text-transform: uppercase; color: #fff7de; background: linear-gradient(135deg, #12356e, #1d4577); }
+#tab-diblokir .db-tabel td { padding: .55rem .7rem; border-bottom: 1px solid #f1e8d2; vertical-align: top; }
+#tab-diblokir .db-tabel tbody tr:hover td { background: #fffbef; }
+#tab-diblokir .db-nama { font-weight: 700; color: var(--db-navy); min-width: 150px; }
+#tab-diblokir .db-nama small, #tab-diblokir .db-ujian { display: block; font-weight: 500; font-size: .72rem; color: #8a847b; margin-top: .1rem; }
+#tab-diblokir .db-c { text-align: center; white-space: nowrap; }
+#tab-diblokir .db-alasan { max-width: 340px; overflow-wrap: anywhere; line-height: 1.45; color: #4b4439; }
+#tab-diblokir .db-sejak { white-space: nowrap; color: #6b6558; }
+#tab-diblokir .db-aksi { text-align: right; white-space: nowrap; }
+#tab-diblokir .db-badge { display: inline-flex; align-items: center; gap: .4rem; padding: .22rem .65rem; border-radius: 999px; font-size: .74rem; font-weight: 800; white-space: nowrap; color: var(--wt, #333); background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--w1, #888) 16%, #fff)); border: 1.5px solid var(--wb, #ddd); box-shadow: inset 0 1.5px 0 #fff, 0 3px 6px -4px color-mix(in srgb, var(--w2, #000) 70%, transparent); }
+#tab-diblokir .db-badge i { color: var(--w2, #333); }
+#tab-diblokir .db-kosong { padding: 2rem 1rem; text-align: center; color: #6b6558; border: 1.5px dashed #e3c377; border-radius: 16px; background: #fffdf6; }
+#tab-diblokir .db-kosong i { margin-right: .4rem; color: #17794f; }
+#tab-diblokir .db-kosong.db-galat i { color: #c0334a; }
+@media (max-width: 640px) {
+  #tab-diblokir .db-panel { padding: .9rem .8rem 1rem; }
+  #tab-diblokir .db-semua { width: 100%; justify-content: center; }
+  #tab-diblokir .db-kelas { width: 100%; } #tab-diblokir .db-kelas select { flex: 1; }
+  #tab-diblokir .db-kartu { grid-template-columns: 1fr; }
+}
+
+#tab-diblokir .db-petunjuk { margin: -.35rem 0 1rem; padding: .55rem .8rem; border-radius: 12px; font-size: .78rem; line-height: 1.5; color: #5a5448; background: #fffdf6; border: 1.5px dashed #e3c377; }
+#tab-diblokir .db-petunjuk i { color: #a8650a; margin-right: .3rem; }
+#tab-diblokir .db-lagi { display: flex; justify-content: center; margin-top: .8rem; }
+#tab-diblokir .db-n .fa-spin { font-size: 1rem; }
+/* cadangan untuk browser lama yang belum mengenal color-mix() (Chrome < 111) */
+@supports not (color: color-mix(in srgb, red 50%, white)) {
+  #tab-diblokir .db-k { background: #fff; box-shadow: 0 16px 26px -20px rgba(0, 0, 0, .3); }
+  #tab-diblokir .db-k.aktif { box-shadow: 0 0 0 3px var(--wb), 0 18px 28px -18px rgba(0, 0, 0, .35); }
+  #tab-diblokir .db-ikon { background: radial-gradient(circle at 30% 22%, var(--w1) 0%, var(--w1) 38%, var(--w2) 100%); border: 1.5px solid var(--wb);
+    box-shadow: 0 10px 16px -6px rgba(0, 0, 0, .35), 0 2px 0 rgba(0, 0, 0, .4), inset 0 2px 0 rgba(255, 255, 255, .55), inset 0 -4px 6px rgba(0, 0, 0, .22); }
+  #tab-diblokir .db-n { background: #fff; border: 1.5px solid var(--wb); box-shadow: inset 0 2px 0 #fff; }
+  #tab-diblokir .db-buka { border: 1.5px solid var(--w1, #17794f); box-shadow: 0 8px 14px -8px rgba(0, 0, 0, .4), inset 0 1.5px 0 rgba(255, 255, 255, .45), inset 0 -2.5px 0 rgba(0, 0, 0, .18); }
+  #tab-diblokir .db-badge { background: #fff; border: 1.5px solid var(--wb, #ddd); box-shadow: inset 0 1.5px 0 #fff; }
+}
+#tab-diblokir .db-habis { display: block; margin-top: .25rem; font-size: .72rem; font-weight: 700; color: #a8650a; }
+#tab-diblokir .db-habis i { margin-right: .25rem; }
