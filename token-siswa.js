@@ -13,11 +13,8 @@ const TokenSiswa = (function () {
   const esc = (s) => escapeHtml_(String(s == null ? '' : s));
   let T = null; // { id, judul, token, pilih:Set, daftar:[siswa], sibuk }
   // ms -> nilai input datetime-local (waktu setempat). null/kosong -> ''.
-  const lokal = (ms) => {
-    if (ms == null) return '';
-    const d = new Date(ms), p = (x) => String(x).padStart(2, '0');
-    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
-  };
+  // v43z272: jam selalu WITA (bukan zona perangkat) -- lihat msKeInputWita_ / inputWitaKeMs_ di app.js
+  const lokal = (ms) => (ms == null ? '' : msKeInputWita_(ms));
 
   function gaya() {
     if ($('ts-style')) return;
@@ -110,7 +107,7 @@ const TokenSiswa = (function () {
     document.body.appendChild(m);
     $('ts-kelas-kini').innerHTML = ringkasTokenKelasSaja_(u);
     m.querySelectorAll('.ts-chip button[data-jam]').forEach(b => b.addEventListener('click', () => {
-      const awal = $('ts-dari').value ? new Date($('ts-dari').value).getTime() : Date.now();
+      const awal = !isNaN(inputWitaKeMs_($('ts-dari').value)) ? inputWitaKeMs_($('ts-dari').value) : Date.now();
       $('ts-sampai').value = lokal(awal + Number(b.getAttribute('data-jam')) * 3600000);
     }));
     $('ts-hapus-jadwal').addEventListener('click', () => { $('ts-sampai').value = ''; });
@@ -157,7 +154,7 @@ const TokenSiswa = (function () {
       if (!ya) return;
     }
     const vDari = $('ts-dari').value, vSampai = $('ts-sampai').value;
-    const tDari = vDari ? new Date(vDari).getTime() : NaN, tSampai = vSampai ? new Date(vSampai).getTime() : NaN;
+    const tDari = vDari ? inputWitaKeMs_(vDari) : NaN, tSampai = vSampai ? inputWitaKeMs_(vSampai) : NaN;
     if (ids.length && !isNaN(tDari) && !isNaN(tSampai) && tSampai <= tDari) { toast('Waktu nonaktif harus setelah waktu aktif.', 'error'); return; }
     if (ids.length && !isNaN(tSampai) && tSampai <= Date.now()) {
       const ya = await Dialog.konfirmasi({

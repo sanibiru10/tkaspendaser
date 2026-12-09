@@ -277,10 +277,10 @@
   }
 
   // v43z221: publikasi (terbitkan sekarang / jadwalkan / batalkan)
-  const waktuTeks = (iso) => { const t = new Date(iso); return isNaN(t.getTime()) ? '' : t.toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
-  const keInput = (iso) => { const t = iso ? new Date(iso) : new Date(Date.now() + 3600000); return new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
-  // nilai <input datetime-local> (jam perangkat) -> ISO; '' bila kosong / sudah lewat
-  const jadwalSah = (v) => { const t = v ? new Date(v) : null; return t && t.getTime() > Date.now() ? t.toISOString() : ''; };
+  const waktuTeks = (iso) => { const t = new Date(iso); return isNaN(t.getTime()) ? '' : t.toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' }); }; // v43z272: jam WITA
+  const keInput = (iso) => { const t = iso ? Date.parse(iso) : Date.now() + 3600000; return msKeInputWita_(t); }; // v43z272: jam WITA (fungsi dari app.js)
+  // nilai <input datetime-local> (jam WITA, v43z272) -> ISO; '' bila kosong / sudah lewat
+  const jadwalSah = (v) => { const t = inputWitaKeMs_(v); return !isNaN(t) && t > Date.now() ? new Date(t).toISOString() : ''; };
   const lencanaTerbit = (m) => m.status === 'draf' ? '<span class="mt-status draf"><i class="fa-solid fa-eye-slash"></i> Belum terbit</span>'
     : (m.status === 'jadwal' ? '<span class="mt-status jadwal"><i class="fa-regular fa-clock"></i> Terjadwal ' + esc(waktuTeks(m.terbitPada)) + '</span>' : '<span class="mt-status terbit"><i class="fa-solid fa-circle-check"></i> Terbit</span>');
   const tombolPub = (aksi, ikon, teks, kelas) => '<button type="button" class="mt-btn kecil' + (kelas ? ' ' + kelas : '') + '" data-aksi="' + aksi + '"><i class="' + ikon + '"></i> ' + teks + '</button>';

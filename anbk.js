@@ -11,15 +11,41 @@ const Anbk = (function () {
   const esc = (s) => escapeHtml_(String(s == null ? '' : s));
 
   // ---------------- tanggal ----------------
+  // v43z271: pembaca tanggal diperkuat. Mengenali: Date, angka serial Excel, yyyy-mm-dd (juga yyyy/mm/dd), ISO berjam+zona (dibaca WITA),
+  // dd/mm/yyyy (juga dd-mm-yyyy, dd.mm.yyyy, tahun 2 digit), "01 Oktober 2010", "1-Okt-2010", "1 Agt 2010", "Oktober 1, 2010".
+  // Tanggal yang tidak nyata (mis. 31/02/2010) dianggap tidak terbaca (null). Bila hari>12 di salah satu posisi, urutan bulan/hari menyesuaikan.
+  const BLN_ID = { jan: 1, feb: 2, peb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, agt: 8, ags: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, nop: 11, des: 12, dec: 12 };
+  const bulanDariNama = (t) => BLN_ID[String(t || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 3)] || 0;
+  const tglNyata = (y, m, d) => y >= 1900 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const kePenuh = (yy) => { const n = +yy; return String(yy).length === 4 ? n : (n <= 40 ? 2000 + n : 1900 + n); };
+  const hasil = (y, m, d) => tglNyata(y, m, d) ? { d, m, y } : null;
   function parseTgl(v) {
     if (v === null || v === undefined || v === '') return null;
-    if (v instanceof Date && !isNaN(v)) return { d: v.getDate(), m: v.getMonth() + 1, y: v.getFullYear() };
+    if (v instanceof Date) return isNaN(v) ? null : hasil(v.getFullYear(), v.getMonth() + 1, v.getDate());
+    if (typeof v === 'number' || /^\d{5}(\.\d+)?$/.test(String(v).trim())) {
+      const n = Number(v);
+      if (n > 20000 && n < 80000) { const dt = new Date(Math.floor(n + 0.0001 - 25569) * 86400000); return hasil(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate()); }
+      return null;
+    }
     const s = String(v).trim();
-    if (/^\d{5}(\.\d+)?$/.test(s)) { const n = Number(s); if (n > 20000 && n < 80000) { const dt = new Date(Math.round((n - 25569) * 86400000)); return { d: dt.getUTCDate(), m: dt.getUTCMonth() + 1, y: dt.getUTCFullYear() }; } }
-    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return { y: +m[1], m: +m[2], d: +m[3] };
-    m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/); if (m) return { d: +m[1], m: +m[2], y: +m[3] };
-    m = s.match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
-    if (m) { const i = BLN.findIndex(b => b.toLowerCase().slice(0, 3) === m[2].toLowerCase().slice(0, 3)); if (i >= 0) return { d: +m[1], m: i + 1, y: +m[3] }; }
+    // teks ISO berjam + zona (mis. 2010-09-30T16:00:00.000Z, hasil ekspor Sheets/GAS yang disimpan dalam UTC) dibaca menurut WITA (UTC+8)
+    let z = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})$/i);
+    if (z) {
+      let off = 0; if (z[7].toUpperCase() !== 'Z') { const sg = z[7][0] === '-' ? -1 : 1, dg = z[7].replace(/[^0-9]/g, ''); off = sg * (+dg.slice(0, 2) * 60 + +dg.slice(2, 4)); }
+      const w = new Date(Date.UTC(+z[1], +z[2] - 1, +z[3], +z[4], +z[5], +(z[6] || 0)) - off * 60000 + 8 * 3600000);
+      return hasil(w.getUTCFullYear(), w.getUTCMonth() + 1, w.getUTCDate());
+    }
+    let m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?!\d)/); if (m) return hasil(+m[1], +m[2], +m[3]);
+    m = s.match(/^(\d{1,2})[\/\-.\s](\d{1,2})[\/\-.\s](\d{4}|\d{2})$/);
+    if (m) {
+      let a = +m[1], b = +m[2];
+      if (b > 12 && a <= 12) { const t = a; a = b; b = t; }   // jelas format bulan/hari/tahun (mis. 03/25/2011)
+      return hasil(kePenuh(m[3]), b, a);
+    }
+    m = s.match(/(\d{1,2})[\s\-\/.]*([A-Za-z]{3,})\.?[\s\-\/.,]*(\d{4}|\d{2})(?!\d)/);
+    if (m) { const bl = bulanDariNama(m[2]); if (bl) return hasil(kePenuh(m[3]), bl, +m[1]); }
+    m = s.match(/([A-Za-z]{3,})\.?\s+(\d{1,2}),?\s+(\d{4})(?!\d)/);
+    if (m) { const bl = bulanDariNama(m[1]); if (bl) return hasil(+m[3], bl, +m[2]); }
     return null;
   }
   function isoTgl(v) { const t = parseTgl(v); return t ? t.y + '-' + pad(t.m) + '-' + pad(t.d) : String(v == null ? '' : v).trim(); }
@@ -651,36 +677,106 @@ const Anbk = (function () {
   const normJk = (v) => { const s = String(v || '').trim().toLowerCase(); return /^(l|lk|laki)/.test(s) ? 'L' : (/^(p|pr|perempuan|wanita)/.test(s) ? 'P' : ''); };
   const teks = (v) => (v === null || v === undefined) ? '' : String(v).trim();
 
-  Guru.unduhTemplateSiswa = function () {
-    unduhXlsx('template-data-siswa.xlsx', ['Nama Peserta', 'NISN', 'Tempat Lahir', 'Tanggal Lahir', 'Jenis Kelamin', 'Kelas', 'Username', 'Password'], [
+  // v43z271: template diperbaiki. Sel data diformat TEKS (@) sampai baris 501 agar Excel tidak mengubah tanggal (01/10/2010 -> 10 Januari),
+  // tidak membuang angka 0 di depan NISN/Password, dan tidak menjadikan NISN notasi ilmiah. Ada lembar "Petunjuk" berisi aturan pengisian.
+  Guru.unduhTemplateSiswa = async function () {
+    try { await muatPustaka_('xlsx'); } catch (err) { toast(err.message, 'error'); return; }
+    const kepala = ['Nama Peserta', 'NISN', 'Tempat Lahir', 'Tanggal Lahir', 'Jenis Kelamin', 'Kelas', 'Username', 'Password'];
+    const contoh = [
       ['Komang Rendi Mahardika', '0105952278', 'Banjarasem', '01 Oktober 2010', 'L', '9A', 'TP2206005700018', '187377*'],
-      ['Ni Luh Ayu Sari', '0112345678', 'Seririt', '12/03/2011', 'P', '9A', '', '']
-    ]);
+      ['Ni Luh Ayu Sari', '0112345678', 'Seririt', '12 Maret 2011', 'P', '9A', '', '']
+    ];
+    const BARIS = 500, ws = XLSX.utils.aoa_to_sheet([kepala].concat(contoh));
+    for (let r = 1; r <= BARIS; r++) for (let c = 0; c < kepala.length; c++) {
+      const adr = XLSX.utils.encode_cell({ r, c });
+      if (ws[adr]) ws[adr].z = '@'; else ws[adr] = { t: 's', v: '', z: '@' };
+    }
+    ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: BARIS, c: kepala.length - 1 } });
+    ws['!cols'] = [30, 14, 18, 20, 15, 9, 22, 16].map(w => ({ wch: w }));
+    ws['!freeze'] = { xSplit: 0, ySplit: 1 };
+    const petunjuk = [
+      ['PETUNJUK PENGISIAN TEMPLATE DATA SISWA'],
+      [''],
+      ['1. Isi data mulai baris ke-2 pada lembar "Data Siswa". Dua baris contoh boleh dihapus atau ditimpa. Judul kolom (baris 1) jangan diubah.'],
+      ['2. Hanya kolom "Nama Peserta" yang wajib. Kolom lain boleh kosong. Urutan kolom bebas, selama judulnya tetap.'],
+      ['3. Tanggal Lahir: tulis dengan salah satu format ini (boleh dicampur):  01 Oktober 2010  |  1 Okt 2010  |  01/10/2010 (hari/bulan/tahun)  |  2010-10-01.'],
+      ['    Singkatan bulan yang dikenali: Jan, Feb, Mar, Apr, Mei, Jun, Jul, Agu/Agt/Ags, Sep/Sept, Okt, Nov/Nop, Des. Tanggal yang tidak nyata (mis. 31/02/2010) tidak disimpan.'],
+      ['4. Semua sel di lembar "Data Siswa" sudah berformat Teks, sehingga angka 0 di depan NISN/Password dan tanggal tidak berubah. Jangan mengubah format selnya.'],
+      ['5. NISN: 10 digit. Jenis Kelamin: L atau P. Kelas: mis. 9A (boleh dikosongkan bila memakai kolom "Kelas untuk file ini" di aplikasi).'],
+      ['6. Username dan Password yang kosong akan dibuatkan otomatis. Bila diisi, dipakai apa adanya.'],
+      ['7. Siswa yang sudah ada (username atau NISN sama) hanya DIPERBARUI datanya, tidak digandakan. Kolom yang dikosongkan di file ini TIDAK menghapus data lama.'],
+      ['8. File .csv juga bisa diimpor (pemisah koma atau titik koma), tetapi sebaiknya gunakan .xlsx ini.']
+    ];
+    const wp = XLSX.utils.aoa_to_sheet(petunjuk); wp['!cols'] = [{ wch: 150 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Data Siswa');
+    XLSX.utils.book_append_sheet(wb, wp, 'Petunjuk');
+    XLSX.writeFile(wb, 'template-data-siswa.xlsx');
+  };
+  // v43z270: seragamkan Tanggal Lahir yang tersimpan berjam/UTC (mis. 2010-09-30T16:00:00.000Z) menjadi yyyy-mm-dd (WITA).
+  // Hanya menyentuh kolom tanggal_lahir milik siswa yang nilainya berjam; data lain tidak diubah.
+  Guru.rapikanTanggalLahir = async function () {
+    let daftar = state.guru.daftarSiswa;
+    if (!daftar || !daftar.length) { const r = await api('getDaftarSiswa', { guruId: state.user.id }); if (r.ok) { state.guru.daftarSiswa = r.data; daftar = r.data; } }
+    const BERJAM = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
+    const target = (daftar || []).filter(s => typeof s.tanggal_lahir === 'string' && BERJAM.test(s.tanggal_lahir.trim()))
+      .map(s => ({ id: s.id, nama: s.nama, kelas: s.kelas, lama: s.tanggal_lahir, baru: isoTgl(s.tanggal_lahir) }))
+      .filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t.baru) && t.baru !== t.lama);
+    if (!target.length) { await Dialog.info({ judul: 'Tanggal Lahir Sudah Rapi', tipe: 'success', pesan: 'Tidak ada Tanggal Lahir yang tersimpan berjam/UTC. Tidak ada yang perlu dirapikan.' }); return; }
+    const contoh = target.slice(0, 5).map(t => t.nama + ' (' + (t.kelas || '-') + '): ' + tglPanjang(t.baru));
+    const ya = await Dialog.konfirmasi({
+      judul: 'Rapikan Tanggal Lahir', tipe: 'warning', ikon: 'fa-calendar-check',
+      pesan: '**' + target.length + ' siswa** punya Tanggal Lahir yang tersimpan berjam/UTC. Tombol ini hanya mengganti kolom Tanggal Lahir mereka menjadi tanggal biasa (sesuai yang tampil sekarang di Kartu Login). Data lain tidak diubah.\n\nContoh hasil:\n' + contoh.join('\n') + (target.length > 5 ? '\n... dan ' + (target.length - 5) + ' lainnya' : '') + '\n\nDisarankan mencadangkan data siswa lebih dulu. Lanjutkan?',
+      teksYa: 'Rapikan Sekarang', teksBatal: 'Batal'
+    });
+    if (!ya) return;
+    let ok = 0, gagal = 0;
+    for (const t of target) { const r = await api('updateSiswa', { siswa: JSON.stringify({ id: t.id, tanggal_lahir: t.baru }) }); if (r.ok) ok++; else gagal++; }
+    toast(ok + ' Tanggal Lahir dirapikan' + (gagal ? ', ' + gagal + ' gagal (coba lagi)' : '') + '.', gagal ? 'error' : 'success');
+    Guru.muatDaftarSiswa();
   };
   Guru.importSiswaDariFile = function (ev) {
     const file = ev.target.files[0]; if (!file) return;
     const kelasOverride = $('siswa-import-kelas').value.trim();
+    const csv = /\.(csv|txt)$/i.test(file.name || '');
     const reader = new FileReader();
     reader.onload = async (e) => {
       try { await muatPustaka_('xlsx'); } catch (err) { toast(err.message, 'error'); ev.target.value = ''; return; }
-      const wb = XLSX.read(e.target.result, { type: 'binary' });
+      let wb;
+      try {
+        if (csv) {
+          // v43z271: CSV dibaca apa adanya (teks). Tanpa ini, "01/10/2010" diubah pustaka menjadi 10 Januari dan NISN/Password kehilangan angka 0 di depan.
+          let teksCsv = String(e.target.result || '').replace(/^\ufeff/, '');
+          const sep = teksCsv.match(/^sep=(.)\s*[\r\n]/i); let FS = sep ? sep[1] : '';
+          if (sep) teksCsv = teksCsv.slice(sep[0].length);
+          if (!FS) { const baris1 = teksCsv.split(/\r?\n/)[0] || ''; const n = (c) => baris1.split(c).length - 1; FS = n(';') > n(',') && n(';') >= n('\t') ? ';' : (n('\t') > n(',') ? '\t' : ','); }
+          wb = XLSX.read(teksCsv, { type: 'string', raw: true, FS });
+        } else wb = XLSX.read(e.target.result, { type: 'binary' });
+      } catch (err) { toast('File tidak dapat dibaca: ' + (err && err.message ? err.message : err), 'error'); ev.target.value = ''; return; }
       const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' });
       let hi = rows.findIndex(r => petaKolom(r).nama !== undefined), P;
       if (hi >= 0) P = petaKolom(rows[hi]); else { hi = 0; P = { nama: 0, kelas: 1, username: 2, password: 3 }; }
       const data = rows.slice(hi + 1).filter(r => r.some(c => teks(c)) && teks(r[P.nama]));
       const ada = {}, adaNisn = {}; (state.guru.daftarSiswa || []).forEach(s => { ada[String(s.username).trim().toLowerCase()] = s; if (s.nisn) adaNisn[String(s.nisn)] = s; });
       const terpakai = Object.keys(ada); let nUser = 0, nPass = 0;
-      const baru = [], ubah = [];
+      const baru = [], ubah = [], tglBuruk = [];
       data.forEach(r => {
         const nama = teks(r[P.nama]); let tempat = P.tempat !== undefined ? teks(r[P.tempat]) : '', tgl = P.tgl !== undefined ? r[P.tgl] : '';
         if (P.ttl !== undefined && teks(r[P.ttl])) { const t = teks(r[P.ttl]), k = t.indexOf(','); if (k > 0) { tempat = tempat || t.slice(0, k).trim(); tgl = tgl || t.slice(k + 1).trim(); } else tempat = tempat || t; }
-        let nisn = P.nisn !== undefined ? teks(r[P.nisn]) : ''; if (/^\d{1,9}$/.test(nisn)) nisn = nisn.padStart(10, '0');
+        let nisn = P.nisn !== undefined ? teks(r[P.nisn]) : ''; if (/^[\d\s-]+$/.test(nisn)) nisn = nisn.replace(/[\s-]/g, ''); if (/^\d{1,9}$/.test(nisn)) nisn = nisn.padStart(10, '0');
+        // v43z271: tanggal lahir yang tidak terbaca TIDAK disimpan sebagai teks mentah; dicatat agar guru bisa memperbaikinya.
+        const tglT = parseTgl(tgl), tglAda = (tgl instanceof Date) || teks(tgl) !== '';
+        if (tglAda && !tglT) tglBuruk.push(nama + ' (' + (kelasOverride || (P.kelas !== undefined ? teks(r[P.kelas]) : '') || '-') + '): "' + teks(tgl) + '"');
         let username = P.username !== undefined ? teks(r[P.username]) : '';
         let password = P.password !== undefined ? teks(r[P.password]) : '';
-        const rec = { nama, nisn, tempat_lahir: tempat, tanggal_lahir: isoTgl(tgl), jenis_kelamin: P.jk !== undefined ? normJk(r[P.jk]) : '' };
+        const rec = { nama, nisn, tempat_lahir: tempat, tanggal_lahir: tglT ? isoTgl(tgl) : '', jenis_kelamin: P.jk !== undefined ? normJk(r[P.jk]) : '' };
         const kelas = kelasOverride || (P.kelas !== undefined ? teks(r[P.kelas]) : ''); if (kelas) rec.kelas = kelas;
         const lama = (username && ada[username.toLowerCase()]) || (nisn && adaNisn[nisn]) || null;
-        if (lama) { if (password) rec.password = password; if (username) rec.username = username; ubah.push(Object.assign({}, rec, { id: lama.id })); return; }
+        if (lama) {
+          // v43z271: untuk siswa yang sudah ada, kolom yang KOSONG di file tidak menimpa data lama (mis. file tanpa kolom Tanggal Lahir tidak menghapus tanggal lahir).
+          const u = { id: lama.id }; Object.keys(rec).forEach(k => { if (String(rec[k] == null ? '' : rec[k]).trim() !== '') u[k] = rec[k]; });
+          if (password) u.password = password; if (username) u.username = username; ubah.push(u); return;
+        }
         if (!username) { username = buatUsernameDariNama(nama, terpakai); nUser++; }
         terpakai.push(username.toLowerCase());
         if (!password) { password = buatPasswordAcak(); nPass++; }
@@ -697,8 +793,12 @@ const Anbk = (function () {
         toast(pesan, 'success'); $('siswa-import-kelas').value = '';
       }
       Guru.muatDaftarSiswa(); ev.target.value = '';
+      if (!gagal && tglBuruk.length) {
+        await Dialog.info({ judul: 'Ada Tanggal Lahir yang Tidak Terbaca', tipe: 'warning',
+          pesan: '**' + tglBuruk.length + ' siswa** tersimpan TANPA Tanggal Lahir karena isinya tidak dapat dibaca atau bukan tanggal yang nyata. Siswa lainnya tidak terpengaruh.\n\n' + tglBuruk.slice(0, 10).join('\n') + (tglBuruk.length > 10 ? '\n... dan ' + (tglBuruk.length - 10) + ' lainnya' : '') + '\n\nPerbaiki di file lalu impor ulang (siswa yang sudah ada hanya diperbarui, tidak digandakan), atau isi lewat tombol Edit pada siswa terkait. Format yang dikenali: 01 Oktober 2010, 1 Okt 2010, 01/10/2010, 2010-10-01.' });
+      }
     };
-    reader.readAsBinaryString(file);
+    if (csv) reader.readAsText(file, 'UTF-8'); else reader.readAsBinaryString(file);
   };
 
   // ---------------- awal: #guru dan #u=..&p=.. (hasil memindai QR kartu) ----------------

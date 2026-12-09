@@ -16,7 +16,9 @@ const Pengumuman = (function () {
   const MAKS_JUDUL = 120, MAKS_ISI = 5000;
   const AKSI = ['getPengumuman', 'simpanPengumuman', 'hapusPengumuman', 'aturPengumuman', 'getPengumumanSiswa'];
   const urutKelas = (a, b) => String(a).localeCompare(String(b), 'id', { numeric: true });
-  const hariIni = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  // v43z272: "hari ini" dan "sekarang" memakai WITA (UTC+8), bukan zona perangkat, agar sama dengan server
+  const witaSkrg = () => new Date(Date.now() + 8 * 3600000);
+  const hariIni = () => { const d = witaSkrg(); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); };
   const tgl = (v) => { const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v + 'T00:00:00' : v); return isNaN(d) ? '-' : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); };
   const pesanGalat = (res, bawaan) => /Aksi tidak dikenal/i.test(String(res && res.error)) ? 'Server belum diperbarui. Pasang Code.gs terbaru lalu Deploy ulang (New version).' : ((res && res.error) || bawaan);
 
@@ -26,7 +28,7 @@ const Pengumuman = (function () {
   const tulisLokal = (a) => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { /* abaikan */ } };
   const dua = (n) => String(n).padStart(2, '0');
   // "yyyy-MM-dd HH:mm" waktu perangkat; bisa dibandingkan sebagai teks dengan p.mulai (sama seperti di Code.gs)
-  const sekarangStr = () => { const d = new Date(); return hariIni() + ' ' + dua(d.getHours()) + ':' + dua(d.getMinutes()); };
+  const sekarangStr = () => { const d = witaSkrg(); return hariIni() + ' ' + dua(d.getUTCHours()) + ':' + dua(d.getUTCMinutes()); };
   // 'nonaktif' | 'berakhir' | 'terjadwal' | 'tayang' -- harus sama dengan statusPengumuman_() di Code.gs
   const statusDari = (p, now) => {
     if (p.aktif === false) return 'nonaktif';

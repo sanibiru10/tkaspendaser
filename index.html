@@ -1371,6 +1371,7 @@
             <span class="segar-info" id="segar-info-tab-siswa" aria-live="polite"></span>
             <button type="button" class="secondary btn-segarkan" title="Ambil data terbaru tanpa mengubah pilihan ujian &amp; kelas" onclick="Guru.segarkan('tab-siswa', this)"><i class="fa-solid fa-rotate"></i> Segarkan</button>
             <button class="secondary" onclick="Guru.unduhTemplateSiswa()"><i class="fa-solid fa-download"></i> Unduh Template (.xlsx)</button>
+            <button class="secondary" title="Seragamkan Tanggal Lahir yang tersimpan berjam/UTC menjadi tanggal biasa (yyyy-mm-dd)" onclick="Guru.rapikanTanggalLahir()"><i class="fa-solid fa-calendar-check"></i> Rapikan Tanggal Lahir</button>
             <button class="accent sw-impor" onclick="document.getElementById('input-import-siswa').click()"><i class="fa-solid fa-file-arrow-up"></i> Impor dari file (.xlsx/.csv)</button>
             <input type="file" id="input-import-siswa" accept=".xlsx,.csv" class="hidden" onchange="Guru.importSiswaDariFile(event)">
           </div>
@@ -1384,6 +1385,11 @@
               (atau satu kolom <em>Tempat, Tanggal Lahir</em>), <strong>Username, Password</strong>, plus <strong>Kelas</strong> dan <strong>Jenis Kelamin</strong> (L/P) bila ada.
               Username/password yang sudah ada di file dipakai apa adanya (tidak diubah); bila kosong dibuatkan otomatis. Siswa dengan username yang sama
               diperbarui datanya, bukan digandakan. File lama berformat nama, kelas, username, password tetap bisa diimpor.
+            </p>
+            <p>
+              <strong>Tanggal Lahir</strong> dibaca dari format: <em>01 Oktober 2010</em>, <em>1 Okt 2010</em> (singkatan Agu/Agt/Ags, Sept, Nop, dll. dikenali), <em>01/10/2010</em> (hari/bulan/tahun), atau <em>2010-10-01</em>.
+              Tanggal yang tidak terbaca tidak disimpan dan ditampilkan daftarnya setelah impor. Pada siswa yang sudah ada, kolom yang <strong>dikosongkan</strong> di file tidak menghapus data lama.
+              Gunakan <strong>Unduh Template (.xlsx)</strong>: selnya berformat Teks agar tanggal dan angka 0 di depan NISN tidak berubah, dan ada lembar Petunjuk.
             </p>
             <p>
               Kolom <strong>Kelas untuk file ini</strong> diisi kalau semua siswa di file yang mau diimpor berasal dari satu kelas yang sama (mis. hanya kelas 9A) — nilainya akan dipakai untuk semua baris, menggantikan kolom "kelas" di file.
@@ -2101,6 +2107,7 @@
       <div class="field"><label>Jadwal token dibuka</label><input type="datetime-local" id="ujian-mulai"></div>
       <div class="field"><label>Jadwal token ditutup</label><input type="datetime-local" id="ujian-selesai"></div>
     </div>
+    <p id="ujian-wita-info" style="display:none;font-size:.8rem;color:var(--c-muted);margin:.1rem 0 .6rem"><i class="fa-regular fa-clock" aria-hidden="true"></i> Jam dalam WITA. Zona waktu perangkat ini bukan WITA, tetapi jadwal tetap dibaca dan disimpan sebagai WITA.</p>
     <div class="ujm-sek"><span class="ujm-sek-ikon"><i class="fa-solid fa-shuffle"></i></span><span class="ujm-sek-teks">Pengerjaan &amp; Remedial</span></div>
     <div class="row ujm-baris-cek">
       <div class="field"><label><input type="checkbox" id="ujian-acak-soal" checked style="width:auto"> Acak urutan soal per siswa</label></div>
@@ -2506,9 +2513,9 @@
 </div>
 
 <script src="config.js"></script>
-<script src="app.js?v=131"></script>
+<script src="app.js?v=133"></script>
 <script src="filter-pemantauan.js?v=1"></script>
-<script src="anbk.js?v=70"></script>
+<script src="anbk.js?v=73"></script>
 <script src="peringatan-cepat.js?v=4"></script>
 <script src="survei.js?v=35"></script>
 <script src="kunci-ujian.js?v=12"></script>
@@ -2521,7 +2528,7 @@
 <script src="hasil-tes.js?v=11"></script>
 <script src="rekap-ikut.js?v=2"></script>
 <script src="laporan-pdf.js?v=3"></script>
-<script src="token-siswa.js?v=3"></script>
+<script src="token-siswa.js?v=4"></script>
 <script src="portal-siswa.js?v=24"></script>
 <script src="lb-kecuali-siswa.js?v=2"></script>
 <script src="latihan.js?v=7"></script>
@@ -2541,7 +2548,7 @@
 <script src="cepat-keputusan.js?v=3"></script>
 <script src="siswa-mewah.js?v=2"></script>
 <script src="saran.js?v=3"></script>
-<script src="pengumuman.js?v=5"></script>
+<script src="pengumuman.js?v=6"></script>
 <script src="pdf-susun.js?v=8"></script>
 <script src="unduh-pembahasan.js?v=18"></script>
 <script src="unduh-pembahasan-portal.js?v=1"></script>
@@ -2555,14 +2562,14 @@
 <script src="alasan-blokir.js?v=1"></script>
 <script src="rekap-belum.js?v=7"></script>
 <script src="naik-kelas.js?v=3"></script>
-<script src="arsip-kelas.js?v=2"></script>
+<script src="arsip-kelas.js?v=3"></script>
 <script src="nonaktif-siswa.js?v=1"></script>
 <script src="nonaktif-ujian.js?v=1"></script>
 <script src="hapus-ganda.js?v=1"></script>
 <script src="migrasi.js?v=1"></script>
 <script src="notif-mewah.js?v=1"></script>
 <script src="menu-siswa.js?v=2"></script>
-<script src="materi.js?v=6"></script>
+<script src="materi.js?v=7"></script>
 <script src="pemeliharaan.js?v=2"></script>
 <script src="pwa.js?v=1"></script>
 <script src="favicon-berganti.js?v=1"></script>

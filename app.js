@@ -285,11 +285,29 @@ function kelasBeririsan_(a, b) {
 function isoKeInputLokal_(v) {
   if (v === null || v === undefined || v === '') return '';
   const s = String(v).trim();
-  if (!/(Z|[+-]\d{2}:?\d{2})$/i.test(s)) return s.slice(0, 16); // tanpa zona waktu: sudah waktu setempat
-  const d = new Date(s); if (isNaN(d.getTime())) return '';
-  const p = (x) => String(x).padStart(2, '0');
-  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+  if (!/(Z|[+-]\d{2}:?\d{2})$/i.test(s)) return s.slice(0, 16); // tanpa zona waktu: dianggap sudah WITA
+  const t = Date.parse(s); if (isNaN(t)) return '';
+  return msKeInputWita_(t);
 }
+// v43z272: jam pada kolom jadwal (ujian & token siswa) SELALU WITA (Asia/Makassar, UTC+8, tanpa DST),
+// apa pun zona waktu perangkat guru. Nilai tersimpan tetap ISO UTC (waktu absolut), jadi pembandingan di server tidak berubah.
+const WITA_MENIT_ = 480;
+// ms -> nilai input datetime-local ("yyyy-mm-ddThh:mm") dalam WITA
+function msKeInputWita_(ms) {
+  if (ms === null || ms === undefined || ms === '' || isNaN(Number(ms))) return '';
+  const d = new Date(Number(ms) + WITA_MENIT_ * 60000), p = (x) => String(x).padStart(2, '0');
+  return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + 'T' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
+}
+// nilai input datetime-local (dianggap jam WITA) -> ms; NaN bila kosong/tidak sah
+function inputWitaKeMs_(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(String(v || '').trim());
+  if (!m) return NaN;
+  return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) - WITA_MENIT_ * 60000;
+}
+// nilai input datetime-local (jam WITA) -> ISO UTC; '' bila kosong/tidak sah
+function inputWitaKeIso_(v) { const t = inputWitaKeMs_(v); return isNaN(t) ? '' : new Date(t).toISOString(); }
+// true bila zona waktu perangkat bukan WITA (dipakai untuk catatan "Jam dalam WITA" di Ubah Ujian)
+function zonaPerangkatBukanWita_() { return -new Date().getTimezoneOffset() !== WITA_MENIT_; }
 // Jadwal aktif (opsional) disimpan sbg dua elemen teks di array yg sama: "~dari:<ISO>" & "~sampai:<ISO>" (bukan id siswa).
 function bacaTokenSiswaRaw_(u) {
   const raw = String((u && u.token_siswa) == null ? '' : u.token_siswa).trim();
@@ -5013,6 +5031,7 @@ const UI = {
     document.getElementById('ujian-max-pelanggaran').value = ujian ? ujian.max_pelanggaran : 3;
     document.getElementById('ujian-mulai').value = isoKeInputLokal_(ujian && ujian.mulai);
     document.getElementById('ujian-selesai').value = isoKeInputLokal_(ujian && ujian.selesai);
+    { const cw = document.getElementById('ujian-wita-info'); if (cw) cw.style.display = zonaPerangkatBukanWita_() ? '' : 'none'; }
     document.getElementById('ujian-acak-soal').checked = ujian ? (String(ujian.acak_soal) === 'true') : true;
     document.getElementById('ujian-acak-opsi').checked = ujian ? (String(ujian.acak_opsi) === 'true') : true;
     document.getElementById('ujian-instruksi-remedial').value = ujian && ujian.instruksi_remedial ? ujian.instruksi_remedial : '';
@@ -5497,7 +5516,7 @@ const Guru = {
         return `<tr style="cursor:pointer;${i >= 5 ? 'display:none' : ''}" data-i="${i}" data-cari="${escapeHtml_((u.judul + ' ' + u.token).toLowerCase())}" onclick="UI.gantiTabGuru('tab-ujian')">
           <td><strong>${escapeHtml_(u.judul)}</strong></td>
           <td style="white-space:nowrap"><code>${u.token}</code> <button type="button" class="btn-salin-token" title="Salin token" aria-label="Salin token ${u.token}" onclick="event.stopPropagation();salinToken('${u.token}', this)">📋</button></td>
-          <td style="font-size:.8rem">${formatTanggal(u.mulai)}<br>s/d ${formatTanggal(u.selesai)}</td>
+          <td style="font-size:.8rem">${formatTanggalWita_(u.mulai)}<br>s/d ${formatTanggalWita_(u.selesai)}</td>
           <td><span class="badge ${kls}">${txt}</span></td>
         </tr>`;
       }).join('') + `</tbody></table>`;
@@ -6497,7 +6516,7 @@ const Guru = {
             </div>
             <div class="uj-sel uj-lebar">
               <span class="uj-label">Jadwal</span>
-              <div class="uj-jadwal"><span><em>Mulai</em>${formatTanggal(u.mulai)}</span><span class="uj-panah" aria-hidden="true">→</span><span><em>Selesai</em>${formatTanggal(u.selesai)}</span></div>
+              <div class="uj-jadwal"><span><em>Mulai</em>${formatTanggalWita_(u.mulai)}</span><span class="uj-panah" aria-hidden="true">→</span><span><em>Selesai</em>${formatTanggalWita_(u.selesai)}</span></div>
             </div>
           </div>
           <div class="uj-aksi">
@@ -6708,8 +6727,8 @@ const Guru = {
         toleransi_menit: Number(document.getElementById('ujian-toleransi').value),
         nilai_lulus: Number(document.getElementById('ujian-kkm').value),
         max_pelanggaran: Number(document.getElementById('ujian-max-pelanggaran').value),
-        mulai: document.getElementById('ujian-mulai').value ? new Date(document.getElementById('ujian-mulai').value).toISOString() : '',
-        selesai: document.getElementById('ujian-selesai').value ? new Date(document.getElementById('ujian-selesai').value).toISOString() : '',
+        mulai: inputWitaKeIso_(document.getElementById('ujian-mulai').value),
+        selesai: inputWitaKeIso_(document.getElementById('ujian-selesai').value),
         acak_soal: document.getElementById('ujian-acak-soal').checked,
         acak_opsi: document.getElementById('ujian-acak-opsi').checked,
         instruksi_remedial: document.getElementById('ujian-instruksi-remedial').value.trim()
@@ -9006,6 +9025,11 @@ function labelKesulitan(k) {
 }
 function labelPelanggaran(j) {
   return { keluar_fullscreen: 'Keluar dari mode layar penuh', pindah_tab: 'Berpindah tab / aplikasi', keluar_aplikasi: 'Keluar dari aplikasi' }[j] || j;
+}
+// v43z272: sama dengan formatTanggal, tetapi selalu WITA (dipakai untuk jadwal ujian agar cocok dengan jam di form Ubah Ujian)
+function formatTanggalWita_(iso) {
+  if (!iso) return '-';
+  try { return new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Makassar' }); } catch (e) { return iso; }
 }
 function formatTanggal(iso) {
   if (!iso) return '-';

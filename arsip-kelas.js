@@ -307,7 +307,7 @@
 
   function susunTabel(D) {
     const siswaKepala = ['Tahun Arsip', 'Kelas Asal', 'Nama', 'NISN', 'Username', 'Jenis Kelamin', 'Tempat Lahir', 'Tanggal Lahir'];
-    const siswaBaris = D.siswa.map(s => { const a = bacaArsip(s.kelas) || { label: '', asal: s.kelas }; return [a.label, a.asal, s.nama, s.nisn || '', s.username, s.jenis_kelamin || '', s.tempat_lahir || '', s.tanggal_lahir || '']; })
+    const siswaBaris = D.siswa.map(s => { const a = bacaArsip(s.kelas) || { label: '', asal: s.kelas }; return [a.label, a.asal, s.nama, s.nisn || '', s.username, s.jenis_kelamin || '', s.tempat_lahir || '', (typeof Anbk !== 'undefined' && s.tanggal_lahir) ? Anbk.isoTgl(s.tanggal_lahir) : (s.tanggal_lahir || '')]; })
       .sort((a, b) => urut(a[1], b[1]) || urut(a[2], b[2]));
     const nilaiKepala = ['Tahun Arsip', 'Kelas Asal', 'Nama', 'NISN', 'Username', 'Ujian', 'Kategori', 'Nilai', 'Lulus', 'Pelanggaran', 'Status', 'Mulai', 'Selesai'];
     const nilaiBaris = D.nilai.map(x => [x.tahun, x.kelas, x.nama, x.nisn, x.username, x.ujian, x.kategori, fmtNilai(x.nilai), x.lulus, x.pelanggaran, x.status, x.mulai, x.selesai]);
