@@ -2783,7 +2783,7 @@ function pengaitPemeliharaan_(action, hasil) {
 
 async function api(action, payload) {
   const body = Object.assign({ action }, payload || {});
-  const senyap = body._senyap === true; delete body._senyap; // penarikan otomatis: tanpa garis loading, penanda tidak dikirim ke server
+  const senyap = body._senyap === true || (state && state._pollAktif === true && /^get/.test(action)); delete body._senyap; // penarikan otomatis (termasuk polling 8 dtk, v43z310): tanpa garis loading, penanda tidak dikirim ke server
   // MODE LATIHAN (v43z150): permintaan milik latihan (ujianId 'LAT:...' / sesiId 'LAT_...') dikerjakan di perangkat, tidak dikirim ke server.
   // Ping tetap dikirim (tanpa ujianId) supaya kunci perangkat/blokir akun tetap berjalan seperti biasa.
   if (action === 'ping' && String(body.ujianId || '').indexOf('LAT:') === 0) body.ujianId = '';
@@ -4861,6 +4861,30 @@ const UI = {
   // tab data, tarik ulang data dari Google Sheets secara berkala supaya
   // perubahan dari perangkat lain (mis. siswa login/ujian berjalan di HP)
   // ikut muncul tanpa perlu refresh manual.
+  // v43z310 ANTI-KEDIP: kotak data yang diperbarui otomatis tiap 8 detik tidak digambar ulang bila HTML barunya
+  // sama persis dengan yang sedang tampil (hanya berlaku selama penarikan otomatis; render oleh klik/aksi guru tetap normal).
+  // Bila isi kotak sudah diganti kode lain (simpul pertama berbeda), render tetap dijalankan.
+  pasangAntiKedip_() {
+    const d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+    if (!d || !d.set || !d.get) return;
+    ['tabel-rekap', 'tabel-analisis-soal', 'tabel-analisis-jawaban', 'tabel-log', 'tabel-pemantauan', 'daftar-ujian',
+      'daftar-bank-soal', 'grid-mapel-list', 'daftar-siswa', 'tabel-status-login', 'dashboard-cards', 'dashboard-ujian-terbaru'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el || el._antiKedip) return;
+      el._antiKedip = true;
+      Object.defineProperty(el, 'innerHTML', {
+        configurable: true,
+        get() { return d.get.call(this); },
+        set(v) {
+          const t = String(v);
+          if (state._pollAktif === true && this.isConnected && this._kedipSrc === t && this.firstChild && this.firstChild === this._kedipAwal) return;
+          d.set.call(this, v);
+          this._kedipSrc = t; this._kedipAwal = this.firstChild;
+        }
+      });
+    });
+  },
+
   mulaiAutoRefreshGuru(tabId) {
     clearInterval(state.autoRefreshHandle);
     if (!modeServerAktif()) return;
@@ -4885,7 +4909,9 @@ const UI = {
     const putaran = async () => {
       if (document.hidden || sedangJalan) return;
       sedangJalan = true;
-      try { if ((await fn()) !== false) Guru.tandaiDiperbarui_(tabId); } catch (e) { /* abaikan, putaran berikutnya mencoba lagi */ } finally { sedangJalan = false; }
+      state._pollAktif = true; // v43z310: selama penarikan otomatis, tanpa garis loading & isi yang sama tidak digambar ulang (anti-kedip)
+      try { UI.pasangAntiKedip_(); } catch (e) { /* abaikan */ }
+      try { if ((await fn()) !== false) Guru.tandaiDiperbarui_(tabId); } catch (e) { /* abaikan, putaran berikutnya mencoba lagi */ } finally { sedangJalan = false; state._pollAktif = false; }
     };
     state.autoRefreshHandle = setInterval(putaran, CONFIG.REALTIME_POLL_MS);
     if (state._autoRefreshVis) document.removeEventListener('visibilitychange', state._autoRefreshVis);

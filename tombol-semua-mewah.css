@@ -85,3 +85,45 @@
 @media (prefers-reduced-motion:reduce) {
   :is(#guru-portal, #detail-screen, .modal) button.tm, :is(#guru-portal, #detail-screen, .modal) button.tm::after, :is(#guru-portal, #detail-screen, .modal) button.tm > i { transition:none !important; }
 }
+
+
+/* ============================================================================
+   v43z309 — Rekap Nilai: tombol Detail Jawaban / Detail Pelanggaran / Hapus berjejer ke bawah (tidak meluber ke samping)
+   dan tombol Hapus di Data Siswa berwarna merah. Hanya tampilan: teks, id, onclick tidak diubah.
+   Rollback: hapus bagian v43z309 ini (dan fungsi ikonRekap di tombol-semua-mewah.js).
+   ============================================================================ */
+@media (min-width:641px) {
+  #guru-portal #tabel-rekap table.ledger td.aksi:not(#_):not(#__):not(#___):not(#____) { width:204px; min-width:204px; max-width:204px; padding:.75rem .85rem; white-space:normal; vertical-align:middle; box-sizing:border-box; }
+  #guru-portal #tabel-rekap table.ledger td.aksi > button.tm:not(#_):not(#__):not(#___):not(#____) {
+    display:flex; align-items:center; justify-content:flex-start; width:100%; min-width:0; box-sizing:border-box;
+    margin:0 0 .5rem; min-height:40px; padding:0 .85rem 0 .4rem; font-size:.8rem; font-weight:750; letter-spacing:.01em; border-radius:13px;
+  }
+  #guru-portal #tabel-rekap table.ledger td.aksi > button.tm:last-child:not(#_):not(#__):not(#___):not(#____) { margin-bottom:0; }
+  #guru-portal #tabel-rekap table.ledger td.aksi > button.tm.tm-ik > i:first-child:not(#_):not(#__):not(#___):not(#____) { width:26px; height:26px; border-radius:9px; font-size:.78rem; }
+  #guru-portal #tabel-rekap table.ledger td.aksi > button.tm:hover:not(:disabled):not(#_):not(#__):not(#___):not(#____) { transform:translateY(-2px) translateX(2px); }
+}
+/* warna: Detail Jawaban = krem emas, Detail Pelanggaran = biru navy bertepi emas, Hapus = merah (bawaan tm-v-danger) */
+[data-mode="light"] #guru-portal #tabel-rekap td.aksi > button.tm[onclick*="bukaDetailSiswa"]:not(#_):not(#__):not(#___):not(#____) {
+  --tm-bg1:#fffdf4; --tm-bg2:#fdf0c8; --tm-bg3:#f4d98a; --tm-bd:#d9a83c; --tm-tx:#3a2a00; --tm-sh:rgba(150,100,0,.65); --tm-gl:rgba(226,180,74,.35);
+  --tm-ik1:#4d95e0; --tm-ik2:#1c56a0; --tm-ikc:#fff; }
+#guru-portal #tabel-rekap td.aksi > button.tm[onclick*="bukaLogPelanggaran"]:not(#_):not(#__):not(#___):not(#____) {
+  --tm-bg1:#4a86d8; --tm-bg2:#25569f; --tm-bg3:#13376f; --tm-bd:#d9a83c; --tm-tx:#fff; --tm-sh:rgba(18,53,110,.75); --tm-gl:rgba(59,130,246,.32);
+  --tm-ik1:#ffe08a; --tm-ik2:#e2b44a; --tm-ikc:#5a3d00; --tm-ikbd:rgba(255,255,255,.65); }
+
+/* Data Siswa: tombol Hapus merah mewah supaya jelas terlihat & menarik diklik */
+#guru-portal #tab-siswa td.aksi > button[onclick*="hapusSiswa"]:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  --ab:#9c1730; color:#fff; font-weight:750; letter-spacing:.01em; text-shadow:0 1px 1px rgba(80,0,16,.45);
+  border:1.5px solid #9c1730;
+  background:linear-gradient(180deg,#f2778b 0%,#d83a55 55%,#bd2640 100%);
+  box-shadow:0 12px 20px -12px rgba(156,23,48,.8), 0 1px 0 rgba(255,255,255,.4) inset, 0 -3px 0 rgba(0,0,0,.13) inset;
+}
+#guru-portal #tab-siswa td.aksi > button[onclick*="hapusSiswa"] > i:first-child:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  color:#fff; background:linear-gradient(145deg,rgba(255,255,255,.38),rgba(255,255,255,.12)); border:1px solid rgba(255,255,255,.55);
+  box-shadow:0 6px 10px -6px rgba(80,0,16,.6), inset 0 1px 0 rgba(255,255,255,.55);
+}
+#guru-portal #tab-siswa td.aksi > button[onclick*="hapusSiswa"]:hover:not(:disabled):not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  color:#fff; border-color:#7d1126; filter:brightness(1.07); transform:translateY(-2px);
+  background:linear-gradient(180deg,#f58a9b 0%,#e24560 55%,#c62b46 100%);
+  box-shadow:0 18px 26px -12px rgba(156,23,48,.85), 0 0 0 3px rgba(216,58,85,.28), 0 1px 0 rgba(255,255,255,.4) inset, 0 -3px 0 rgba(0,0,0,.13) inset;
+}
+#guru-portal #tab-siswa td.aksi > button[onclick*="hapusSiswa"]:active:not(:disabled):not(#_):not(#__):not(#___):not(#____):not(#_____) { transform:translateY(0); filter:none; box-shadow:0 5px 9px -7px rgba(156,23,48,.8), 0 3px 6px rgba(0,0,0,.2) inset; }

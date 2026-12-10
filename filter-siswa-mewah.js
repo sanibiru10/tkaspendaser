@@ -70,7 +70,7 @@
       wrap.classList.add('fs-js');
 
       var aktif = 0;
-      var label = function () { var o = sel.options[sel.selectedIndex]; lbl.textContent = o ? o.text : ''; };
+      var label = function () { var o = sel.options[sel.selectedIndex]; lbl.textContent = o ? o.text : ''; if (wrap.classList.contains('fs-lebar') && lbl.textContent) btn.title = lbl.textContent; };
       var isi = function () {
         ul.innerHTML = '';
         Array.prototype.forEach.call(sel.options, function (o, i) {
@@ -78,7 +78,7 @@
           li.setAttribute('role', 'option'); li.dataset.i = i;
           li.className = 'fs-opsi' + (i === sel.selectedIndex ? ' fs-pilih-ini' : '');
           li.setAttribute('aria-selected', i === sel.selectedIndex ? 'true' : 'false');
-          var t = document.createElement('span'); t.textContent = o.text;
+          var t = document.createElement('span'); t.textContent = o.text; if (wrap.classList.contains('fs-lebar')) li.title = o.text;
           var c = document.createElement('i'); c.className = 'fa-solid fa-check'; c.setAttribute('aria-hidden', 'true');
           li.appendChild(t); li.appendChild(c); ul.appendChild(li);
         });
@@ -103,8 +103,20 @@
         var st = ul.style;
         st.position = 'fixed'; st.left = kiri + 'px'; st.right = 'auto'; st.width = lebar + 'px'; st.maxHeight = maks + 'px'; st.zIndex = '2000';
         if (naik) { st.top = 'auto'; st.bottom = (vh - r.top + 8) + 'px'; } else { st.bottom = 'auto'; st.top = (r.bottom + 8) + 'px'; }
+        // v43z309: daftar pilihan ujian selebar teks terpanjang (1 baris), minimal selebar tombolnya; geser ke kiri bila melewati tepi layar
+        if (wrap.classList.contains('fs-lebar')) { st.minWidth = lebar + 'px'; var lw = ul.offsetWidth; if (lw > lebar) { kiri = Math.max(8, Math.min(r.left, vw - lw - 8)); st.left = kiri + 'px'; } }
         var u = ul.getBoundingClientRect();
-        if (Math.abs(u.left - kiri) > 3 || Math.abs((naik ? u.bottom : u.top) - (naik ? r.top - 8 : r.bottom + 8)) > 3) ul.removeAttribute('style');
+        if (Math.abs(u.left - kiri) > 3 || Math.abs((naik ? u.bottom : u.top) - (naik ? r.top - 8 : r.bottom + 8)) > 3) {
+          ul.removeAttribute('style');
+          // v43z309: pada posisi bawaan (absolute), daftar pilihan ujian yang lebar digeser agar tetap di dalam layar
+          if (wrap.classList.contains('fs-lebar')) {
+            ul.style.minWidth = Math.round(r.width) + 'px';
+            var u2 = ul.getBoundingClientRect(), g = 0;
+            if (u2.right > vw - 8) g = (vw - 8) - u2.right;
+            if (u2.left + g < 8) g = 8 - u2.left;
+            if (g) ul.style.left = g + 'px';
+          }
+        }
       };
       var saatGulir = function (e) { if (e && e.target === ul) return; posisi(); };
       var api = { wrap: wrap, tutup: function () {

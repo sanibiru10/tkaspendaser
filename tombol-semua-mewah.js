@@ -86,7 +86,22 @@
     var n = b.firstElementChild;
     return n && n.tagName === 'I' && /\bfa-/.test(n.className) ? n : null;
   }
+  // v43z309: tombol aksi Rekap Nilai — emoji 🔍 di depan "Detail Jawaban" diganti ikon (seragam dengan tombol lain)
+  function ikonRekap(b) {
+    if (b.dataset.tmRekap === '1' || !b.matches('#tabel-rekap td.aksi > button')) return;
+    var n = b.firstChild;
+    while (n && n.nodeType === 3 && !n.nodeValue.trim()) n = n.nextSibling;
+    if (!n || n.nodeType !== 3) return;
+    var t = n.nodeValue.replace(/^\s+/, '');
+    if (t.indexOf('\uD83D\uDD0D') !== 0) return;
+    var i = document.createElement('i');
+    i.className = 'fa-solid fa-magnifying-glass'; i.setAttribute('aria-hidden', 'true');
+    n.nodeValue = t.slice(2).replace(/^[\uFE0E\uFE0F]/, '').replace(/^\s+/, '');
+    b.insertBefore(i, n);
+    b.dataset.tmRekap = '1';
+  }
   function proses(b) {
+    ikonRekap(b);
     var sig = b.className + '|' + b.innerHTML;
     if (b._tmSig === sig) return;
     if (!layak(b)) { if (b.classList.contains('tm')) bersihkan(b); b._tmSig = null; return; }
@@ -144,7 +159,7 @@
           if (btn) baru.push(btn);
           for (var j = 0; j < ad.length; j++) if (ad[j].nodeType === 1) baru.push(ad[j]);
         }
-        if (baru.length) { clearTimeout(tunda); tunda = setTimeout(sapu, 160); }
+        if (baru.length) { clearTimeout(tunda); sapu(); } // v43z310: langsung (sebelum layar digambar) agar tombol tidak sempat tampil polos lalu berubah = kedip
       }).observe(document.body, { childList: true, subtree: true });
     } catch (e) { /* abaikan */ }
   }
