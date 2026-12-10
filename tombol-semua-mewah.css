@@ -127,3 +127,109 @@
   box-shadow:0 18px 26px -12px rgba(156,23,48,.85), 0 0 0 3px rgba(216,58,85,.28), 0 1px 0 rgba(255,255,255,.4) inset, 0 -3px 0 rgba(0,0,0,.13) inset;
 }
 #guru-portal #tab-siswa td.aksi > button[onclick*="hapusSiswa"]:active:not(:disabled):not(#_):not(#__):not(#___):not(#____):not(#_____) { transform:translateY(0); filter:none; box-shadow:0 5px 9px -7px rgba(156,23,48,.8), 0 3px 6px rgba(0,0,0,.2) inset; }
+
+
+/* ============================================================================
+   v43z311 — Pemantauan Ujian: tombol "Hapus Pelanggaran" tidak terpotong lagi, tombol "Reset" merah mewah.
+   Hanya tampilan di tabel Pemantauan (#tabel-pemantauan); teks, id, onclick tidak diubah.
+   Rollback: hapus bagian v43z311 ini.
+   ============================================================================ */
+@media (min-width:641px) {
+  /* kolom aksi sedikit dilebarkan (360px -> 420px) agar dua tombol per baris muat penuh */
+  #guru-portal #tabel-pemantauan table.ledger td.aksi:not(#_):not(#__):not(#___):not(#____) { min-width:420px; width:420px; }
+  #guru-portal #tabel-pemantauan table.ledger td.aksi > button.tm:not(#_):not(#__):not(#___):not(#____) {
+    justify-content:flex-start; min-width:0; box-sizing:border-box; gap:.4rem; padding:0 .6rem 0 .32rem; letter-spacing:0; font-size:.78rem;
+  }
+}
+/* ikon tidak boleh menyusut/terpotong */
+#guru-portal #tabel-pemantauan td.aksi > button.tm.tm-ik > i:first-child:not(#_):not(#__):not(#___):not(#____) { flex:0 0 auto; }
+
+/* Reset: merah mewah, tulisan & ikon putih */
+#guru-portal #tabel-pemantauan td.aksi > button[onclick*="pemantauanReset"]:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  color:#fff; font-weight:750; letter-spacing:.01em; text-shadow:0 1px 1px rgba(80,0,16,.45);
+  border:1.5px solid #9c1730;
+  background:linear-gradient(180deg,#f2778b 0%,#d83a55 55%,#bd2640 100%);
+  box-shadow:0 12px 20px -12px rgba(156,23,48,.8), 0 1px 0 rgba(255,255,255,.4) inset, 0 -3px 0 rgba(0,0,0,.13) inset;
+}
+#guru-portal #tabel-pemantauan td.aksi > button[onclick*="pemantauanReset"] > i:first-child:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  color:#fff; background:linear-gradient(145deg,rgba(255,255,255,.38),rgba(255,255,255,.12)); border:1px solid rgba(255,255,255,.55);
+  box-shadow:0 6px 10px -6px rgba(80,0,16,.6), inset 0 1px 0 rgba(255,255,255,.55);
+}
+#guru-portal #tabel-pemantauan td.aksi > button[onclick*="pemantauanReset"]:hover:not(:disabled):not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  color:#fff; border-color:#7d1126; filter:brightness(1.07); transform:translateY(-2px);
+  background:linear-gradient(180deg,#f58a9b 0%,#e24560 55%,#c62b46 100%);
+  box-shadow:0 18px 26px -12px rgba(156,23,48,.85), 0 0 0 3px rgba(216,58,85,.28), 0 1px 0 rgba(255,255,255,.4) inset, 0 -3px 0 rgba(0,0,0,.13) inset;
+}
+#guru-portal #tabel-pemantauan td.aksi > button[onclick*="pemantauanReset"]:active:not(:disabled):not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  transform:translateY(0); filter:none; box-shadow:0 5px 9px -7px rgba(156,23,48,.8), 0 3px 6px rgba(0,0,0,.2) inset;
+}
+
+
+/* ============================================================================
+   v43z312 — Data Siswa: tombol "Buka Blokir" & "Aktifkan" hijau mewah (sebelumnya latar putih + ikon putih sehingga ikon tak terlihat).
+   Hanya tombol Buka Blokir & Aktifkan di baris Data Siswa; teks, id, onclick tidak diubah. Rollback: hapus bagian v43z312 ini.
+   ============================================================================ */
+#guru-portal #tab-siswa td.aksi > button[onclick*="bukaBlokirSiswa"]:not(#_):not(#__):not(#___):not(#____):not(#_____),
+#guru-portal #tab-siswa td.aksi > button[onclick*="NonaktifSiswa.aktifkan"]:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  --ab:#0e6a3c; color:#fff; font-weight:750; letter-spacing:.01em; text-shadow:0 1px 1px rgba(0,60,30,.45);
+  border:1.5px solid #0e6a3c;
+  background:linear-gradient(180deg,#55d395 0%,#25a766 55%,#13804a 100%);
+  box-shadow:0 12px 20px -12px rgba(14,106,60,.8), 0 1px 0 rgba(255,255,255,.4) inset, 0 -3px 0 rgba(0,0,0,.13) inset;
+}
+#guru-portal #tab-siswa td.aksi > button[onclick*="bukaBlokirSiswa"] > i:first-child:not(#_):not(#__):not(#___):not(#____):not(#_____),
+#guru-portal #tab-siswa td.aksi > button[onclick*="NonaktifSiswa.aktifkan"] > i:first-child:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  color:#fff; background:linear-gradient(145deg,rgba(255,255,255,.38),rgba(255,255,255,.12)); border:1px solid rgba(255,255,255,.55);
+  box-shadow:0 6px 10px -6px rgba(0,60,30,.6), inset 0 1px 0 rgba(255,255,255,.55);
+}
+#guru-portal #tab-siswa td.aksi > button[onclick*="bukaBlokirSiswa"]:hover:not(:disabled):not(#_):not(#__):not(#___):not(#____):not(#_____),
+#guru-portal #tab-siswa td.aksi > button[onclick*="NonaktifSiswa.aktifkan"]:hover:not(:disabled):not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  color:#fff; border-color:#0a5530; filter:brightness(1.07); transform:translateY(-2px);
+  background:linear-gradient(180deg,#68dca3 0%,#2bb571 55%,#178d53 100%);
+  box-shadow:0 18px 26px -12px rgba(14,106,60,.85), 0 0 0 3px rgba(37,167,102,.28), 0 1px 0 rgba(255,255,255,.4) inset, 0 -3px 0 rgba(0,0,0,.13) inset;
+}
+#guru-portal #tab-siswa td.aksi > button[onclick*="bukaBlokirSiswa"]:active:not(:disabled):not(#_):not(#__):not(#___):not(#____):not(#_____),
+#guru-portal #tab-siswa td.aksi > button[onclick*="NonaktifSiswa.aktifkan"]:active:not(:disabled):not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  transform:translateY(0); filter:none; box-shadow:0 5px 9px -7px rgba(14,106,60,.8), 0 3px 6px rgba(0,0,0,.2) inset;
+}
+
+
+/* ============================================================================
+   v43z313 — Perbaikan celah tombol di menu lain (hanya tampilan; teks, id, onclick tidak diubah).
+   1) Pengaturan: "Hapus Logo" merah mewah (sebelumnya latar putih + ikon putih).
+   2) Jendela Kelola Kategori Soal: "+ Buat & tambah soal pertama" tidak terjepit/terpotong.
+   3) Hasil Literasi & Numerasi: tombol toolbar (mis. "PDF Detail (semua siswa)") tidak terpotong.
+   Rollback: hapus bagian v43z313 ini.
+   ============================================================================ */
+/* 1) Hapus Logo */
+#guru-portal #branding-logo-hapus-btn:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  color:#fff; font-weight:750; letter-spacing:.01em; text-shadow:0 1px 1px rgba(80,0,16,.45);
+  border:1.5px solid #9c1730;
+  background:linear-gradient(180deg,#f2778b 0%,#d83a55 55%,#bd2640 100%);
+  box-shadow:0 12px 20px -12px rgba(156,23,48,.8), 0 1px 0 rgba(255,255,255,.4) inset, 0 -3px 0 rgba(0,0,0,.13) inset;
+}
+#guru-portal #branding-logo-hapus-btn > i:first-child:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  color:#fff; background:linear-gradient(145deg,rgba(255,255,255,.38),rgba(255,255,255,.12)); border:1px solid rgba(255,255,255,.55);
+  box-shadow:0 6px 10px -6px rgba(80,0,16,.6), inset 0 1px 0 rgba(255,255,255,.55);
+}
+#guru-portal #branding-logo-hapus-btn:hover:not(:disabled):not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  color:#fff; border-color:#7d1126; filter:brightness(1.07); transform:translateY(-2px);
+  background:linear-gradient(180deg,#f58a9b 0%,#e24560 55%,#c62b46 100%);
+  box-shadow:0 18px 26px -12px rgba(156,23,48,.85), 0 0 0 3px rgba(216,58,85,.28), 0 1px 0 rgba(255,255,255,.4) inset, 0 -3px 0 rgba(0,0,0,.13) inset;
+}
+#guru-portal #branding-logo-hapus-btn:active:not(:disabled):not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  transform:translateY(0); filter:none; box-shadow:0 5px 9px -7px rgba(156,23,48,.8), 0 3px 6px rgba(0,0,0,.2) inset;
+}
+
+/* 2) Kelola Kategori Soal: tombol tidak menyusut, kolom isian yang menyesuaikan */
+#modal-kelola-kategori button[onclick*="tambahKategoriBaruDanTambahSoal"]:not(#_):not(#__):not(#___):not(#____) { flex:0 0 auto; }
+#modal-kelola-kategori #kelola-kategori-baru:not(#_):not(#__):not(#___) { flex:1 1 auto; min-width:0; width:auto; }
+@media (max-width:520px) {
+  #modal-kelola-kategori div:has(> #kelola-kategori-baru):not(#_):not(#__) { flex-wrap:wrap; }
+  #modal-kelola-kategori #kelola-kategori-baru:not(#_):not(#__):not(#___) { flex:1 1 100%; }
+  #modal-kelola-kategori button[onclick*="tambahKategoriBaruDanTambahSoal"]:not(#_):not(#__):not(#___):not(#____) { flex:1 1 100%; }
+}
+
+/* 3) Hasil Literasi & Numerasi: kolom kisi toolbar minimal 255px agar tulisan tombol muat */
+@media (min-width:641px) {
+  #guru-portal #tab-hasil-tes > .panel > .toolbar:not(#_):not(#__):not(#___) { grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); }
+}
