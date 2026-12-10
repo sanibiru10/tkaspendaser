@@ -18,6 +18,8 @@
    * Portal siswa tidak menampilkan ujian yang oleh guru dimatikan "Tampilkan detail jawaban".
    * Portal siswa juga punya submenu Survei Karakter & Sulingjar: nilai 0-100 per DIMENSI dari survei yang sudah diisi
      (hanya bila guru mengaktifkan tampilan hasil survei ke siswa).
+   v43z324: hasil tes siswa yang ditinjau guru (diblokir terlalu cepat, belum disahkan) bawaannya TIDAK diikutkan
+   (centang "Abaikan siswa yang ditinjau guru"); butuh cbt-api v43z324 (penanda cp). Server lama: tidak ada efek.
    Butuh Code.gs terbaru (aksi getAnalisisMateri) untuk Mode Server. Dimuat SETELAH app.js & anbk.js.
    ============================================================================ */
 'use strict';
@@ -492,7 +494,9 @@ const AnalisisMateri = (function () {
   // ============================================================================================
   // PORTAL GURU
   // ============================================================================================
-  const G = { guruId: null, siswa: [], prog: new Map(), tesGlobal: [], surveiGalat: false, dimuat: false, memuat: false, waktu: 0, jenis: 'semua', kelas: '', tampil: 'siswa', detailId: null, abaikanCek: false };
+  const G = { guruId: null, siswa: [], prog: new Map(), tesGlobal: [], surveiGalat: false, dimuat: false, memuat: false, waktu: 0, jenis: 'semua', kelas: '', tampil: 'siswa', detailId: null, abaikanCek: false,
+    // v43z324: hasil tes siswa yang diblokir terlalu cepat & belum disahkan guru (penanda cp dari server)
+    abaikanCepat: true, raw: null, svData: null, cpSiswa: new Set(), nCepat: 0 };
 
   async function muat(tombol) {
     if (G.memuat) return false;
@@ -506,12 +510,10 @@ const AnalisisMateri = (function () {
       if (G.guruId !== state.user.id) { G.guruId = state.user.id; G.siswa = []; G.dimuat = false; G.jenis = 'semua'; G.kelas = ''; }
       const res = await api('getAnalisisMateri', { guruId: state.user.id });
       if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal memuat analisis materi.');
-      G.siswa = olah(res);
-      try { const pg = Perkembangan.olahGuru(res); G.prog = new Map(pg.siswa.map(x => [String(x.id), x])); G.tesGlobal = pg.tes; } catch (e) { G.prog = new Map(); G.tesGlobal = []; }
-      G.surveiGalat = false;
-      try { gabungSurvei(G.siswa, await muatSurvei()); } catch (e) { G.surveiGalat = true; }
-      terapkanCek();
-      G.siswa.sort((a, b) => String(a.nama).localeCompare(String(b.nama), 'id'));
+      G.raw = res;
+      G.surveiGalat = false; G.svData = null;
+      try { G.svData = await muatSurvei(); } catch (e) { G.surveiGalat = true; }
+      bangun();
       G.dimuat = true; G.waktu = Date.now();
     } catch (e) {
       ok = false;
@@ -525,6 +527,26 @@ const AnalisisMateri = (function () {
     try { Guru.tandaiDiperbarui_('tab-analisis-materi', !ok); } catch (e) { }
     return ok;
   }
+
+  // v43z324: susun ulang analisis dari data mentah (tanpa memuat ulang server) sesuai pilihan "Abaikan siswa yang ditinjau guru"
+  function bangun() {
+    const res = G.raw || { ujian: [], sesi: [] };
+    const cp = (res.sesi || []).filter(x => x && x.cp);
+    G.nCepat = cp.length; G.cpSiswa = new Set(cp.map(x => String(x.si)));
+    const pakai = G.abaikanCepat && cp.length ? Object.assign({}, res, { sesi: (res.sesi || []).filter(x => !(x && x.cp)) }) : res;
+    G.siswa = olah(pakai);
+    try { const pg = Perkembangan.olahGuru(pakai); G.prog = new Map(pg.siswa.map(x => [String(x.id), x])); G.tesGlobal = pg.tes; } catch (e) { G.prog = new Map(); G.tesGlobal = []; }
+    if (G.svData) { try { gabungSurvei(G.siswa, G.svData); } catch (e) { G.surveiGalat = true; } }
+    terapkanCek();
+    G.siswa.sort((a, b) => String(a.nama).localeCompare(String(b.nama), 'id'));
+  }
+  function pilihAbaikanCepat(v) { G.abaikanCepat = !!v; if (G.raw) { bangun(); render(); } }
+  function htmlInfoCepat() {
+    if (!G.nCepat) return '';
+    return `<div class="am-info" style="margin-top:.6rem"><i class="fa-solid fa-user-clock"></i> ${G.nCepat} hasil tes dari ${G.cpSiswa.size} siswa sedang <b>ditinjau guru</b> (diblokir karena terlalu cepat, belum disahkan) — `
+      + (G.abaikanCepat ? '<b>tidak diikutkan</b> dalam analisis. Hapus centang <b>Abaikan siswa yang ditinjau guru</b> untuk mengikutkannya.' : '<b>diikutkan</b> dalam analisis dan ditandai <b>⏳</b>.') + `</div>`;
+  }
+  const tandaCepat = (sw) => G.cpSiswa.has(String(sw.id)) ? ` <span class="am-cek" title="Ada hasil tes yang ditinjau guru (terlalu cepat, belum disahkan)${G.abaikanCepat ? ' — tidak diikutkan' : ' — diikutkan'}">⏳</span>` : '';
 
   // ---------------- Survei Karakter & Sulingjar ----------------
   // Hasil survei diambil dari data yang sama dengan menu Hasil Survei / Leaderboard Survei (getDaftarUjian + getRekapSurvei).
@@ -807,7 +829,7 @@ const AnalisisMateri = (function () {
       <div class="am-stat"><b>${cnt ? bulat(sumP / cnt) + '%' : '–'}</b><span>Rata-rata penguasaan</span></div>
       <div class="am-stat"><b>${nKurang}${nAnalisis ? ` <small style="font-size:.8rem;font-weight:600;color:var(--c-muted)">(${bulat(nKurang / nAnalisis * 100)}%)</small>` : ''}</b><span>Siswa dengan materi kurang</span></div>
       <div class="am-stat"><b style="font-size:1rem;line-height:1.35">${lemah ? esc(lemah.label) : '–'}</b><span>${lemah ? 'Materi paling lemah (' + bulat(lemah.rata) + '%)' : 'Materi paling lemah'}</span></div></div>`;
-    $('am-g-stats').innerHTML += htmlInfoCek();
+    $('am-g-stats').innerHTML += htmlInfoCek() + htmlInfoCepat();
     if ($('am-g-info')) $('am-g-info').textContent = G.tampil === 'siswa' ? rows.length + ' siswa' : (G.tampil === 'kelas' ? (G.kelas ? '1 kelas' : kelasList().length + ' kelas') : materi.length + ' materi');
 
     if (!G.siswa.length) {
@@ -842,7 +864,7 @@ const AnalisisMateri = (function () {
         const chipKurang = r.kurang.length
           ? `<div class="am-kurang">` + r.kurang.slice(0, 4).map(x => `<span class="am-tag kurang" title="${esc(NAMA_JENIS[x.k])}: ${bulat(x.t.persen)}${adalahSurvei(x.k) ? '' : '%'}">${kep(x.k)}${esc(x.t.label)} ${bulat(x.t.persen)}${adalahSurvei(x.k) ? '' : '%'}</span>`).join('') + (r.kurang.length > 4 ? `<span class="am-tag cukup">+${r.kurang.length - 4} lagi</span>` : '') + `</div>`
           : '<span class="am-tag baik">Tidak ada</span>';
-        return `<tr><td>${i + 1}</td><td class="am-nama">${esc(r.sw.nama)}${cekSiswa(r.sw, jenisAktif()) ? ` <span class="am-cek" title="${cekSiswa(r.sw, jenisAktif())} pengisian survei ditandai perlu dicek${G.abaikanCek ? ' (tidak diikutkan)' : ''}">⚠</span>` : ''}</td><td>${esc(r.sw.kelas)}</td>${kol.map(sk).join('')}<td>${chipKurang}</td><td>${r.baik.length ? `<div class="am-kurang">` + r.baik.slice(0, 3).map(x => `<span class="am-tag baik" title="${esc(NAMA_JENIS[x.k])}: ${bulat(x.t.persen)}${adalahSurvei(x.k) ? '' : '%'}">${kep(x.k)}${esc(x.t.label)} ${bulat(x.t.persen)}${adalahSurvei(x.k) ? '' : '%'}</span>`).join('') + (r.baik.length > 3 ? `<span class="am-tag cukup">+${r.baik.length - 3} lagi</span>` : '') + `</div>` : '<span class="am-muted">–</span>'}</td>
+        return `<tr><td>${i + 1}</td><td class="am-nama">${esc(r.sw.nama)}${tandaCepat(r.sw)}${cekSiswa(r.sw, jenisAktif()) ? ` <span class="am-cek" title="${cekSiswa(r.sw, jenisAktif())} pengisian survei ditandai perlu dicek${G.abaikanCek ? ' (tidak diikutkan)' : ''}">⚠</span>` : ''}</td><td>${esc(r.sw.kelas)}</td>${kol.map(sk).join('')}<td>${chipKurang}</td><td>${r.baik.length ? `<div class="am-kurang">` + r.baik.slice(0, 3).map(x => `<span class="am-tag baik" title="${esc(NAMA_JENIS[x.k])}: ${bulat(x.t.persen)}${adalahSurvei(x.k) ? '' : '%'}">${kep(x.k)}${esc(x.t.label)} ${bulat(x.t.persen)}${adalahSurvei(x.k) ? '' : '%'}</span>`).join('') + (r.baik.length > 3 ? `<span class="am-tag cukup">+${r.baik.length - 3} lagi</span>` : '') + `</div>` : '<span class="am-muted">–</span>'}</td>
           <td style="white-space:nowrap"><button type="button" class="am-btn" data-id="${esc(r.sw.id)}" onclick="AnalisisMateri.detail(this.dataset.id)"><i class="fa-solid fa-magnifying-glass-chart"></i> Detail</button> <button type="button" class="am-btn" title="Unduh laporan PDF siswa ini" data-id="${esc(r.sw.id)}" onclick="LaporanPdf.buka(this.dataset.id)"><i class="fa-solid fa-file-pdf"></i> PDF</button></td></tr>`;
       }).join('') + `</tbody></table></div>${G.surveiGalat ? '<p class="subtitle" style="margin-top:.6rem">⚠ Sebagian data survei gagal dimuat; klik Segarkan untuk mencoba lagi.</p>' : ''}`;
   }
@@ -945,5 +967,5 @@ const AnalisisMateri = (function () {
     _gantiTab.call(UI, tabId);
     if (tabId === 'tab-analisis-materi') buka();
   };
-  return { bukaSiswa, pilihJenis, resetJenis, kembali, setDataSiswa, setRiwayatSiswa, renderSiswa, ringkasSiswa, jenisDari, htmlJenis, NAMA_JENIS, URUT_JENIS, LABEL_LEVEL, LABEL_LEVEL_SV, labelLevel, levelUntuk, adalahSurvei, kelasList, saranPlain, idDetail: () => G.detailId, dataKelas, matriksKelas, dataRekap, abaikanCek: () => G.abaikanCek, pilihAbaikanCek, jenisAktif: () => jenisAktif(), filterKelas: () => G.kelas, dataLaporan: () => ({ siswa: G.siswa.map(sw => sw.penuh ? Object.assign({}, sw, { jenis: Object.assign({}, sw.jenis, sw.penuh) }) : sw), prog: G.prog, tes: G.tesGlobal, kelas: G.kelas, jenis: G.jenis, dimuat: G.dimuat }), muatData: (t) => muat(t), buka, muat, render, pilihJenisGuru, pilihKelas, pilihTampil, detail, pilihDetailJenis, tutupDetail, unduh, cetak, _olah: olah, _saran: saranUntuk };
+  return { bukaSiswa, pilihJenis, resetJenis, kembali, setDataSiswa, setRiwayatSiswa, renderSiswa, ringkasSiswa, jenisDari, htmlJenis, NAMA_JENIS, URUT_JENIS, LABEL_LEVEL, LABEL_LEVEL_SV, labelLevel, levelUntuk, adalahSurvei, kelasList, saranPlain, idDetail: () => G.detailId, dataKelas, matriksKelas, dataRekap, abaikanCek: () => G.abaikanCek, pilihAbaikanCek, pilihAbaikanCepat, abaikanCepat: () => G.abaikanCepat, jenisAktif: () => jenisAktif(), filterKelas: () => G.kelas, dataLaporan: () => ({ siswa: G.siswa.map(sw => sw.penuh ? Object.assign({}, sw, { jenis: Object.assign({}, sw.jenis, sw.penuh) }) : sw), prog: G.prog, tes: G.tesGlobal, kelas: G.kelas, jenis: G.jenis, dimuat: G.dimuat }), muatData: (t) => muat(t), buka, muat, render, pilihJenisGuru, pilihKelas, pilihTampil, detail, pilihDetailJenis, tutupDetail, unduh, cetak, _olah: olah, _saran: saranUntuk };
 })();

@@ -42,7 +42,7 @@
 <link rel="stylesheet" href="logo-berganti.css?v=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap">
 <link rel="stylesheet" href="popup-blokir.css?v=4">
-<link rel="stylesheet" href="cepat-keputusan.css?v=3">
+<link rel="stylesheet" href="cepat-keputusan.css?v=4">
 <link rel="stylesheet" href="siswa-mewah.css?v=3">
 <link rel="stylesheet" href="foto-di-ikon.css?v=1">
 <link rel="stylesheet" href="pesan-dashboard.css?v=1">
@@ -1220,7 +1220,7 @@
         <div class="filter-bar" style="margin-bottom:0">
           <input type="search" id="am-g-cari" placeholder="🔍 Cari nama siswa / materi..." oninput="AnalisisMateri.render()" autocomplete="off">
           <label class="filter-cek" title="Sembunyikan siswa yang tidak punya materi kurang (tampilan Per Siswa)"><input type="checkbox" id="am-g-hanya" onchange="AnalisisMateri.render()"> Hanya yang punya materi kurang</label>
-          <label class="filter-cek" title="Keluarkan pengisian Survei Karakter / Sulingjar yang ditandai perlu dicek (terlalu cepat / seragam / bertentangan) dari semua tampilan, PDF, dan Excel"><input type="checkbox" id="am-g-abaikan" onchange="AnalisisMateri.pilihAbaikanCek(this.checked)"> Abaikan pengisian survei perlu dicek</label>
+          <label class="filter-cek" title="Keluarkan pengisian Survei Karakter / Sulingjar yang ditandai perlu dicek (terlalu cepat / seragam / bertentangan) dari semua tampilan, PDF, dan Excel"><input type="checkbox" id="am-g-abaikan" onchange="AnalisisMateri.pilihAbaikanCek(this.checked)"> Abaikan pengisian survei perlu dicek</label><label class="filter-cek" title="Keluarkan hasil tes siswa yang diblokir karena terlalu cepat dan belum disahkan guru (menunggu keputusan / tidak dihitung) dari analisis"><input type="checkbox" id="am-g-abaikan-cepat" checked onchange="AnalisisMateri.pilihAbaikanCepat(this.checked)"> Abaikan siswa yang ditinjau guru</label>
           <span class="filter-info" id="am-g-info"></span>
         </div>
       </div>
@@ -2533,7 +2533,7 @@
 </div>
 
 <script src="config.js"></script>
-<script src="app.js?v=145"></script>
+<script src="app.js?v=148"></script>
 <script src="filter-pemantauan.js?v=1"></script>
 <script src="filter-siswa-mewah.js?v=5"></script>
 <script src="filter-semua-mewah.js?v=2"></script>
@@ -2545,7 +2545,7 @@
 <script src="leaderboard.js?v=14"></script>
 <script src="lb-kecuali.js?v=3"></script>
 <script src="leaderboard-survei.js?v=11"></script>
-<script src="analisis-materi.js?v=7"></script>
+<script src="analisis-materi.js?v=8"></script>
 <script src="perkembangan.js?v=4"></script>
 <script src="hasil-tes.js?v=11"></script>
 <script src="rekap-ikut.js?v=2"></script>
@@ -2571,7 +2571,7 @@
 <script src="tombol-semua-mewah.js?v=4"></script>
 <script src="hasil-mewah.js?v=4"></script>
 <script src="popup-blokir.js?v=11"></script>
-<script src="cepat-keputusan.js?v=3"></script>
+<script src="cepat-keputusan.js?v=5"></script>
 <script src="siswa-mewah.js?v=2"></script>
 <script src="foto-di-ikon.js?v=1"></script>
 <script src="saran.js?v=3"></script>

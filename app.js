@@ -3767,6 +3767,8 @@ const LocalBackend = (function () {
           });
           const siswa = siswaMap[sesi.siswa_id] || {};
           const item = { id: sesi.id, u: u.id, si: sesi.siswa_id, nm: siswa.nama || '(tidak dikenal)', kl: siswa.kelas || '-', sl: sesi.selesai, nl: sesi.nilai, r };
+          // v43z324: penanda untuk guru — sesi diblokir otomatis karena terlalu cepat yang belum disahkan (menunggu/ditolak)
+          if (!modeSiswa) { try { const oc = sesi.cepat_json ? JSON.parse(sesi.cepat_json) : null; if (oc && oc.b && oc.kp !== 'sah') item.cp = oc.kp === 'tolak' ? 2 : 1; } catch (e) { /* abaikan */ } }
           if (modeSiswa) {
             const o = [];
             (Array.isArray(urutan.order) && urutan.order.length ? urutan.order : uk._ids).forEach(sid => { const ix = uk._ids.indexOf(sid); if (ix >= 0) o.push(ix); });
@@ -7180,7 +7182,9 @@ const Guru = {
     const kartu = (tampil.length && !semuaBenar)
       ? tampil.map(x => ExamEngine.htmlItemDetail_(x.it, x.no, { guru: true })).join('')
       : '<p class="cp-kosong">' + (items.length ? 'Semua jawaban siswa ini benar. Tidak ada soal yang perlu dievaluasi.' : 'Detail jawaban tidak tersedia.') + '</p>';
-    const status = `<span class="cp-status ${lulus ? 'cp-lulus' : 'cp-remedial'}">${lulus ? 'Lulus' : 'Remedial'}</span> <span class="cp-status cp-kat-${kategoriNilai_(rekap.nilai).kode}">${labelKategori_(rekap.nilai)}</span>`;
+    // v43z323: opsi.netral (hanya dari Cetak Detail Kelas) -> siswa diblokir terlalu cepat yang belum disahkan tampil "Ditinjau guru"
+    const ditinjau = !!(opsi && opsi.netral && rekap.cepat && rekap.cepat.b && rekap.cepat.kp !== 'sah');
+    const status = (ditinjau ? '<span class="cp-status" style="background:#eef1f6;color:#4a5568;border:1px solid #cbd5e0">Ditinjau guru</span>' : `<span class="cp-status ${lulus ? 'cp-lulus' : 'cp-remedial'}">${lulus ? 'Lulus' : 'Remedial'}</span>`) + ` <span class="cp-status cp-kat-${kategoriNilai_(rekap.nilai).kode}">${labelKategori_(rekap.nilai)}</span>`;
     const ringkas = `<div class="cp-ringkas"><span class="cp-chip"><strong>${items.length}</strong> soal</span>${chip(hitung('benar'), 'benar')}${chip(hitung('sebagian'), 'sebagian benar')}${chip(hitung('salah'), 'salah')}${chip(hitung('kosong'), 'tidak dijawab')}${chip(hitung('manual'), 'perlu dikoreksi')}</div>
       <p class="cp-evaluasi">${nomorBelum.length ? `<strong>Perlu dievaluasi (nomor pada lembar siswa ini):</strong> ${nomorBelum.join(', ')}.` : items.length ? '<strong>Semua jawaban benar.</strong>' : '<strong>Detail jawaban tidak tersedia.</strong>'}</p>
       ${semuaBenar || !items.length ? '' : `<h3 class="cp-sub">${filter === 'semua' ? 'Seluruh Soal' : 'Soal yang Perlu Dievaluasi'} (${tampil.length})</h3>`}
@@ -7306,8 +7310,10 @@ const Guru = {
       const waktu = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
       const baris = berhasil.map((x, n) => {
         const lulus = String(x.r.lulus) === 'true';
+        // v43z323: siswa diblokir terlalu cepat yang belum/ tidak disahkan guru -> status netral (PDF ini dibagikan ke siswa)
+        const ditinjau = !!(x.r.cepat && x.r.cepat.b && x.r.cepat.kp !== 'sah');
         const belum = x.items.filter(it => it.status !== 'benar').length;
-        return `<tr><td class="cp-c">${n + 1}</td><td>${esc(x.r.nama || '-')}</td><td class="cp-c">${esc(x.r.kelas || '-')}</td><td class="cp-c"><strong>${fmtNilai_(x.r.nilai)}</strong></td><td class="cp-c">${lulus ? 'Lulus' : 'Remedial'}</td><td class="cp-c">${labelKategori_(x.r.nilai)}</td><td class="cp-c">${belum} / ${x.items.length}</td></tr>`;
+        return `<tr><td class="cp-c">${n + 1}</td><td>${esc(x.r.nama || '-')}</td><td class="cp-c">${esc(x.r.kelas || '-')}</td><td class="cp-c"><strong>${fmtNilai_(x.r.nilai)}</strong></td><td class="cp-c">${ditinjau ? 'Ditinjau guru' : (lulus ? 'Lulus' : 'Remedial')}</td><td class="cp-c">${labelKategori_(x.r.nilai)}</td><td class="cp-c">${belum} / ${x.items.length}</td></tr>`;
       }).join('');
       const cover = `<section class="cp-cover">${kop}
         <h2 class="cp-judul">Detail Jawaban Siswa — ${esc(labelKelas)}</h2>
@@ -7317,7 +7323,7 @@ const Guru = {
         ${gagal.length ? `<p class="cp-evaluasi"><strong>Detail tidak dapat dimuat:</strong> ${gagal.map(r => esc(r.nama || '-')).join(', ')}. Coba cetak ulang.</p>` : ''}
         <div class="cp-foot"><span>Dicetak dari ${esc(namaSekolah)}</span><span>${esc(waktu)}</span></div></section>`;
       const bagian = berhasil.map(x => {
-        return Guru._htmlLembarSiswa_(x.r, x.items, 'salah', judulUjian, { kop: false }); // hanya soal yang belum benar; siswa nilai sempurna cukup diberi keterangan
+        return Guru._htmlLembarSiswa_(x.r, x.items, 'salah', judulUjian, { kop: false, netral: true }); // hanya soal yang belum benar; siswa nilai sempurna cukup diberi keterangan
       }).join('');
       await Guru._cetakArea_(cover + bagian, ['Detail Jawaban', labelKelas, judulUjian].filter(Boolean).join(' - '));
     } finally {
@@ -7498,7 +7504,7 @@ const Guru = {
       return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
     };
     const buatSheet = (arr, denganUjian) => {
-      const headers = ['No'].concat(denganUjian ? ['Ujian'] : [], ['Nama', 'Kelas', 'Nilai', 'Keterangan', 'Kategori', 'Pelanggaran', 'Mulai', 'Selesai', 'Durasi Pengerjaan', 'Durasi (menit)', 'Foto Bukti Orak-Orik', 'Kecepatan Mengerjakan', 'Rata-rata Detik/Soal']);
+      const headers = ['No'].concat(denganUjian ? ['Ujian'] : [], ['Nama', 'Kelas', 'Nilai', 'Keterangan', 'Kategori', 'Pelanggaran', 'Mulai', 'Selesai', 'Durasi Pengerjaan', 'Durasi (menit)', 'Foto Bukti Orak-Orik', 'Kecepatan Mengerjakan', 'Rata-rata Detik/Soal', 'Keputusan Guru']); // v43z322: kolom Keputusan Guru (siswa diblokir terlalu cepat)
       // Hasil survei (Survei Karakter / Sulingjar) di samping nilai tes — hanya untuk ekspor satu ujian yang memakai survei
       const svSet = !denganUjian ? state.guru._rekapSurveiSet : null;
       const adaSv = !!svSet && arr.some(r => r.survei);
@@ -7519,7 +7525,8 @@ const Guru = {
           detik === null ? '' : Math.round(detik / 6) / 10,
           Array.isArray(r.bukti) ? r.bukti.length : 0,
           !r.cepat ? '' : (r.cepat.t ? (r.cepat.w ? 'Terlalu cepat (diperingatkan, tetap kirim)' : 'Terlalu cepat') : (r.cepat.w ? 'Sempat diperingatkan' : 'Wajar')),
-          !r.cepat ? '' : r.cepat.r
+          !r.cepat ? '' : r.cepat.r,
+          !(r.cepat && r.cepat.b) ? '' : (r.cepat.kp === 'sah' ? 'Dianggap sah' : r.cepat.kp === 'tolak' ? 'Tidak dihitung' : 'Menunggu keputusan')
         ], adaSv ? (() => {
           const x = Survei.ringkasSurvei(r);
           if (!x) return svSet.dim.map(() => '').concat(['', 'Belum mengisi', '', '']);
@@ -7527,7 +7534,7 @@ const Guru = {
         })() : []);
       });
       const ws = zNilai_(XLSX.utils.aoa_to_sheet([headers, ...rows]));
-      ws['!cols'] = (denganUjian ? [5, 28] : [5]).concat([30, 10, 8, 12, 12, 12, 18, 18, 20, 14, 14, 30, 14], adaSv ? svSet.dim.map(() => 16).concat([16, 16, 20, 18]) : []).map(w => ({ wch: w }));
+      ws['!cols'] = (denganUjian ? [5, 28] : [5]).concat([30, 10, 8, 12, 12, 12, 18, 18, 20, 14, 14, 30, 14, 20], adaSv ? svSet.dim.map(() => 16).concat([16, 16, 20, 18]) : []).map(w => ({ wch: w }));
       ws['!freeze'] = { xSplit: 0, ySplit: 1 };
       ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(rows.length, 1), c: headers.length - 1 } }) };
       return ws;

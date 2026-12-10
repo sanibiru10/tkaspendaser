@@ -43,3 +43,6 @@
 .kc-ket{margin:0 0 10px;font-size:.82rem;color:var(--c-muted,#667)}
 .kc-tombol{display:flex;flex-wrap:wrap;gap:10px}
 .kc-tombol .kc-btn{flex:1 1 190px}
+
+/* v43z320: keterangan bila siswa yang menunggu keputusan tersembunyi oleh filter lain */
+.kc-banner-sembunyi{display:inline;font-style:italic;color:#9a5b00;font-weight:600}

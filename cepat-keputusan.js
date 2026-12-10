@@ -7,6 +7,9 @@
      - tolak : nilai tidak dihitung (tetap tersimpan sebagai arsip), tidak ikut peringkat
    Fitur: penanda status, banner "menunggu keputusan" + tombol saring, filter "Hanya diblokir" ikut menampilkan
    mereka, statistik rekap yang konsisten, dan dialog keputusan. Butuh server v43z267 (aksi setKeputusanCepat).
+   v43z320: tombol di banner kini benar-benar memperlihatkan siswa yang menunggu keputusan walau filter
+   kelas/pencarian/hasil (mis. "Baik") sedang aktif; banner memberi tahu bila mereka tersembunyi filter.
+   v43z321: baris ringkasan ("Menampilkan ... siswa") ikut menyebut jumlah siswa menunggu keputusan di luar filter.
    ============================================================================ */
 (function () {
   'use strict';
@@ -76,10 +79,18 @@
           + ` • (${dihitung.length} siswa dihitung; ${nTahan} siswa terlalu cepat tidak dihitung)`;
       }
       const tunggu = semua.filter(menunggu).length;
+      // v43z321: baris ringkasan menyebut siswa menunggu keputusan yang berada di luar filter saat ini
+      const nLuar = tunggu ? jmlTersembunyi_(data) : 0;
+      if (info && nLuar && !/menunggu keputusan di luar filter/.test(info.textContent)) {
+        info.textContent += ` • ${nLuar} siswa menunggu keputusan di luar filter ini`;
+      }
       const cont = document.getElementById('tabel-rekap');
       if (cont && tunggu) {
-        const aktif = !!document.getElementById('cepat-rekap')?.checked;
-        cont.insertAdjacentHTML('afterbegin', `<div class="kc-banner"><span class="kc-medali">${I('bolt')}</span><span class="kc-banner-teks"><b>${tunggu} siswa</b> diblokir karena mengerjakan terlalu cepat dan <b>menunggu keputusan guru</b>. Nilainya tetap tercatat, tetapi belum dihitung di rata-rata dan peringkat.</span><button type="button" class="kc-btn kc-ghost" onclick="KeputusanCepat.saring()">${aktif ? I('list') + '<span>Tampilkan semua</span>' : I('eye') + '<span>Lihat siswa</span>'}</button></div>`);
+        // v43z320: tombol baru dianggap "aktif" bila filter Terlalu cepat menyala DAN semua siswa yang menunggu benar-benar tampil
+        const nSembunyi = jmlTersembunyi_(data);
+        const aktif = !!document.getElementById('cepat-rekap')?.checked && !nSembunyi;
+        const catatan = nSembunyi ? ` <span class="kc-banner-sembunyi">${nSembunyi === tunggu ? 'Saat ini tersembunyi' : nSembunyi + ' di antaranya tersembunyi'} oleh filter kelas/pencarian/hasil.</span>` : '';
+        cont.insertAdjacentHTML('afterbegin', `<div class="kc-banner"><span class="kc-medali">${I('bolt')}</span><span class="kc-banner-teks"><b>${tunggu} siswa</b> diblokir karena mengerjakan terlalu cepat dan <b>menunggu keputusan guru</b>. Nilainya tetap tercatat, tetapi belum dihitung di rata-rata dan peringkat.${catatan}</span><button type="button" class="kc-btn kc-ghost" onclick="KeputusanCepat.saring()">${aktif ? I('list') + '<span>Tampilkan semua</span>' : I('eye') + '<span>Lihat siswa</span>'}</button></div>`);
       }
     } catch (e) { /* abaikan: tampilan asli tetap */ }
     return hasil;
@@ -139,10 +150,37 @@
     document.body.appendChild(el);
   };
 
+  // v43z320: banner menghitung SEMUA siswa ujian ini, sedangkan daftar ikut filter kelas/pencarian/hasil (mis. "Baik").
+  // Dulu tombol hanya menyalakan "Terlalu cepat saja", sehingga siswa yang menunggu bisa tetap tersaring filter lain -> daftar kosong.
+  function jmlTersembunyi_(data) {
+    const tampil = new Set((data || []).map((r) => String(r.sesiId)));
+    return (state.guru._rekapAktif || []).filter((r) => menunggu(r) && !tampil.has(String(r.sesiId))).length;
+  }
+  function kosongkanFilter_(id) {
+    const el = document.getElementById(id); if (!el) return false;
+    if (el.type === 'checkbox') { if (!el.checked) return false; el.checked = false; }
+    else { if (!el.value) return false; el.value = ''; }
+    // sinkronkan tampilan dropdown/penanda buatan (filter-siswa-mewah.js) tanpa memicu render berulang
+    try {
+      const wrap = el.closest('.fs-pilih, .fs-js');
+      if (wrap) { wrap.classList.remove('fs-aktif'); const b = wrap.querySelector('.fs-tombol'); if (b) b.dispatchEvent(new Event('focus')); }
+      const lbl = el.closest('label.filter-cek'); if (lbl) lbl.classList.remove('fs-cek');
+    } catch (e) { /* abaikan */ }
+    return true;
+  }
   window.KeputusanCepat = {
     saring() {
       const cek = document.getElementById('cepat-rekap'); if (!cek) return;
-      cek.checked = !cek.checked;
+      const sembunyi = jmlTersembunyi_(Guru.rekapTersaring_());
+      if (cek.checked && !sembunyi) {                   // sedang menampilkan semuanya -> "Tampilkan semua"
+        cek.checked = false;
+      } else {                                           // "Lihat siswa": nyalakan filter & buang filter yang menyembunyikan mereka
+        cek.checked = true;
+        if (sembunyi) {
+          const dibuka = ['status-rekap', 'kelas-rekap', 'cari-rekap', 'blokir-rekap'].filter(kosongkanFilter_);
+          if (dibuka.length) { try { toast('Filter kelas/pencarian/hasil dikembalikan ke "Semua" agar siswa yang menunggu keputusan tampil.', 'info'); } catch (e) { /* abaikan */ } }
+        }
+      }
       Guru.renderTabelRekap_();
     }
   };
