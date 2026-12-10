@@ -8118,7 +8118,7 @@ const Guru = {
     dasar.forEach(s => { hit[Guru.statusLoginSiswa_(s)]++; });
     const ring = document.getElementById('ringkas-login-siswa');
     const htmlRing = semua.length
-      ? `<span class="sw-chip sw-chip-aktif"><i class="sw-dot sw-dot-aktif"></i><b>${hit.aktif}</b> sedang login</span><span class="sw-chip sw-chip-idle"><i class="sw-dot sw-dot-idle"></i><b>${hit.idle}</b> login, tidak aktif</span><span class="sw-chip sw-chip-belum"><i class="sw-dot sw-dot-belum"></i><b>${hit.belum}</b> belum login</span><span class="sw-chip sw-chip-total">dari <b>${dasar.length}</b> siswa</span>`
+      ? `<span class="sw-chip sw-chip-aktif"><i class="fs-ik fs-ik-hijau fa-solid fa-user-check" aria-hidden="true"></i><b>${hit.aktif}</b> sedang login</span><span class="sw-chip sw-chip-idle"><i class="fs-ik fs-ik-kuning fa-solid fa-user-clock" aria-hidden="true"></i><b>${hit.idle}</b> login, tidak aktif</span><span class="sw-chip sw-chip-belum"><i class="fs-ik fs-ik-abu fa-solid fa-user-slash" aria-hidden="true"></i><b>${hit.belum}</b> belum login</span><span class="sw-chip sw-chip-total"><i class="fs-ik fs-ik-emas fa-solid fa-users" aria-hidden="true"></i>dari <b>${dasar.length}</b> siswa</span>`
       : '';
     if (ring && ring._htmlTerakhir !== htmlRing) { ring._htmlTerakhir = htmlRing; ring.innerHTML = htmlRing; }
 

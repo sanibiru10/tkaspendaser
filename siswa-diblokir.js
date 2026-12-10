@@ -130,7 +130,7 @@
       <div class="panel db-panel">
         <div class="db-bar">
           <button type="button" class="secondary btn-segarkan" id="db-segarkan" data-db="segarkan" title="Ambil data terbaru"><i class="fa-solid fa-rotate"></i> Segarkan</button>
-          <label class="db-kelas"><span>Filter Kelas</span><select id="db-kelas"><option value="">Semua Kelas</option></select></label>
+          <div class="db-kelas"><span>Filter Kelas</span><span class="fs-pilih"><i class="fs-ik fs-ik-emas fa-solid fa-school" aria-hidden="true"></i><select id="db-kelas" aria-label="Filter Kelas"><option value="">Semua Kelas</option></select></span></div>
           <span class="db-cari"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="db-cari" placeholder="Cari nama / username / NISN" autocomplete="off"></span>
           <button type="button" class="db-semua" id="db-semua" data-db="buka-semua" title="Buka blokir 4 jenis blokir akun sekaligus (mengikuti Filter Kelas). Pelanggaran Ujian dan Akun Nonaktif lewat kartunya sendiri."><i class="fa-solid fa-lock-open"></i><span>Buka Semua</span><b id="db-semua-n"></b></button>
         </div>

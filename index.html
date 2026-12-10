@@ -65,6 +65,8 @@
 <link rel="stylesheet" href="modal-mewah.css?v=1">
 <link rel="stylesheet" href="rekap-hp.css?v=1">
 <link rel="stylesheet" href="rapikan-hp.css?v=5">
+<link rel="stylesheet" href="filter-siswa-mewah.css?v=6">
+<link rel="stylesheet" href="tombol-semua-mewah.css?v=1">
 <link rel="stylesheet" href="menu-siswa.css?v=3">
 <link rel="stylesheet" href="dashboard-hp.css?v=1">
 <link rel="stylesheet" href="bilah-guru.css?v=2">
@@ -1313,8 +1315,8 @@
           </div>
         </details>
         <div class="filter-bar">
-          <input type="search" id="cari-pemantauan" placeholder="🔍 Cari nama siswa..." oninput="Guru.renderTabelPemantauan()" autocomplete="off"><label class="filter-cek" id="lbl-blokir-pemantauan" title="Tampilkan hanya yang diblokir"><input type="checkbox" id="blokir-pemantauan" onchange="Guru.renderTabelPemantauan()"> 🚫 Diblokir saja <span id="blokir-pemantauan-jml"></span></label>
-          <select id="kelas-pemantauan" onchange="Guru.renderTabelPemantauan()" title="Filter per kelas"><option value="">Semua Kelas</option></select>
+          <span class="fs-cari"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" id="cari-pemantauan" placeholder="Cari nama siswa..." oninput="Guru.renderTabelPemantauan()" autocomplete="off"></span><label class="filter-cek" id="lbl-blokir-pemantauan" title="Tampilkan hanya yang diblokir"><input type="checkbox" id="blokir-pemantauan" onchange="Guru.renderTabelPemantauan()"> <i class="fa-solid fa-ban" aria-hidden="true"></i> Diblokir saja <span id="blokir-pemantauan-jml"></span></label>
+          <span class="fs-pilih"><i class="fs-ik fs-ik-emas fa-solid fa-school" aria-hidden="true"></i><select id="kelas-pemantauan" onchange="Guru.renderTabelPemantauan()" title="Filter per kelas"><option value="">Semua Kelas</option></select></span>
           <span class="filter-info" id="kelas-pemantauan-info"></span>
         </div>
         <div id="tabel-pemantauan">Pilih ujian terlebih dahulu.</div>
@@ -1431,7 +1433,7 @@
             <button class="danger small" onclick="Guru.hapusKelas()" title="Hapus semua siswa di kelas yang sedang dipilih pada Filter Kelas"><i class="fa-solid fa-trash-can"></i> Hapus Kelas Ini</button>
           </div>
         </div>
-        <div class="filter-bar"><span class="sw-cari"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="cari-siswa" placeholder="Cari nama / username" oninput="Guru.renderTabelSiswa()" autocomplete="off"></span><select id="filter-login-siswa" onchange="Guru.renderTabelSiswa()" title="Saring siswa berdasarkan status login" style="width:auto"><option value="">Semua Status Login</option><option value="aktif">Sedang login (aktif)</option><option value="idle">Login, tidak aktif &gt; 15 menit</option><option value="login">Semua yang login (aktif + tidak aktif)</option><option value="belum">Belum login / sudah keluar</option></select><select id="kelompok-siswa" onchange="Guru.renderTabelSiswa()" title="Kelompokkan daftar siswa" style="width:auto"><option value="">Tanpa pengelompokan</option><option value="login">Kelompokkan: Status login</option><option value="kelas">Kelompokkan: Kelas</option><option value="kelas-login">Kelompokkan: Kelas &gt; Status login</option></select><label class="filter-cek" id="lbl-blokir-siswa" title="Tampilkan hanya yang diblokir"><input type="checkbox" id="blokir-siswa" onchange="Guru.renderTabelSiswa()"> <i class="fa-solid fa-ban"></i> Akun diblokir saja <span id="blokir-siswa-jml"></span></label><span class="filter-info" id="cari-siswa-info"></span></div>
+        <div class="filter-bar"><span class="sw-cari"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="cari-siswa" placeholder="Cari nama / username" oninput="Guru.renderTabelSiswa()" autocomplete="off"></span><span class="fs-pilih"><i class="fs-ik fs-ik-hijau fa-solid fa-circle-user" aria-hidden="true"></i><select id="filter-login-siswa" onchange="Guru.renderTabelSiswa()" title="Saring siswa berdasarkan status login"><option value="">Semua Status Login</option><option value="aktif">Sedang login (aktif)</option><option value="idle">Login, tidak aktif &gt; 15 menit</option><option value="login">Semua yang login (aktif + tidak aktif)</option><option value="belum">Belum login / sudah keluar</option></select></span><span class="fs-pilih"><i class="fs-ik fs-ik-ungu fa-solid fa-layer-group" aria-hidden="true"></i><select id="kelompok-siswa" onchange="Guru.renderTabelSiswa()" title="Kelompokkan daftar siswa"><option value="">Tanpa pengelompokan</option><option value="login">Kelompokkan: Status login</option><option value="kelas">Kelompokkan: Kelas</option><option value="kelas-login">Kelompokkan: Kelas &gt; Status login</option></select></span><label class="filter-cek" id="lbl-blokir-siswa" title="Tampilkan hanya yang diblokir"><input type="checkbox" id="blokir-siswa" onchange="Guru.renderTabelSiswa()"> <i class="fa-solid fa-ban"></i> Akun diblokir saja <span id="blokir-siswa-jml"></span></label><span class="filter-info" id="cari-siswa-info"></span></div>
         <div id="ringkas-login-siswa" class="sv-info" style="margin:.2rem 0 .6rem"></div>
         <div id="daftar-siswa">Memuat...</div>
       </div>
@@ -2533,6 +2535,8 @@
 <script src="config.js"></script>
 <script src="app.js?v=144"></script>
 <script src="filter-pemantauan.js?v=1"></script>
+<script src="filter-siswa-mewah.js?v=4"></script>
+<script src="filter-semua-mewah.js?v=2"></script>
 <script src="anbk.js?v=76"></script>
 <script src="peringatan-cepat.js?v=4"></script>
 <script src="survei.js?v=35"></script>
@@ -2548,7 +2552,7 @@
 <script src="laporan-pdf.js?v=3"></script>
 <script src="token-siswa.js?v=11"></script>
 <script src="lipat-siswa.js?v=1"></script>
-<script src="siswa-diblokir.js?v=6"></script>
+<script src="siswa-diblokir.js?v=7"></script>
 <script src="tombol-mewah-siswa.js?v=1"></script>
 <script src="portal-siswa.js?v=24"></script>
 <script src="lb-kecuali-siswa.js?v=2"></script>
@@ -2564,6 +2568,7 @@
 <script src="tombol-kembali.js?v=7"></script>
 <script src="foto-profil.js?v=3"></script>
 <script src="tombol.js?v=5"></script>
+<script src="tombol-semua-mewah.js?v=2"></script>
 <script src="hasil-mewah.js?v=4"></script>
 <script src="popup-blokir.js?v=11"></script>
 <script src="cepat-keputusan.js?v=3"></script>
