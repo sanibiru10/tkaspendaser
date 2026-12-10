@@ -120,3 +120,13 @@ await tes('siswa yang sedang di tengah ujian (2) saat susulan (1) dibuka: (2) te
   assert.deepEqual(await judulAktif(D, 'b'), ['LITERASI + SULINGJAR (1)']);
 });
 console.log('susulan.test (giliran) selesai');
+
+await tes('sesi BASI (berlangsung tetapi waktunya sudah lama habis) tidak didahulukan: (1) tetap giliran pertama', async () => {
+  const D = dunia({ status: 'aktif' }); D.sesi.push(Object.assign(ss('a', 'L2', 'berlangsung'), { mulai: jam(-6), urutan_json: '{"order":["q1"]}', jawaban_json: '{}', ragu_json: '[]' })); C.setDb(D);
+  await C.route('setTokenSiswa', { ujianId: 'L1', siswa: '[]', susulanSampai: jam(72) });
+  assert.deepEqual(await judulAktif(D, 'a'), ['LITERASI + SULINGJAR (1)']);
+  // tambahan waktu dari pengawas membuat sesi itu hidup lagi -> didahulukan
+  D.sesi.find(x => x.siswa_id === 'a').tambahan_detik = 7 * 3600; C.setDb(D);
+  assert.deepEqual(await judulAktif(D, 'a'), ['LITERASI + SULINGJAR (2)', 'LITERASI + SULINGJAR (1)']);
+});
+console.log('susulan.test (sesi basi) selesai');
