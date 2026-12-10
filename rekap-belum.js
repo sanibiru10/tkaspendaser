@@ -122,10 +122,11 @@
       if (PERINGKAT[st] > lama) status.set(id, st);
     });
     let terpilih = 0, dikecualikan = 0;
+    const susulanBuka = !!u && typeof tokenSusulanBuka_ === 'function' && tokenSusulanBuka_(u);   // v43z302
     const rows = [];
     M.siswa.forEach(s => {
       const khusus = !!u && siswaTerdaftarKhusus_(u, s.id);
-      const sasaran = aktif === null || aktif.indexOf(normKelas_(s.kelas)) >= 0 || khusus;
+      const sasaran = aktif === null || aktif.indexOf(normKelas_(s.kelas)) >= 0 || khusus || susulanBuka;   // v43z302: susulan terbuka = semua siswa sasaran
       const st = status.get(String(s.id)) || 'belum';
       if (!sasaran && st === 'belum') return;               // di luar sasaran & tidak ikut: abaikan
       if (st === 'belum' && u && siswaDikecualikan_(u, s.id)) { dikecualikan++; return; }   // v43z284: dikecualikan guru = bukan sasaran (tidak tampil sebagai lalai & tidak ikut diblokir massal)
@@ -140,6 +141,7 @@
       M.infoSasaran = nama.length ? 'Kelas ' + nama.join(', ') : 'Belum ada kelas yang diaktifkan';
       if (terpilih) M.infoSasaran += ' + ' + terpilih + ' siswa terpilih';
     }
+    if (susulanBuka && aktif !== null) M.infoSasaran += ' + susulan terbuka (semua siswa aktif)';   // v43z302
     if (dikecualikan) M.infoSasaran += ' · ' + dikecualikan + ' dikecualikan (tidak dihitung)';   // v43z284
   }
 

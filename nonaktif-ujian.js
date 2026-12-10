@@ -82,7 +82,7 @@
   function sasaran(u, s) {
     if (siswaDikecualikan_(u, s.id)) return false;   // v43z285: siswa dikecualikan dari ujian itu = bukan sasaran (selaras dengan server)
     const aktif = kelasAktifUjian_(u);   // null = semua kelas
-    return aktif === null || aktif.indexOf(normKelas_(s.kelas)) >= 0 || siswaTerdaftarKhusus_(u, s.id);
+    return aktif === null || aktif.indexOf(normKelas_(s.kelas)) >= 0 || siswaTerdaftarKhusus_(u, s.id) || (typeof tokenSusulanBuka_ === 'function' && tokenSusulanBuka_(u));   // v43z302: susulan terbuka = sasaran
   }
   const cocok = (s) => (!M.kelas || kelasDari(s) === M.kelas) && (!M.cari || (String(s.nama) + ' ' + String(s.username) + ' ' + kelasDari(s)).toLowerCase().indexOf(M.cari.toLowerCase()) >= 0);
   // Calon penonaktifan sesuai mode. Setiap calon: { s, luput: [judul ujian yang tidak diikuti] }

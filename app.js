@@ -328,6 +328,8 @@ function siswaBebasUrutan_(u, siswaId) { return tokenBebasUrutan_(u) && siswaDia
 // v43z283: siswa DIKECUALIKAN dari ujian ini (penanda "~kecuali:<id>" di token_siswa).
 function daftarDikecualikan_(u) { return bacaTokenSiswaRaw_(u).filter(x => x.indexOf('~kecuali:') === 0).map(x => x.slice(9)); }
 function siswaDikecualikan_(u, siswaId) { return !!siswaId && daftarDikecualikan_(u).indexOf(String(siswaId)) >= 0; }
+// v43z302: SUSULAN TERBUKA — penanda "~susulan:<ISO batas>" di token_siswa. Mengembalikan ms batas atau null.
+function tokenSusulanSampai_(u) { const a = bacaTokenSiswaRaw_(u); for (let i = 0; i < a.length; i++) { const m = /^~susulan:(.+)$/.exec(a[i]); if (m) { const t = Date.parse(m[1]); return isNaN(t) ? null : t; } } return null; }
 function siswaDiaktifkanKhusus_(u, siswaId) {
   if (!siswaTerdaftarKhusus_(u, siswaId)) return false;
   const j = jendelaKhususUjian_(u), now = Date.now();
@@ -335,7 +337,16 @@ function siswaDiaktifkanKhusus_(u, siswaId) {
   if (j.sampai !== null && now > j.sampai) return false;
   return true;
 }
+// v43z302: true bila susulan terbuka SAAT INI (ujian aktif & batas belum lewat) — dipakai rekap/penonaktifan agar selaras dengan server.
+function tokenSusulanBuka_(u) { const t = tokenSusulanSampai_(u); return !!u && u.status === 'aktif' && t !== null && Date.now() <= t; }
+// v43z302: lencana "susulan terbuka" di bawah ringkasan token (hanya tampil bila penanda ada)
 function ringkasTokenKelas_(u) {
+  const dasar = ringkasTokenKelasDasar_(u), t = tokenSusulanSampai_(u);
+  if (t === null) return dasar;
+  const f = new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return dasar + '<br><span class="badge ' + (Date.now() > t ? 'no' : 'ok') + '" title="Terbuka untuk semua siswa aktif & tidak terblokir yang belum mengerjakan (lihat tombol Token Siswa)">' + (Date.now() > t ? 'susulan berakhir ' : 'susulan terbuka s.d. ') + f + '</span>';
+}
+function ringkasTokenKelasDasar_(u) {
   const n = siswaKhususUjian_(u).length, nk = daftarDikecualikan_(u).length;   // v43z283: nk = siswa dikecualikan
   if (!n && nk) return ringkasTokenKelasSaja_(u) + '<br><span class="badge no" title="Siswa ini dikecualikan dari ujian (lihat tombol Token Siswa)">' + nk + ' siswa dikecualikan</span>';
   if (!n) return ringkasTokenKelasSaja_(u);
