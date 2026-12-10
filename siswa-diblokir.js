@@ -41,6 +41,9 @@
 
   const S = { baris: [], akun: [], pel: [], cacheUjian: {}, janji: null, pelMemuat: false, batas: BATAS, catatan: '', dimuat: false, memuat: false, galat: '', kelas: '', jenis: '', cari: '', sibuk: false, kerangka: false };
 
+  // v43z316: keadaan jendela detail (daftar siswa per jenis blokir)
+  const D = { jenis: '', cari: '', pilih: {}, buka: {}, batas: 100, el: null, overflowLama: '' };
+
   function jenisDari(s) {
     const a = bersih(s.blokirAlasan).trim();
     if (s.blokirJenis === 'cepat' || a.indexOf('Terdeteksi mengerjakan soal tidak serius') === 0) return 'cepat';   // penanda dari server (v43z295); awalan teks = cadangan untuk data lama / server lama
@@ -147,6 +150,7 @@
       const a = b.getAttribute('data-db'), v = b.getAttribute('data-v') || '';
       if (a === 'segarkan') muat(b, true);
       else if (a === 'saring') { S.jenis = (S.jenis === v ? '' : v); S.batas = BATAS; gambarKartu(); gambarDaftar(); }
+      else if (a === 'detail') SiswaDiblokir.bukaDetail(v);
       else if (a === 'lagi') { S.batas += BATAS; gambarDaftar(); }
       else if (a === 'buka-jenis') SiswaDiblokir.bukaKelompok(v);
       else if (a === 'buka-semua') SiswaDiblokir.bukaKelompok('');
@@ -160,12 +164,13 @@
     el.innerHTML = URUT.map(j => {
       const d = JENIS[j], n = tk.filter(r => r.jenis === j).length, aktif = S.jenis === j, tunggu = j === 'pelanggaran' && S.pelMemuat;
       return `<div class="db-k db-w-${d.warna}${aktif ? ' aktif' : ''}">
-        <button type="button" class="db-k-atas" data-db="saring" data-v="${j}" title="Klik untuk menampilkan hanya jenis ini (klik lagi untuk semua)" aria-pressed="${aktif}">
+        <button type="button" class="db-k-atas" data-db="detail" data-v="${j}" title="Klik untuk melihat daftar siswa pada jenis ini">
           <span class="db-ikon"><i class="fa-solid ${d.ikon}"></i></span>
           <span class="db-k-teks"><b>${esc(d.nama)}</b><small>${esc(d.ket)}</small></span>
           <span class="db-n">${tunggu ? '<i class="fa-solid fa-spinner fa-spin"></i>' : n}</span>
         </button>
-        <button type="button" class="db-buka" data-db="buka-jenis" data-v="${j}"${n && !tunggu ? '' : ' disabled'} title="Buka blokir semua akun jenis ini${S.kelas ? ' di kelas ' + esc(S.kelas) : ''}"><i class="fa-solid fa-lock-open"></i> ${j === 'nonaktif' ? 'Aktifkan' : j === 'pelanggaran' ? 'Buka Kunci' : 'Buka Blokir'} ${esc(d.nama)}</button>
+        <div class="db-k-aksi"><button type="button" class="db-detail" data-db="detail" data-v="${j}" title="Lihat nama siswa, alasan, dan buka satu per satu"><i class="fa-solid fa-list-ul"></i> Detail</button>
+        <button type="button" class="db-buka" data-db="buka-jenis" data-v="${j}"${n && !tunggu ? '' : ' disabled'} title="Buka blokir semua akun jenis ini${S.kelas ? ' di kelas ' + esc(S.kelas) : ''}"><i class="fa-solid fa-lock-open"></i> ${j === 'nonaktif' ? 'Aktifkan' : j === 'pelanggaran' ? 'Buka Kunci' : 'Buka Blokir'} ${esc(d.nama)}</button></div>
       </div>`;
     }).join('');
     const sn = $('db-semua-n'), sb = $('db-semua');
@@ -204,6 +209,7 @@
   function gambarSemua() {
     if (!S.kerangka) kerangka();
     gambarKelasPilihan(); gambarKartu(); gambarDaftar();
+    if (D.el) isiDetail();
   }
 
   // ------------------------------------------------------------ proses massal
@@ -238,6 +244,152 @@
   const bukaApi = (r) => r.jenis === 'nonaktif' ? api('nonaktifkanSiswa', { siswaIds: JSON.stringify([r.s.id]), aktif: false, alasan: '' })
     : r.jenis === 'pelanggaran' ? api('pemantauanHapusPelanggaran', { sesiId: r.sesiId })
     : api('blokirSiswa', { siswaId: r.s.id, aktif: false });
+
+
+  // ------------------------------------------------------------ jendela detail per jenis (v43z316)
+  const tglPenuh = (v) => { if (!v) return '-'; try { return new Date(v).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Makassar' }) + ' WITA'; } catch (e) { return String(v); } };
+  const teksAksi = (j) => j === 'nonaktif' ? 'Aktifkan' : j === 'pelanggaran' ? 'Buka Kunci' : 'Buka Blokir';
+  const dampak = (r) => r.jenis === 'nonaktif' ? 'Akun diaktifkan kembali dan siswa bisa login lagi.'
+    : r.jenis === 'pelanggaran' ? 'Pelanggaran direset ke 0 dan siswa melanjutkan dari soal terakhir.' + (r.waktuHabis ? ' Waktu ujiannya sudah habis, jadi sesinya langsung diselesaikan dengan jawaban yang tersimpan.' : '')
+    : r.jenis === 'ujian' ? 'Blokir dibuka, tetapi siswa tetap wajib mengerjakan ujian yang disebut di atas lebih dulu.'
+    : 'Blokir dibuka dan siswa bisa mengikuti ujian lagi.';
+  const barisJenis = () => terkelas().filter(r => r.jenis === D.jenis);
+  function barisDetail() {
+    const q = D.cari.trim().toLowerCase();
+    return barisJenis().filter(r => !q || String(r.s.nama || '').toLowerCase().includes(q) || String(r.s.username || '').toLowerCase().includes(q) || String(r.s.nisn || '').toLowerCase().includes(q) || String(r.alasan || '').toLowerCase().includes(q));
+  }
+
+  function barisHtml(r) {
+    const buka = !!D.buka[r.kunci], cek = !!D.pilih[r.kunci], nama = r.s.nama || '(tanpa nama)';
+    const sub = [r.s.username ? esc(r.s.username) : '', r.s.nisn ? 'NISN ' + esc(r.s.nisn) : '', r.sejak ? 'sejak ' + esc(ago(r.sejak)) : ''].filter(Boolean).join(' &middot; ');
+    const ujianLabel = r.jenis === 'ujian' ? 'Wajib dikerjakan dulu' : 'Ujian';
+    const rinci = buka ? `<dl class="dd-rinci">
+        <dt>Jenis blokir</dt><dd>${esc(JENIS[r.jenis].nama)} &mdash; ${esc(JENIS[r.jenis].ket)}</dd>
+        <dt>Alasan lengkap</dt><dd>${r.alasan ? esc(r.alasan) : '<i>Tidak ada alasan tercatat.</i>'}</dd>
+        <dt>Waktu</dt><dd>${esc(tglPenuh(r.sejak))}${r.sejak ? ' (' + esc(ago(r.sejak)) + ')' : ''}</dd>
+        ${r.ujianJudul ? `<dt>${ujianLabel}</dt><dd>${esc(r.ujianJudul)}</dd>` : ''}
+        <dt>Kelas</dt><dd>${esc(r.kelas)}</dd>
+        ${r.s.username ? `<dt>Username</dt><dd>${esc(r.s.username)}</dd>` : ''}${r.s.nisn ? `<dt>NISN</dt><dd>${esc(r.s.nisn)}</dd>` : ''}
+        <dt>Jika dibuka</dt><dd>${esc(dampak(r))}</dd>
+      </dl>` : '';
+    return `<div class="dd-baris${cek ? ' dipilih' : ''}">
+      <label class="dd-cek" title="Pilih siswa ini"><input type="checkbox" data-dd="pilih" data-v="${esc(r.kunci)}"${cek ? ' checked' : ''} aria-label="Pilih ${esc(nama)}"></label>
+      <div class="dd-isi">
+        <div class="dd-nama"><b>${esc(nama)}</b><span class="dd-kls">Kelas ${esc(r.kelas)}</span></div>
+        ${sub ? `<small class="dd-sub">${sub}</small>` : ''}
+        ${r.ujianJudul ? `<small class="dd-ujian"><i class="fa-solid fa-file-pen"></i> ${esc(r.ujianJudul)}</small>` : ''}
+        <div class="dd-alasan${buka ? ' penuh' : ''}">${r.alasan ? esc(r.alasan) : '<i>Tidak ada alasan tercatat</i>'}</div>
+        ${r.waktuHabis ? '<small class="dd-habis"><i class="fa-solid fa-hourglass-end"></i> Waktu ujian siswa ini sudah habis</small>' : ''}
+        ${rinci}
+      </div>
+      <div class="dd-aksi">
+        <button type="button" class="dd-btn dd-btn-buka" data-dd="satu" data-v="${esc(r.kunci)}" title="${esc(teksAksi(r.jenis))} siswa ini"><i class="fa-solid fa-lock-open"></i> ${teksAksi(r.jenis)}</button>
+        <button type="button" class="dd-btn dd-btn-rinci" data-dd="rinci" data-v="${esc(r.kunci)}" aria-expanded="${buka}"><i class="fa-solid ${buka ? 'fa-chevron-up' : 'fa-circle-info'}"></i> ${buka ? 'Tutup detail' : 'Detail alasan'}</button>
+      </div>
+    </div>`;
+  }
+
+  function isiDetail() {
+    const el = D.el; if (!el) return;
+    const sem = barisJenis(), t = barisDetail(), ada = {};
+    sem.forEach(r => { ada[r.kunci] = 1; });
+    Object.keys(D.pilih).forEach(k => { if (!ada[k]) delete D.pilih[k]; });
+    Object.keys(D.buka).forEach(k => { if (!ada[k]) delete D.buka[k]; });
+    const nPilih = Object.keys(D.pilih).length, tampil = t.slice(0, D.batas);
+    const set = (id, v) => { const x = el.querySelector(id); if (x) x.textContent = v; };
+    set('#dd-n', String(sem.length)); set('#dd-n-pilih', String(nPilih)); set('#dd-n-semua', String(sem.length));
+    const bp = el.querySelector('[data-dd="terpilih"]'); if (bp) bp.disabled = !nPilih || S.sibuk;
+    const bs = el.querySelector('[data-dd="semua-jenis"]'); if (bs) bs.disabled = !sem.length || S.sibuk;
+    const ps = el.querySelector('[data-dd="pilih-semua"]'); if (ps) { ps.disabled = !t.length; ps.checked = !!t.length && t.every(r => D.pilih[r.kunci]); }
+    set('#dd-kls', S.kelas ? 'Kelas ' + S.kelas : 'Semua kelas');
+    const dl = el.querySelector('#dd-daftar'); if (!dl) return;
+    const gulir = dl.scrollTop;
+    if ((S.memuat && !S.dimuat) || (D.jenis === 'pelanggaran' && S.pelMemuat && !sem.length)) dl.innerHTML = '<div class="db-kosong"><i class="fa-solid fa-spinner fa-spin"></i> Memuat…</div>';
+    else if (S.galat) dl.innerHTML = `<div class="db-kosong db-galat"><i class="fa-solid fa-triangle-exclamation"></i> ${esc(S.galat)}</div>`;
+    else if (!sem.length) dl.innerHTML = '<div class="db-kosong"><i class="fa-solid fa-circle-check"></i> Tidak ada siswa pada jenis ini' + (S.kelas ? ' di kelas ' + esc(S.kelas) : '') + '.</div>';
+    else if (!t.length) dl.innerHTML = '<div class="db-kosong">Tidak ada siswa yang cocok dengan pencarian.</div>';
+    else dl.innerHTML = tampil.map(barisHtml).join('') + (tampil.length < t.length ? `<div class="dd-lagi"><button type="button" class="dd-btn dd-btn-rinci" data-dd="lagi"><i class="fa-solid fa-angles-down"></i> Tampilkan ${Math.min(100, t.length - tampil.length)} lagi (sisa ${t.length - tampil.length})</button></div>` : '');
+    dl.scrollTop = gulir;
+  }
+
+  function tutupDetail() {
+    if (!D.el) return;
+    D.el.remove(); D.el = null; D.pilih = {}; D.buka = {}; D.cari = '';
+    document.body.style.overflow = D.overflowLama;
+  }
+
+  function bukaDetail(jenis) {
+    if (!JENIS[jenis]) return;
+    tutupDetail();
+    D.jenis = jenis; D.cari = ''; D.pilih = {}; D.buka = {}; D.batas = 100;
+    const d = JENIS[jenis], el = document.createElement('div');
+    el.className = 'dd-bg';
+    el.innerHTML = `<div class="dd-kartu db-w-${d.warna}" role="dialog" aria-modal="true" aria-label="Daftar siswa: ${esc(d.nama)}">
+      <div class="dd-kepala">
+        <span class="dd-ikon"><i class="fa-solid ${d.ikon}"></i></span>
+        <div class="dd-judul"><b>${esc(d.nama)}</b><small><span id="dd-kls"></span> &middot; <span id="dd-n">0</span> siswa</small></div>
+        <button type="button" class="dd-x" data-dd="tutup" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="dd-ket">${esc(d.ket)}</p>
+      <div class="dd-bar">
+        <span class="dd-cari"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="dd-cari" placeholder="Cari nama / username / NISN / alasan" autocomplete="off"></span>
+        <label class="dd-semua"><input type="checkbox" data-dd="pilih-semua"> Pilih semua</label>
+        <button type="button" class="dd-btn dd-btn-buka" data-dd="terpilih" disabled><i class="fa-solid fa-lock-open"></i> ${teksAksi(jenis)} Terpilih (<span id="dd-n-pilih">0</span>)</button>
+        <button type="button" class="dd-btn dd-btn-sek" data-dd="semua-jenis" disabled><i class="fa-solid fa-lock-open"></i> ${teksAksi(jenis)} Semua (<span id="dd-n-semua">0</span>)</button>
+      </div>
+      <div class="dd-daftar" id="dd-daftar"></div>
+    </div>`;
+    el.addEventListener('click', (e) => {
+      if (e.target === el) { tutupDetail(); return; }
+      const b = e.target.closest('[data-dd]'); if (!b || !el.contains(b) || b.tagName === 'INPUT') return;
+      const a = b.getAttribute('data-dd'), v = b.getAttribute('data-v') || '';
+      if (a === 'tutup') tutupDetail();
+      else if (a === 'satu') SiswaDiblokir.bukaSatu(v);
+      else if (a === 'rinci') { if (D.buka[v]) delete D.buka[v]; else D.buka[v] = 1; isiDetail(); }
+      else if (a === 'lagi') { D.batas += 100; isiDetail(); }
+      else if (a === 'terpilih') SiswaDiblokir.bukaTerpilih();
+      else if (a === 'semua-jenis') SiswaDiblokir.bukaKelompok(D.jenis);
+    });
+    el.addEventListener('change', (e) => {
+      const b = e.target.closest('[data-dd]'); if (!b) return;
+      const a = b.getAttribute('data-dd');
+      if (a === 'pilih') { const v = b.getAttribute('data-v'); if (b.checked) D.pilih[v] = 1; else delete D.pilih[v]; isiDetail(); }
+      else if (a === 'pilih-semua') { barisDetail().forEach(r => { if (b.checked) D.pilih[r.kunci] = 1; else delete D.pilih[r.kunci]; }); isiDetail(); }
+    });
+    el.querySelector('#dd-cari').addEventListener('input', (e) => { D.cari = e.target.value; D.batas = 100; isiDetail(); });
+    D.overflowLama = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    document.body.appendChild(el); D.el = el;
+    isiDetail();
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && D.el && !document.querySelector('.dlg-backdrop')) tutupDetail(); });
+
+  async function bukaTerpilih() {
+    if (S.sibuk || !D.el) return;
+    const jenis = D.jenis;
+    const target = barisJenis().filter(r => D.pilih[r.kunci]);
+    if (!target.length) return;
+    const lbl = S.kelas ? 'kelas ' + S.kelas : 'semua kelas';
+    if (!(await Dialog.konfirmasi({
+      judul: jenis === 'nonaktif' ? 'Aktifkan Akun Terpilih?' : jenis === 'pelanggaran' ? 'Buka Kunci Sesi Terpilih?' : 'Buka Blokir Siswa Terpilih?', tipe: 'success', ikon: 'fa-lock-open',
+      pesan: `**${target.length} siswa** yang Anda pilih akan dibuka dan bisa mengikuti ujian lagi.` + (jenis === 'ujian' ? '\n\nSiswa yang diblokir karena belum mengerjakan suatu ujian tetap wajib mengerjakan ujian itu lebih dulu.' : '') + (jenis === 'pelanggaran' ? '\n\nPelanggaran siswa direset ke **0** dan siswa melanjutkan dari soal terakhir.' : ''),
+      rincian: [['Jenis', JENIS[jenis].nama], ['Cakupan', lbl], ['Akan dibuka', target.length + ' siswa']],
+      daftar: target.map(r => label(r) + (r.alasan && r.jenis !== 'pelanggaran' ? ' — ' + r.alasan.slice(0, 70) : '')),
+      teksYa: `${teksAksi(jenis)} ${target.length} Siswa`
+    }))) return;
+    S.sibuk = true; isiDetail();
+    try {
+      const hasil = await antre(target, bukaApi, 'Membuka blokir siswa…');
+      target.forEach(r => { if (r.ujianId) delete S.cacheUjian[r.ujianId]; });
+      D.pilih = {};
+      if (hasil.berhasil) toast(`${hasil.berhasil} siswa berhasil dibuka.`, 'success');
+      if (hasil.gagal.length) await Dialog.info({
+        judul: 'Sebagian Gagal Dibuka', tipe: 'warning',
+        pesan: `**${hasil.gagal.length} siswa** gagal diproses. Coba lagi dengan menekan tombolnya sekali lagi.`,
+        daftar: hasil.gagal.slice(0, 15).map(g => `${label(g.r)} — ${g.err}`)
+      });
+    } finally { S.sibuk = false; }
+    await muat();
+  }
 
   const SiswaDiblokir = {
     muat,
@@ -296,6 +448,7 @@
       await muat();
     }
   };
+  Object.assign(SiswaDiblokir, { bukaDetail, tutupDetail, bukaTerpilih });
   window.SiswaDiblokir = SiswaDiblokir;
 
   const _gantiTab = UI.gantiTabGuru;
