@@ -239,7 +239,7 @@ const Anbk = (function () {
       kanan += '<div style="overflow-x:auto"><table class="anbk-tbl"><thead><tr><th>Pernyataan</th>' +
         kol.map((k, c) => `<th class="kol-opsi">${esc(k)}${bs ? ' (' + (c + 1) + ')' : ''}</th>`).join('') + '</tr></thead><tbody>' +
         ((soal.opsi && soal.opsi.kiri) || []).map((t, r) => `<tr><td>${esc(t)}</td>` +
-          kol.map((k, c) => `<td><span class="anbk-rd${String(j[r]) === String(c) ? ' on' : ''}" data-row="${r}" data-val="${c}" onclick="ExamEngine.pilihJodoh('${id}', ${r}, '${c}')"></span></td>`).join('') + '</tr>').join('') +
+          kol.map((k, c) => `<td><input type="radio" class="anbk-rd${String(j[r]) === String(c) ? ' on' : ''}" name="jd-${id}-${r}" data-row="${r}" data-val="${c}"${String(j[r]) === String(c) ? ' checked' : ''} aria-label="${esc(k)}" onclick="ExamEngine.pilihJodoh('${id}', ${r}, '${c}')"></td>`).join('') + '</tr>').join('') +
         '</tbody></table></div>';
     } else {
       kanan += `<textarea rows="8" placeholder="Tulis jawaban Anda di sini..." oninput="ExamEngine.isiJawabanUraian('${id}', this.value)">${esc(jwb[soal.id] || '')}</textarea>`;
@@ -353,7 +353,7 @@ const Anbk = (function () {
   };
   ExamEngine.pilihJodoh = function (id, i, val) {
     const j = state.jawaban[id] || {}; j[i] = val; state.jawaban[id] = j; simpanCacheLokal();
-    document.querySelectorAll('#question-card .anbk-rd[data-row="' + i + '"]').forEach(e => e.classList.toggle('on', String(e.dataset.val) === String(val)));
+    document.querySelectorAll('#question-card .anbk-rd[data-row="' + i + '"]').forEach(e => { const aktif = String(e.dataset.val) === String(val); e.classList.toggle('on', aktif); if ('checked' in e) e.checked = aktif; });
     ExamEngine.renderGridSoal();
   };
 

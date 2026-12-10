@@ -30,7 +30,7 @@ const Survei = (function () {
 .sv-o { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border: 1.5px solid #ced4da; border-radius: 8px; background: #fff; cursor: pointer; font: 400 15px 'Poppins', sans-serif; color: #212529; transition: border-color .12s, background .12s; -webkit-tap-highlight-color: transparent; }
 .sv-o:hover { border-color: #0d6efd; }
 .sv-o input { position: absolute; opacity: 0; pointer-events: none; }
-.sv-r { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #8a94a0; flex: none; display: grid; place-items: center; }
+.sv-r { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #4d4d4d; background: #fff; flex: none; display: grid; place-items: center; }
 .sv-o.on { border-color: #0d6efd; background: #eaf2ff; }
 .sv-o.on .sv-r { border-color: #0d6efd; } .sv-o.on .sv-r::after { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #0d6efd; }
 .sv-o:focus-within { outline: 3px solid rgba(13,110,253,.3); outline-offset: 2px; }

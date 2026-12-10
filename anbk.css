@@ -164,7 +164,7 @@
 /* pilihan jawaban */
 .anbk-opsi-list { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
 .anbk-opsi { display: flex; align-items: flex-start; gap: 9px; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
-.anbk-cb { flex: none; width: 21px; height: 21px; margin-top: 1px; border: 1.5px solid #4d4d4d; border-radius: 4px; background: #fff; display: grid; place-items: center; transition: background .1s, border-color .1s; font-size: 12px; color: #fff; }
+.anbk-cb { flex: none; width: 21px; height: 21px; margin-top: 1px; border: 2px solid #333; border-radius: 4px; background: #fff; display: grid; place-items: center; transition: background .1s, border-color .1s; font-size: 12px; color: #fff; }
 .anbk-cb.radio { border-radius: 50%; }
 .anbk-opsi:hover .anbk-cb { border-color: var(--a-blue); }
 .anbk-opsi.selected .anbk-cb { background: var(--a-blue); border-color: var(--a-blue); }
@@ -185,6 +185,9 @@
 .anbk-rd:hover { border-color: var(--a-blue); }
 .anbk-rd.on { border-color: var(--a-blue); }
 .anbk-rd.on::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--a-blue); }
+/* v43z314: lingkaran Benar/Salah memakai radio bawaan browser (tetap terlihat walau HP memaksa mode gelap) */
+input.anbk-rd { -webkit-appearance: radio; appearance: auto; margin: 0; padding: 0; display: inline-block; width: 24px; height: 24px; accent-color: #0d6efd; background: none; border: 0; border-radius: 0; cursor: pointer; vertical-align: middle; }
+input.anbk-rd::after, input.anbk-rd.on::after { content: none; display: none; }
 .anbk-nav { display: flex; align-items: center; justify-content: space-around; gap: 10px; padding: 0 0 4px; }
 .anbk-nav .anbk-btn { width: 170px; height: 30px; padding: 0 10px; }
 .anbk-ragu { gap: 6px; cursor: pointer; }
