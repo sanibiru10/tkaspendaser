@@ -1,0 +1,27 @@
+/* v43z335 — Pratinjau: halaman di belakang jendela tidak ikut tergulir; isi pratinjau digulir di dalam jendela saja.
+   Berlaku: Pratinjau Soal (kartu Mapel, kartu soal, tombol "Pratinjau Semua Soal"), Pratinjau Pengumuman, Pratinjau Pemeliharaan.
+   Dihapus cukup dengan melepas <link> berkas ini dan <script> pratinjau-gulir.js -> kembali seperti semula. */
+
+html.gulir-pratinjau-terkunci { overflow: hidden !important; scrollbar-gutter: stable; }
+html.gulir-pratinjau-terkunci body { overflow: hidden !important; }
+
+/* ---- Pratinjau Soal: jendela selalu muat di layar, hanya isi soal yang digulir ---- */
+#modal-pratinjau-soal { overflow: hidden; overscroll-behavior: contain; align-items: center; padding: 1rem; }
+#modal-pratinjau-soal .modal { display: flex; flex-direction: column; max-height: 100%; min-height: 0; overflow: hidden; margin-top: 0; }
+#modal-pratinjau-soal .modal > * { flex: none; }
+#modal-pratinjau-soal #pratinjau-soal-body {
+  flex: 1 1 auto; min-height: 0; max-height: none !important; overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch; padding-right: .3rem;
+}
+@media (max-width: 880px) {
+  #modal-pratinjau-soal { align-items: flex-end; padding: 2.2rem 0 0; }
+  #modal-pratinjau-soal .modal { margin-top: 0; padding-bottom: 0; }
+}
+
+/* ---- Pratinjau Pengumuman & Pemeliharaan: gulir tidak menjalar ke halaman ---- */
+.pm-prev, .pm-prev .pm-popup-isi { overscroll-behavior: contain; }
+.pm-prev { overflow: hidden; }
+.pmh-backdrop { overscroll-behavior: contain; }
+
+/* ---- v43z336: semua jendela isian/detail (.modal-backdrop): gulir tidak menjalar ke halaman di belakang ---- */
+.modal-backdrop { overscroll-behavior: contain; }
