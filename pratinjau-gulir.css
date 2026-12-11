@@ -25,3 +25,7 @@ html.gulir-pratinjau-terkunci body { overflow: hidden !important; }
 
 /* ---- v43z336: semua jendela isian/detail (.modal-backdrop): gulir tidak menjalar ke halaman di belakang ---- */
 .modal-backdrop { overscroll-behavior: contain; }
+
+/* ---- v43z337: lapisan lain (dialog, proses, Naik Kelas, Rekap Belum, Saran, Leaderboard, Materi, Kumpulkan, ANBK) ---- */
+.nt-backdrop, .pr-backdrop, .nk-backdrop, .rb-backdrop, .sr-backdrop, .kc-bg, .lbk-ov, .lbks-ov, .mtv,
+.kumpul-backdrop, .anbk-modal-bg, #overlay-kirim, .bg-backdrop { overscroll-behavior: contain; }
