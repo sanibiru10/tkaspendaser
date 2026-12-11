@@ -415,6 +415,21 @@ const Survei = (function () {
   });
   Object.keys(JENIS).forEach(k => { JENIS[k].jenis = k; indeksSet(JENIS[k]); });
 
+  // v43z331: 8 dimensi Profil Lulusan (Rapor Pendidikan 2026) untuk Survei Karakter. Kode TETAP (tidak bergantung urutan di berkas),
+  // sehingga nilai antar-paket/antar-ujian tidak tercampur dan saran tindak lanjut (SARAN, SARAN_KELAS) tersedia.
+  // Butir bawaan 6 dimensi (JENIS.karakter) TIDAK diubah.
+  const DIM_PL = [
+    ['pl_iman', 'Keimanan dan Ketakwaan terhadap Tuhan YME'],
+    ['pl_warga', 'Kewargaan'],
+    ['pl_nalar', 'Penalaran Kritis'],
+    ['pl_kreatif', 'Kreativitas'],
+    ['pl_kolab', 'Kolaborasi'],
+    ['pl_mandiri', 'Kemandirian'],
+    ['pl_sehat', 'Kesehatan'],
+    ['pl_komunikasi', 'Komunikasi']
+  ];
+  const adaDimDasar = (jenis, kode) => !!(JENIS[jenis] && (JENIS[jenis].dim.some(d => d[0] === kode) || (jenis === 'karakter' && DIM_PL.some(d => d[0] === kode))));
+
   // Saran tindak lanjut per dimensi bawaan (dipakai di Pembahasan Survei bila indeks belum Baik)
   const SARAN = {
     bt: 'Biasakan jujur pada hal kecil, mengerjakan ulangan tanpa menyontek, dan meminta maaf saat berbuat salah.',
@@ -423,6 +438,14 @@ const Survei = (function () {
     md: 'Susun jadwal belajar sendiri, kerjakan PR dengan usaha sendiri, dan coba cara lain saat gagal sebelum menyerah.',
     bn: 'Periksa sumber sebelum percaya atau membagikan berita; biasakan bertanya "apa buktinya?" dan "apa akibatnya?".',
     kr: 'Coba satu cara baru untuk satu masalah setiap minggu dan tuangkan ide ke dalam karya kecil.',
+    pl_iman: 'Biasakan beribadah sesuai keyakinan, berkata jujur walaupun tidak diawasi, serta mengucap terima kasih dan meminta maaf dengan tulus.',
+    pl_warga: 'Patuhi tata tertib sekolah, hormati teman yang berbeda agama, suku, atau budaya, dan berani membela teman yang diejek.',
+    pl_nalar: 'Periksa sumber sebelum percaya atau membagikan berita; biasakan bertanya \"apa buktinya?\" dan \"apa akibatnya?\".',
+    pl_kreatif: 'Coba satu cara baru untuk satu masalah setiap minggu dan tuangkan ide ke dalam karya kecil.',
+    pl_kolab: 'Ambil bagian nyata dalam kerja kelompok, bagi tugas secara adil, dengarkan pendapat anggota lain, dan bantu teman yang kesulitan.',
+    pl_mandiri: 'Susun jadwal belajar sendiri, kerjakan tugas dengan usaha sendiri, dan coba cara lain saat gagal sebelum meminta bantuan.',
+    pl_sehat: 'Biasakan mencuci tangan, sarapan, tidur cukup, dan bergerak aktif secara teratur; ceritakan kepada guru BK atau orang dewasa yang dipercaya bila merasa tertekan atau tidak nyaman.',
+    pl_komunikasi: 'Latih menyampaikan pendapat dengan sopan, mendengarkan sampai selesai, dan bertanya saat belum paham; hargai teman yang berani berpendapat.',
     kp: 'Perkuat praktik mengajar: sampaikan tujuan pembelajaran, beri contoh kontekstual, ruang bertanya, dan umpan balik yang jelas pada tugas.',
     ik: 'Tinjau tata tertib antiperundungan, jalur lapor yang aman dan rahasia, pendampingan korban oleh guru BK, serta hentikan hukuman fisik dan mempermalukan.',
     kb: 'Perbanyak kegiatan lintas agama dan budaya, perlakukan siswa secara adil, dan tindak tegas ujaran yang merendahkan suku, agama, atau budaya.',
@@ -437,7 +460,15 @@ const Survei = (function () {
     gr: 'Terapkan piket kelas bergilir dengan pembagian tugas tertulis, kerja kelompok dengan peran yang jelas dan penilaian kontribusi tiap anggota, serta program tutor sebaya.',
     md: 'Biasakan siswa menulis target belajar mingguan dan jurnal belajar singkat, mengerjakan tugas tanpa pengingat berulang, dan mencoba sendiri dulu sebelum dibantu.',
     bn: 'Latih pertanyaan "apa buktinya?" dan "apa akibatnya?" pada setiap materi, sediakan 5 menit cek hoaks tiap pekan, dan minta siswa menyebut alasan serta sumber saat berpendapat.',
-    kr: 'Beri tugas terbuka dengan banyak kemungkinan jawaban, proyek karya sederhana secara rutin, dan apresiasi ide baru walau belum sempurna.'
+    kr: 'Beri tugas terbuka dengan banyak kemungkinan jawaban, proyek karya sederhana secara rutin, dan apresiasi ide baru walau belum sempurna.',
+    pl_iman: 'Biasakan doa bersama di awal dan akhir pelajaran, apresiasi kejujuran (ulangan tanpa menyontek, kotak barang temuan), serta kebiasaan mengucap terima kasih dan meminta maaf.',
+    pl_warga: 'Tegakkan aturan kelas yang disepakati bersama dan konsekuensinya secara konsisten, susun kelompok lintas latar belakang secara bergilir, dan tegaskan aturan: tidak mengejek perbedaan.',
+    pl_nalar: 'Latih pertanyaan \"apa buktinya?\" dan \"apa akibatnya?\" pada setiap materi, sediakan 5 menit cek hoaks tiap pekan, dan minta siswa menyebut alasan serta sumber saat berpendapat.',
+    pl_kreatif: 'Beri tugas terbuka dengan banyak kemungkinan jawaban, proyek karya sederhana secara rutin, dan apresiasi ide baru walau belum sempurna.',
+    pl_kolab: 'Terapkan kerja kelompok dengan peran yang jelas dan penilaian kontribusi tiap anggota, piket kelas bergilir, serta program tutor sebaya.',
+    pl_mandiri: 'Biasakan siswa menulis target belajar mingguan dan jurnal belajar singkat, mengerjakan tugas tanpa pengingat berulang, dan mencoba sendiri dulu sebelum dibantu.',
+    pl_sehat: 'Biasakan cuci tangan sebelum makan, senam atau peregangan singkat, ajakan sarapan dan membawa bekal sehat, serta sediakan jalur bercerita kepada guru BK bagi siswa yang merasa tertekan.',
+    pl_komunikasi: 'Beri kesempatan berpendapat secara bergiliran, latih presentasi singkat dan tanya jawab, ajarkan cara menyampaikan perbedaan pendapat dengan sopan, dan tegur ejekan terhadap siswa yang berpendapat.'
   };
 
   // Bangun set butir aktif: butir khusus (JSON dari ujian.survei_butir) bila valid & sejenis, jika tidak pakai bawaan.
@@ -446,10 +477,22 @@ const Survei = (function () {
     let c = null;
     if (json) { try { c = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { c = null; } }
     if (!c || c.jenis !== jenis || !Array.isArray(c.butir) || !Array.isArray(c.dim)) return dasar;
-    const dim = c.dim.filter(d => Array.isArray(d) && d[0] && d[1]).map(d => [String(d[0]), String(d[1])]);
-    const kode = new Set(dim.map(d => d[0]));
+    const dim0 = c.dim.filter(d => Array.isArray(d) && d[0] && d[1]).map(d => [String(d[0]), String(d[1])]);
+    const kode = new Set(dim0.map(d => d[0]));
+    // v43z333: paket lama berkode urutan (d1, d2, ...) diterjemahkan ke kode berbasis NAMA saat dibaca (data tersimpan tidak diubah; jawaban siswa
+    // tersimpan per butir). Dimensi bernama sama di paket berbeda jadi berkode sama; 8 dimensi Profil Lulusan dikenali (kode pl_*). Bila hasil terjemahan
+    // bentrok dengan dimensi lain di paket yang sama, kode lama dipertahankan.
+    const peta = {}, dim = [];
+    dim0.forEach(d => {
+      let k = d[0];
+      if (/^d[0-9]+$/.test(k) && !dasar.dim.some(x => x[0] === k)) {
+        const dsr = cocokDimDasar(jenis, d[1]); const baru = dsr ? dsr[0] : kodeDariNama(d[1], dim);
+        if (!dim.some(x => x[0] === baru) && !kode.has(baru)) k = baru;
+      }
+      peta[d[0]] = k; dim.push([k, d[1]]);
+    });
     const butir = c.butir.filter(b => Array.isArray(b) && /^[A-Z][0-9]{2}$/.test(b[0]) && kode.has(b[1]) && SKALA[b[2]] && b[4])
-      .map(b => [String(b[0]), String(b[1]), String(b[2]), Number(b[3]) < 0 ? -1 : 1, String(b[4]), Number(b[5]) || 0, b[6] ? String(b[6]) : '']);
+      .map(b => [String(b[0]), String(peta[b[1]]), String(b[2]), Number(b[3]) < 0 ? -1 : 1, String(b[4]), Number(b[5]) || 0, b[6] ? String(b[6]) : '']);
     if (butir.length < 5) return dasar;
     return indeksSet({ nama: dasar.nama, ikon: dasar.ikon, jenis, kustom: true, dim, butir, pasangan: Array.isArray(c.pasangan) ? c.pasangan : [], petunjuk: (c.petunjuk && typeof c.petunjuk === 'object') ? c.petunjuk : {} });
   }
@@ -1208,7 +1251,7 @@ const Survei = (function () {
   // untuk: 'siswa' (bahasa untuk siswa), 'guru' (tindak lanjut), 'kelas' (pembiasaan di kelas / tindak lanjut sekolah).
   // Sulingjar adalah penilaian siswa terhadap SEKOLAH, jadi saran sekolah tidak diberikan ke siswa (hanya catatan keamanan).
   function saranDim(jenis, kode, untuk) {
-    const dasar = JENIS[jenis] && JENIS[jenis].dim.some(d => d[0] === kode);
+    const dasar = adaDimDasar(jenis, kode);
     if (!dasar) return '';
     if (untuk === 'kelas') return (jenis === 'karakter' ? SARAN_KELAS[kode] : SARAN[kode]) || '';
     if (untuk === 'guru') return SARAN[kode] || '';
@@ -1252,7 +1295,7 @@ const Survei = (function () {
       const butir = set.butir.filter(b => b[1] === d[0]);
       let saran = '';
       if (k.kode !== 'baik') {
-        if (SARAN[d[0]] && JENIS[jenis].dim.some(dd => dd[0] === d[0]) && (jenis === 'karakter' || guru)) saran = `<p class="sv-pb-saran"><b>${guru ? 'Saran tindak lanjut' : 'Saran untuk Anda'}:</b> ${esc(SARAN[d[0]])}</p>`;
+        if (SARAN[d[0]] && adaDimDasar(jenis, d[0]) && (jenis === 'karakter' || guru)) saran = `<p class="sv-pb-saran"><b>${guru ? 'Saran tindak lanjut' : 'Saran untuk Anda'}:</b> ${esc(SARAN[d[0]])}</p>`;
         else if (!guru && d[0] === 'ik') saran = '<p class="sv-pb-saran"><b>Catatan:</b> Jika Anda pernah mengalami atau melihat hal yang tidak nyaman, ceritakan kepada guru BK, wali kelas, atau orang dewasa yang Anda percaya.</p>';
       }
       out += `<details class="sv-pb-dim" ${k.kode !== 'baik' ? 'open' : ''}><summary><span class="sv-pb-dn">${esc(d[1])} <span class="sv-hit">${(() => { const n = butir.map(b => noButir(set, b[0])); return butir.length ? 'No. ' + Math.min.apply(null, n) + (butir.length > 1 ? '–' + Math.max.apply(null, n) : '') + ' · ' + butir.length + ' butir' : ''; })()}</span></span><span class="sv-lencana" style="background:${k.latar};color:${k.warna}">${fmt(x.indeks)} · ${k.label}</span></summary>
@@ -1333,8 +1376,15 @@ const Survei = (function () {
   const F = { json: '' };
   function cocokDimDasar(jenis, nama) {
     const n = normT(nama); if (!n) return null;
-    const dsr = JENIS[jenis].dim;
-    return dsr.filter(d => { const m = normT(d[1]); return m === n || m.indexOf(n) === 0 || n.indexOf(m) === 0; })[0] || null;
+    const cocok = (daftar) => daftar.filter(d => { const m = normT(d[1]); return m === n || m.indexOf(n) === 0 || n.indexOf(m) === 0; })[0] || null;
+    return cocok(JENIS[jenis].dim) || (jenis === 'karakter' ? cocok(DIM_PL) : null);
+  }
+  // Kode dimensi untuk nama yang tidak dikenal: diturunkan dari NAMA (bukan urutan), agar dimensi yang sama di paket/berkas berbeda berkode sama.
+  function kodeDariNama(nm, dim) {
+    const slug = normT(nm).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 24);
+    let kode = slug ? 'x_' + slug : 'd' + (dim.length + 1);
+    if (dim.some(d => d[0] === kode)) kode = kode + '_' + (dim.length + 1);
+    return kode;
   }
   // Inti: susun set butir dari baris mentah. Dipakai impor Word DAN editor butir di Kelola Soal.
   // baris: [{ baris, no, nm, sk, ar, teks, hal, kode, pas, pet }] (semua teks mentah, mis. "Frekuensi", "Positif")
@@ -1360,8 +1410,8 @@ const Survei = (function () {
       const kunciNama = normT(nm); let kode = kodeDim[kunciNama];
       if (!kode) {
         const dsr = cocokDimDasar(jenis, nm);
-        kode = dsr ? dsr[0] : 'd' + (dim.length + 1);
-        if (dim.some(d => d[0] === kode)) kode = 'd' + (dim.length + 1);
+        kode = dsr ? dsr[0] : kodeDariNama(nm, dim);
+        if (dsr && dim.some(d => d[0] === kode)) kode = kodeDariNama(nm, dim);
         kodeDim[kunciNama] = kode; dim.push([kode, dsr ? dsr[1] : nm]);
       }
       const hal = parseInt(String(r.hal == null ? '' : r.hal).replace(/\D/g, ''), 10) || 0;
@@ -1390,7 +1440,10 @@ const Survei = (function () {
     await muatPustaka_('mammoth');
     const hasil = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() }, { convertImage: mammoth.images.imgElement(() => Promise.resolve({ src: '' })) });
     const dom = new DOMParser().parseFromString(hasil.value, 'text/html');
-    const teks = normT(dom.body.textContent);
+    // v43z334: jenis dikenali HANYA dari teks di luar tabel butir (judul/petunjuk). Sebelumnya seluruh isi dokumen dibaca, sehingga satu butir
+    // Karakter yang memuat kata "lingkungan belajar" membuat berkas ditolak sebagai template Sulingjar.
+    const luarTabel = dom.body.cloneNode(true); Array.from(luarTabel.querySelectorAll('table')).forEach(t => t.remove());
+    const teks = normT(luarTabel.textContent);
     let jenis = '';
     if (teks.indexOf('sulingjar') >= 0 || teks.indexOf('lingkungan belajar') >= 0) jenis = 'sulingjar';
     else if (teks.indexOf('survei karakter') >= 0) jenis = 'karakter';
@@ -1529,7 +1582,7 @@ const Survei = (function () {
   function tutupEditor() { $('modal-survei-edit').classList.add('hidden'); }
   const noDariUid = (uid) => { const i = E.rows.findIndex(r => r.uid === uid); return i >= 0 ? String(i + 1) : ''; };
   function renderEditor() {
-    const dimList = Array.from(new Set(JENIS[E.jenis].dim.map(d => d[1]).concat(E.rows.map(r => r.dim).filter(Boolean))));
+    const dimList = Array.from(new Set(JENIS[E.jenis].dim.map(d => d[1]).concat(E.jenis === 'karakter' ? DIM_PL.map(d => d[1]) : [], E.rows.map(r => r.dim).filter(Boolean))));
     $('sv-ed-dim').innerHTML = dimList.map(d => `<option value="${esc(d)}">`).join('');
     $('sv-ed-n').textContent = E.rows.length + ' butir';
     $('sv-ed-body').innerHTML = E.rows.map((r, i) => `<tr>
@@ -1607,25 +1660,89 @@ const Survei = (function () {
   function draftJson() { return F.json; }
   function pakaiBawaan() { F.json = ''; statusForm(); toast('Butir khusus lama dilepas dari ujian ini.'); }
   // Template Word dibuat LANGSUNG di browser (tidak bergantung pada berkas .docx di GitHub): tabel kolom
-  // No | Halaman | Dimensi | Skala | Arah | Pernyataan | Kode | Pasangan | Petunjuk, berisi butir bawaan sebagai contoh isian.
+  // No | Halaman | Dimensi | Skala | Arah | Pernyataan | Kode | Pasangan | Petunjuk. Karakter: contoh 8 dimensi Profil Lulusan
+  // (Rapor Pendidikan 2026) dan keempat skala; Sulingjar: butir bawaan sebagai contoh.
+  // PERHATIAN: bacaDocx() mengenali jenis template dari KATA di dokumen ("sulingjar" / "lingkungan belajar" => dianggap Sulingjar),
+  // jadi kedua frasa itu JANGAN muncul di judul/paragraf petunjuk template Karakter (sejak v43z334 teks DI DALAM tabel butir tidak lagi dibaca untuk itu).
+  // [halaman, indeks dimensi di DIM_PL, skala, arah, pernyataan, kode, no pasangan]
+  const CONTOH_KARAKTER = [
+    [1, 0, 'setuju', 1, 'Saya tetap berkata jujur walaupun tidak ada yang mengawasi.', 'IMN-01', 2],
+    [1, 0, 'setuju', -1, 'Berbohong tidak apa-apa asalkan tidak ketahuan.', 'IMN-02', 1],
+    [2, 0, 'frek', 1, 'Saya berdoa atau beribadah sesuai agama atau kepercayaan saya.', 'IMN-03', ''],
+    [2, 0, 'frek', 1, 'Saya mengucapkan terima kasih ketika menerima bantuan dari orang lain.', 'IMN-04', ''],
+    [3, 1, 'setuju', 1, 'Saya mematuhi tata tertib sekolah walaupun tidak diawasi guru.', 'KWG-01', 6],
+    [3, 1, 'setuju', -1, 'Melanggar aturan sekolah tidak masalah asalkan tidak ketahuan.', 'KWG-02', 5],
+    [4, 1, 'peng', -1, 'Saya melihat teman diejek karena perbedaan agama, suku, atau budayanya.', 'KWG-03', ''],
+    [4, 1, 'peng', -1, 'Saya sendiri pernah diejek karena perbedaan agama, suku, atau budaya saya.', 'KWG-04', ''],
+    [5, 2, 'setuju', 1, 'Saya mencari bukti sebelum mempercayai sebuah berita.', 'PNL-01', 10],
+    [5, 2, 'setuju', -1, 'Saya langsung mempercayai berita yang saya terima tanpa memeriksanya.', 'PNL-02', 9],
+    [6, 2, 'kurang', 1, 'Saya menanyakan alasan di balik sebuah pendapat sebelum menyetujuinya.', 'PNL-03', ''],
+    [6, 2, 'kurang', 1, 'Saya mempertimbangkan akibat suatu keputusan sebelum bertindak.', 'PNL-04', ''],
+    [7, 3, 'setuju', 1, 'Saya senang mencoba cara baru untuk menyelesaikan masalah.', 'KRT-01', 14],
+    [7, 3, 'setuju', -1, 'Saya hanya mau memakai cara yang sudah biasa saya lakukan.', 'KRT-02', 13],
+    [8, 3, 'frek', 1, 'Saya menuangkan ide saya menjadi karya, misalnya tulisan, gambar, atau alat sederhana.', 'KRT-03', ''],
+    [8, 3, 'frek', 1, 'Saya mencoba cara lain ketika cara pertama gagal.', 'KRT-04', ''],
+    [9, 4, 'setuju', 1, 'Saya mau bekerja sama dengan semua anggota kelompok.', 'KLB-01', 18],
+    [9, 4, 'setuju', -1, 'Dalam kerja kelompok, lebih baik saya mengerjakan sendiri tanpa melibatkan anggota lain.', 'KLB-02', 17],
+    [10, 4, 'frek', 1, 'Saya membagi tugas secara adil saat bekerja kelompok.', 'KLB-03', 20],
+    [10, 4, 'frek', -1, 'Saya membiarkan teman sekelompok mengerjakan semua tugas.', 'KLB-04', 19],
+    [11, 5, 'setuju', 1, 'Saya mengerjakan tugas dan PR dengan usaha sendiri.', 'KMD-01', 22],
+    [11, 5, 'setuju', -1, 'Saya hanya mengerjakan tugas kalau ada yang membantu atau menyuruh.', 'KMD-02', 21],
+    [12, 5, 'kurang', 1, 'Saya mampu mengatur waktu belajar saya sendiri.', 'KMD-03', ''],
+    [12, 5, 'kurang', 1, 'Saya berani mengambil keputusan sendiri untuk hal yang menjadi tanggung jawab saya.', 'KMD-04', ''],
+    [13, 6, 'setuju', 1, 'Saya mencuci tangan sebelum makan.', 'KSH-01', 26],
+    [13, 6, 'setuju', -1, 'Mencuci tangan sebelum makan itu tidak penting.', 'KSH-02', 25],
+    [14, 6, 'frek', 1, 'Saya berolahraga atau bergerak aktif beberapa kali dalam seminggu.', 'KSH-03', ''],
+    [14, 6, 'frek', -1, 'Saya melewatkan sarapan.', 'KSH-04', ''],
+    [15, 7, 'setuju', 1, 'Saya berani menyampaikan pendapat dengan sopan di depan kelas.', 'KMN-01', 30],
+    [15, 7, 'setuju', -1, 'Saya lebih baik diam walaupun tidak setuju dengan pendapat teman.', 'KMN-02', 29],
+    [16, 7, 'peng', -1, 'Saya pernah ditertawakan ketika menyampaikan pendapat.', 'KMN-03', ''],
+    [16, 7, 'peng', -1, 'Saya pernah dibentak ketika menyampaikan pendapat.', 'KMN-04', '']
+  ];
+  function barisContohKarakter() {
+    const pet = {};
+    return CONTOH_KARAKTER.map((c, i) => {
+      const p = pet[c[0]] ? '' : (pet[c[0]] = PETUNJUK_DEF[c[2]]);
+      return [String(i + 1), String(c[0]), DIM_PL[c[1]][1], SK_LABEL[c[2]], c[3] < 0 ? 'Negatif' : 'Positif', c[4], c[5], c[6] ? String(c[6]) : '', p];
+    });
+  }
+  function barisBawaanTemplate(J) {
+    const baris = setKeRows(J);
+    const noUid = {}; baris.forEach((r, i) => { noUid[r.uid] = String(i + 1); });
+    return baris.map((r, i) => [String(i + 1), String(r.hal || ''), r.dim, SK_LABEL[r.sk] || '', r.ar < 0 ? 'Negatif' : 'Positif', r.teks, r.kode || '', r.pasUid ? (noUid[r.pasUid] || '') : '', r.pet || '']);
+  }
+  function itemsTemplate(jenis, rows) {
+    const J = JENIS[jenis]; const kar = jenis === 'karakter';
+    const skl = (k) => SK_LABEL[k] + ': ' + SKALA[k].map((t, i) => (i + 1) + ' = ' + t).join(' | ');
+    const dimTeks = DIM_PL.map(d => d[1]).join('; ');
+    return [
+      { text: 'TEMPLATE ' + J.nama.toUpperCase() + ' — CBT Online', heading: true },
+      { text: 'Isi tabel di bawah: SATU BARIS = SATU BUTIR PERNYATAAN. Jangan mengubah baris judul kolom. ' + (kar ? 'Butir yang tertulis adalah CONTOH untuk 8 dimensi Profil Lulusan (Rapor Pendidikan 2026) dan keempat skala; ' : 'Butir yang tertulis adalah contoh bawaan; ') + 'ubah, hapus, atau tambah baris sesuai kebutuhan (minimal 5, maksimal 99 butir).' },
+      { text: 'KETERANGAN KOLOM', bold: true },
+      { text: 'No: nomor urut butir. Kolom Pasangan merujuk ke angka di kolom ini.' },
+      { text: 'Dimensi: nama kelompok butir. Ketik PERSIS sama untuk butir yang satu dimensi (huruf besar/kecil dan spasi ganda tidak dibedakan, tetapi salah ketik dianggap dimensi lain).' + (kar ? ' Delapan nama contoh dikenali otomatis oleh aplikasi sehingga nilai dan saran tindak lanjutnya konsisten: ' + dimTeks + '. Nama lain tetap boleh dipakai sebagai dimensi tambahan, tetapi tanpa saran tindak lanjut bawaan.' : '') },
+      { text: 'Skala: Setuju, Kurang, Frekuensi, atau Pengalaman (lihat keterangan skala di bawah).' },
+      { text: 'Arah: Positif bila jawaban tertinggi berarti kondisi baik; Negatif bila jawaban tertinggi berarti kondisi buruk, sehingga skornya dibalik.' },
+      { text: 'Halaman: butir yang berurutan dengan angka Halaman yang sama (lebih dari 0) tampil bersama sebagai tabel matriks, jadi semua butir pada Halaman yang sama harus memakai Skala yang sama (jika berbeda, unggahan ditolak dengan pesan galat). Letakkan butir satu Halaman secara berurutan. Kosongkan atau isi 0 bila satu butir per layar. Petunjuk dibaca dari baris pertama pada tiap Halaman.' },
+      { text: 'Kode dan Petunjuk boleh dikosongkan. Kode: label bebas untuk butir (maksimal 40 karakter).' },
+      { text: 'KETERANGAN SKALA (pilihan jawaban yang tampil kepada siswa, urut dari skor 1 ke 4)', bold: true },
+      { text: skl('setuju') },
+      { text: skl('kurang') },
+      { text: skl('frek') },
+      { text: skl('peng') },
+      { text: 'Skor Positif = nomor pilihan (1 sampai 4). Skor Negatif DIBALIK: pilihan 1 menjadi skor 4, 2 menjadi 3, 3 menjadi 2, dan 4 menjadi 1 (5 dikurangi nomor pilihan). Nilai dimensi = (rata-rata skor − 1) ÷ 3 × 100; makin tinggi makin baik.' },
+      { text: 'Skala Pengalaman dipakai untuk kejadian yang tidak diinginkan, jadi isi Arah Negatif. Butir Pengalaman berarah Negatif yang dijawab "Beberapa kali" atau "Sering" ditandai sebagai pengalaman tidak aman agar guru dapat menindaklanjutinya secara rahasia.' },
+      { text: 'ATURAN PASANGAN', bold: true },
+      { text: 'Pasangan: isi angka kolom No dari butir lawannya, yaitu pernyataan yang maknanya berlawanan. Syarat yang diperiksa aplikasi hanya tiga: nomor itu ada, bukan butir itu sendiri, dan Arahnya berlawanan (satu Positif, satu Negatif). Pasangan TIDAK wajib berada di Halaman atau Skala yang sama: aplikasi tidak memeriksanya dan membandingkan jawaban lewat skor 1–4, bukan lewat tulisan pilihan. Saran: pasangkan butir yang berskala sama agar perbandingannya masuk akal. Cukup diisi pada salah satu butir; mengisi di kedua butir juga boleh. Pasangan hanya dipakai untuk nilai kesungguhan pengisian: pasangan yang skornya berbeda 3 atau lebih dianggap bertentangan.' },
+      { text: 'Cara memasukkan: di portal guru buka Bank Soal › Kelola Soal (kategori yang sesuai) › kartu ' + J.nama + ' › "Upload Word". Butir tersimpan di Bank Soal bersama soal kategori itu dan dipakai berulang tanpa upload ulang; bisa diubah kapan saja lewat "Edit Butir".' },
+      { table: { headers: ['No', 'Halaman', 'Dimensi', 'Skala', 'Arah', 'Pernyataan', 'Kode', 'Pasangan', 'Petunjuk'], rows, widths: [700, 1150, 2200, 1450, 950, 4350, 1100, 1200, 1938] } }
+    ];
+  }
   function unduhTemplate(jenis) {
     try {
       const J = JENIS[jenis]; if (!J) return;
       if (typeof unduhDocx_ !== 'function') { toast('Fitur unduh template belum siap. Muat ulang halaman (Ctrl+F5).', 'error'); return; }
-      const baris = setKeRows(J);
-      const noUid = {}; baris.forEach((r, i) => { noUid[r.uid] = String(i + 1); });
-      const rows = baris.map((r, i) => [
-        String(i + 1), String(r.hal || ''), r.dim, SK_LABEL[r.sk] || '', r.ar < 0 ? 'Negatif' : 'Positif', r.teks, r.kode || '',
-        r.pasUid ? (noUid[r.pasUid] || '') : '', r.pet || ''
-      ]);
-      const items = [
-        { text: 'TEMPLATE ' + J.nama.toUpperCase() + ' — CBT Online', heading: true },
-        { text: 'Isi tabel di bawah: SATU BARIS = SATU BUTIR PERNYATAAN. Jangan mengubah baris judul kolom. Butir yang tertulis adalah contoh bawaan; ubah, hapus, atau tambah baris sesuai kebutuhan (minimal 5, maksimal 99 butir).' },
-        { text: 'Dimensi: nama kelompok butir. Skala: Setuju, Kurang, Frekuensi, atau Pengalaman (semua butir pada Halaman yang sama harus memakai Skala yang sama). Arah: Positif bila jawaban tertinggi berarti kondisi baik, Negatif bila berarti kondisi buruk (skor dibalik). Halaman: angka yang sama = butir tampil bersama sebagai tabel matriks (kosongkan/0 bila satu butir per layar). Pasangan: isi No butir lain yang maknanya berlawanan (satu Positif, satu Negatif). Kode dan Petunjuk boleh kosong; Petunjuk dibaca dari baris pertama pada tiap Halaman.' },
-        { text: 'Cara memasukkan: di portal guru buka Bank Soal › Kelola Soal (kategori yang sesuai) › kartu ' + J.nama + ' › "Upload Word". Butir tersimpan di Bank Soal bersama soal kategori itu dan dipakai berulang tanpa upload ulang; bisa diubah kapan saja lewat "Edit Butir".' },
-        { table: { headers: ['No', 'Halaman', 'Dimensi', 'Skala', 'Arah', 'Pernyataan', 'Kode', 'Pasangan', 'Petunjuk'], rows, widths: [480, 680, 2100, 1050, 860, 6300, 650, 780, 2138] } }
-      ];
-      unduhDocx_('Template ' + (jenis === 'karakter' ? 'Survei Karakter' : 'Survei Sulingjar') + '.docx', items);
+      unduhDocx_('Template ' + (jenis === 'karakter' ? 'Survei Karakter' : 'Survei Sulingjar') + '.docx', itemsTemplate(jenis, jenis === 'karakter' ? barisContohKarakter() : barisBawaanTemplate(J)));
       toast('Template ' + J.nama + ' berhasil diunduh.', 'success');
     } catch (e) { toast('Gagal membuat template: ' + e.message, 'error'); }
   }

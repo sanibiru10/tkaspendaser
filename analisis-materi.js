@@ -377,7 +377,7 @@ const AnalisisMateri = (function () {
       return '<small class="ok">Semua dimensi sudah baik</small>';
     }
     if (SS.sv && SS.sv.status === 'siap') return SS.sv.ada[k] ? '<small>Hasil belum ditampilkan guru</small>' : '<small>Belum ada hasil survei</small>';
-    return k === 'karakter' ? '<small>Enam dimensi karakter</small>' : '<small>Lingkungan belajar di sekolah</small>';
+    return k === 'karakter' ? '<small>Dimensi karakter</small>' : '<small>Lingkungan belajar di sekolah</small>';
   }
   function renderMenuSiswa(wadah, aktif) {
     const sw = SS.data;

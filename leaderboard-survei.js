@@ -118,6 +118,10 @@ const LeaderboardSurvei = (function () {
       const pf = (LB && LB.muatFoto) ? LB.muatFoto() : null, fotoSiap = !!(LB && LB._fotoSiap && LB._fotoSiap());
       await Promise.all([kerja(), kerja(), kerja(), kerja(), fotoSiap ? null : pf, window.LbKecuali ? LbKecuali.muat() : null]);
       if (fotoSiap && pf) pf.then(b => { if (b && S.dimuat) { try { render(); } catch (e) { } } });
+      // v43z332: daftar dimensi = gabungan semua paket (per kode), urut menurut ujian; sebelumnya hanya paket yang terakhir terbaca.
+      const nd = {};
+      ids.forEach(id => { const x = baru[id]; if (!x || !x.set) return; const L = nd[x.jenis] = nd[x.jenis] || []; x.set.dim.forEach(d => { if (!L.some(y => y[0] === d[0])) L.push(d); }); });
+      S.namaDim = nd;
       S.data = baru; S.dimuat = true; S.waktu = Date.now();
       if (gagal) { ok = false; toast(gagal + ' ujian gagal dimuat; data sebelumnya (jika ada) tetap dipakai.', 'error'); }
     } catch (e) {
@@ -261,7 +265,7 @@ const LeaderboardSurvei = (function () {
   const badgeKat = (n) => { const k = kat(n); return `<span class="badge" style="background:${k.latar};color:${k.warna};border:1px solid ${k.warna}">${esc(k.label)}</span>`; };
   function tipDim(dim, jenis) {
     const nama = S.namaDim[jenis]; if (!dim || !nama) return '';
-    return nama.map(d => d[1] + ': ' + fmt(dim[d[0]] && dim[d[0]].indeks)).join('\n');
+    return nama.filter(d => dim[d[0]]).map(d => d[1] + ': ' + fmt(dim[d[0]].indeks)).join('\n'); // v43z332: hanya dimensi milik set siswa itu
   }
 
   function htmlPodium(rows) {
@@ -371,8 +375,10 @@ const LeaderboardSurvei = (function () {
     try { await muatPustaka_('xlsx'); } catch (e) { toast(e.message, 'error'); return; }
     const tesList = h.g.tesList;
     const bersih = (t) => String(t).replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 50);
-    const dimK = S.namaDim.karakter || [], dimS = S.namaDim.sulingjar || [];
+    const dimAll = { k: S.namaDim.karakter || [], s: S.namaDim.sulingjar || [] };
     const buat = (rows, denganRankKelas) => {
+      // v43z332: hanya dimensi yang punya nilai pada baris yang diunduh (paket berbeda bisa punya dimensi berbeda)
+      const dimK = dimAll.k.filter(d => rows.some(r => r.dimK && r.dimK[d[0]])), dimS = dimAll.s.filter(d => rows.some(r => r.dimS && r.dimS[d[0]]));
       const head = ['Peringkat', 'Nama Siswa', 'Kelas', 'Nilai Survei Karakter', 'Nilai Sulingjar', 'Nilai Akhir Survei', 'Kategori', 'Nilai Kesungguhan', 'Keterangan'];
       if (denganRankKelas) head.push('Peringkat Kelas');
       if (h.semuaMode) { head.push('Tes Diikuti'); tesList.forEach(t => head.push(t.label + ' - Karakter', t.label + ' - Sulingjar')); }
