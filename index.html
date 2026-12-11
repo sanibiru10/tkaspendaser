@@ -37,7 +37,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap">
 <link rel="stylesheet" href="anbk.css?v=73">
 <link rel="stylesheet" href="mobile.css?v=18">
-<link rel="stylesheet" href="tombol.css?v=23">
+<link rel="stylesheet" href="tombol.css?v=26">
 <link rel="stylesheet" href="hasil-mewah.css?v=8">
 <link rel="stylesheet" href="logo-berganti.css?v=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap">
@@ -1117,6 +1117,7 @@
           <select id="ht-kelas" onchange="HasilTes.render()" title="Filter per kelas"><option value="">Semua Kelas</option></select>
           <select id="ht-saring" onchange="HasilTes.render()"><option value="">Semua siswa</option><option value="kurang">Ada materi kurang</option></select>
           <select id="ht-isi" title="Isi PDF detail"><option value="salah">PDF: soal yang belum benar saja</option><option value="semua">PDF: semua soal</option></select>
+          <label class="filter-cek" title="Keluarkan hasil tes siswa yang diblokir karena terlalu cepat dan belum disahkan guru (menunggu keputusan / tidak dihitung)"><input type="checkbox" id="ht-abaikan-cepat" checked onchange="HasilTes.pilihAbaikanCepat(this.checked)"> Abaikan siswa yang ditinjau guru</label>
           <span class="filter-info" id="ht-progres"></span>
         </div>
         <div id="ht-ringkas"></div>
@@ -1141,6 +1142,7 @@
         <div class="toolbar">
           <select id="pilih-ujian-analisis" onchange="Guru.muatAnalisisSoal()" style="max-width:320px"></select>
           <button type="button" class="secondary btn-segarkan" title="Ambil data terbaru tanpa mengubah pilihan ujian &amp; kelas" onclick="Guru.segarkan('tab-analisis', this)"><i class="fa-solid fa-rotate"></i> Segarkan</button><span class="segar-info" id="segar-info-tab-analisis" aria-live="polite"></span>
+          <label class="filter-cek" title="Keluarkan hasil tes siswa yang diblokir karena terlalu cepat dan belum disahkan guru (menunggu keputusan / tidak dihitung) dari Analisis Butir Soal dan Soal Paling Sering Salah"><input type="checkbox" id="analisis-abaikan-cepat" checked onchange="Guru.ubahAbaikanCepatAnalisis()"> Abaikan siswa yang ditinjau guru</label>
         </div>
       </div>
 
@@ -1149,6 +1151,7 @@
           <h3 style="margin:0">Analisis Butir Soal</h3>
           <button class="secondary" onclick="Guru.unduhAnalisisSoalCSV()">⬇ Unduh Excel (.xlsx)</button>
         </div>
+        <div id="info-cepat-analisis"></div>
         <div id="tabel-analisis-soal">Pilih ujian terlebih dahulu.</div>
       </div>
 
@@ -1255,6 +1258,7 @@
           <input type="search" id="pg-g-cari" placeholder="🔍 Cari nama siswa..." oninput="Perkembangan.render()" autocomplete="off">
           <select id="pg-g-urut" onchange="Perkembangan.pilihUrut(this.value)" title="Urutan siswa"><option value="turun">Urut: penurunan terbesar</option><option value="naik">Urut: kenaikan terbesar</option><option value="nilai">Urut: nilai terakhir</option><option value="nama">Urut: nama</option></select>
           <label class="filter-cek"><input type="checkbox" id="pg-g-turun" onchange="Perkembangan.render()"> Hanya yang menurun</label>
+          <label class="filter-cek" title="Keluarkan hasil tes siswa yang diblokir karena terlalu cepat dan belum disahkan guru (menunggu keputusan / tidak dihitung)"><input type="checkbox" id="pg-g-abaikan-cepat" checked onchange="Perkembangan.pilihAbaikanCepat(this.checked)"> Abaikan siswa yang ditinjau guru</label>
           <span class="filter-info" id="pg-g-info"></span>
         </div>
       </div>
@@ -2533,7 +2537,7 @@
 </div>
 
 <script src="config.js"></script>
-<script src="app.js?v=148"></script>
+<script src="app.js?v=152"></script>
 <script src="filter-pemantauan.js?v=1"></script>
 <script src="filter-siswa-mewah.js?v=5"></script>
 <script src="filter-semua-mewah.js?v=2"></script>
@@ -2545,9 +2549,9 @@
 <script src="leaderboard.js?v=14"></script>
 <script src="lb-kecuali.js?v=3"></script>
 <script src="leaderboard-survei.js?v=11"></script>
-<script src="analisis-materi.js?v=8"></script>
-<script src="perkembangan.js?v=4"></script>
-<script src="hasil-tes.js?v=11"></script>
+<script src="analisis-materi.js?v=10"></script>
+<script src="perkembangan.js?v=8"></script>
+<script src="hasil-tes.js?v=16"></script>
 <script src="rekap-ikut.js?v=2"></script>
 <script src="laporan-pdf.js?v=3"></script>
 <script src="token-siswa.js?v=11"></script>

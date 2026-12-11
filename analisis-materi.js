@@ -510,6 +510,7 @@ const AnalisisMateri = (function () {
       if (G.guruId !== state.user.id) { G.guruId = state.user.id; G.siswa = []; G.dimuat = false; G.jenis = 'semua'; G.kelas = ''; }
       const res = await api('getAnalisisMateri', { guruId: state.user.id });
       if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal memuat analisis materi.');
+      if (typeof PilihanCentang_ !== 'undefined') G.abaikanCepat = PilihanCentang_.baca('am-cepat', true); // v43z329
       G.raw = res;
       G.surveiGalat = false; G.svData = null;
       try { G.svData = await muatSurvei(); } catch (e) { G.surveiGalat = true; }
@@ -540,8 +541,9 @@ const AnalisisMateri = (function () {
     terapkanCek();
     G.siswa.sort((a, b) => String(a.nama).localeCompare(String(b.nama), 'id'));
   }
-  function pilihAbaikanCepat(v) { G.abaikanCepat = !!v; if (G.raw) { bangun(); render(); } }
+  function pilihAbaikanCepat(v) { G.abaikanCepat = !!v; if (typeof PilihanCentang_ !== 'undefined') PilihanCentang_.simpan('am-cepat', v); if (G.raw) { bangun(); render(); } }
   function htmlInfoCepat() {
+    if (G.raw && G.raw.cpDidukung !== true && G.abaikanCepat) return '<div class="am-info" style="margin-top:.6rem">⚠ Server belum diperbarui ke v43z324, jadi pilihan <b>Abaikan siswa yang ditinjau guru</b> belum berlaku di menu ini. Deploy ulang fungsi <b>cbt-api</b> agar berfungsi.</div>'; // v43z330: server lama
     if (!G.nCepat) return '';
     return `<div class="am-info" style="margin-top:.6rem"><i class="fa-solid fa-user-clock"></i> ${G.nCepat} hasil tes dari ${G.cpSiswa.size} siswa sedang <b>ditinjau guru</b> (diblokir karena terlalu cepat, belum disahkan) — `
       + (G.abaikanCepat ? '<b>tidak diikutkan</b> dalam analisis. Hapus centang <b>Abaikan siswa yang ditinjau guru</b> untuk mengikutkannya.' : '<b>diikutkan</b> dalam analisis dan ditandai <b>⏳</b>.') + `</div>`;

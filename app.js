@@ -162,9 +162,14 @@ function tampilkanBadgeMode() {
 
 // Versi lebih rapi dari unduhXlsx: lebar kolom bebas, baris judul dibekukan,
 // ada filter, dan nama file/sheet disesuaikan. Dipakai unduhan analisis.
-async function unduhXlsxRapi_(namaFile, namaSheet, headers, rows, lebarKolom) {
+// v43z330: parameter ke-6 (opsional) = daftar catatan; ditaruh di bawah data (di luar filter) setelah satu baris kosong.
+function catatanCepatExcel_(n, abaikan) {
+  n = Number(n) || 0; if (!n) return [];
+  return ['Catatan: ' + n + ' hasil tes yang ditinjau guru (diblokir karena terlalu cepat, belum disahkan) ' + (abaikan ? 'TIDAK diikutkan' : 'diikutkan') + ' dalam data ini.'];
+}
+async function unduhXlsxRapi_(namaFile, namaSheet, headers, rows, lebarKolom, catatan) {
   try { await muatPustaka_('xlsx'); } catch (e) { toast(e.message, 'error'); return false; }
-  const ws = zNilai_(XLSX.utils.aoa_to_sheet([headers, ...rows]));
+  const ws = zNilai_(XLSX.utils.aoa_to_sheet([headers, ...rows, ...(catatan && catatan.length ? [[], ...catatan.map(t => [t])] : [])]));
   ws['!cols'] = headers.map((_, i) => ({ wch: (lebarKolom && lebarKolom[i]) || 14 }));
   ws['!freeze'] = { xSplit: 0, ySplit: 1 };
   ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length, c: headers.length - 1 } }) };
@@ -3776,7 +3781,7 @@ const LocalBackend = (function () {
           }
           sesiKeluar.push(item);
         });
-        return { ok: true, ujian: Object.keys(ujianKeluar).map(k => { const x = ujianKeluar[k]; delete x._ids; return x; }), sesi: sesiKeluar, tersembunyi: Object.keys(disembunyikan).map(k => disembunyikan[k]) };
+        return { ok: true, ujian: Object.keys(ujianKeluar).map(k => { const x = ujianKeluar[k]; delete x._ids; return x; }), sesi: sesiKeluar, tersembunyi: Object.keys(disembunyikan).map(k => disembunyikan[k]), cpDidukung: !modeSiswa /* v43z330: penanda bahwa server memahami penanda cp (v43z324+) */ };
       }
       case 'getAnalisisSoal': {
         const ujian = D.ujian.find(u => u.id === data.ujianId);
@@ -3784,7 +3789,12 @@ const LocalBackend = (function () {
         const soalIds = String(ujian.soal_ids || '').split(',').filter(Boolean);
         const soalMap = {}; D.bankSoal.forEach(s => soalMap[s.id] = s);
         const siswaMap = {}; D.siswa.forEach(s => siswaMap[s.id] = s);
-        const sesiList = D.sesi.filter(s => s.ujian_id === data.ujianId && s.status !== 'berlangsung');
+        // v43z327: guru dapat mengabaikan sesi yang ditinjau (diblokir terlalu cepat & belum disahkan) lewat data.abaikanCepat
+        const cpAS_ = (s) => { try { const oc = s.cepat_json ? JSON.parse(s.cepat_json) : null; return (oc && oc.b && oc.kp !== 'sah') ? (oc.kp === 'tolak' ? 2 : 1) : 0; } catch (e) { return 0; } };
+        const sesiSemuaAS = D.sesi.filter(s => s.ujian_id === data.ujianId && s.status !== 'berlangsung');
+        const abaikanAS = !data.siswaId && (data.abaikanCepat === true || data.abaikanCepat === 'true' || data.abaikanCepat === 1 || data.abaikanCepat === '1');
+        const nCepatAS = data.siswaId ? 0 : sesiSemuaAS.filter(s => cpAS_(s)).length;
+        const sesiList = abaikanAS ? sesiSemuaAS.filter(s => !cpAS_(s)) : sesiSemuaAS;
         const totalPeserta = sesiList.length;
 
         const agregat = {};
@@ -3810,7 +3820,7 @@ const LocalBackend = (function () {
             else { status = 'salah'; agregat[sid].salah++; }
             detail[sid] = status;
           });
-          return { siswaId: sesi.siswa_id, nama: siswa.nama || '(tidak dikenal)', kelas: siswa.kelas || '-', nilai: sesi.nilai, lulus: sesi.lulus, jawabanDetail: detail };
+          return { siswaId: sesi.siswa_id, nama: siswa.nama || '(tidak dikenal)', kelas: siswa.kelas || '-', nilai: sesi.nilai, lulus: sesi.lulus, jawabanDetail: detail, cp: (!data.siswaId && cpAS_(sesi)) || undefined };
         });
 
         const analisisSoal = soalIds.map((sid, i) => {
@@ -3833,7 +3843,7 @@ const LocalBackend = (function () {
           };
         });
 
-        return { ok: true, totalPeserta, soal: analisisSoal, siswa: jawabanSiswa };
+        return { ok: true, totalPeserta, soal: analisisSoal, siswa: jawabanSiswa, nCepat: nCepatAS, abaikanCepat: abaikanAS };
       }
       case 'getLogPelanggaran': {
         let logs = clone(D.log);
@@ -4664,6 +4674,27 @@ function rtRenderUlang_(el) {
   rtTampilkanRumus_(el);
 }
 
+// v43z329: pilihan centang "Abaikan siswa yang ditinjau guru" diingat per guru di browser ini (localStorage; bila tidak tersedia
+// tetap diingat selama halaman terbuka). Bawaan: tercentang.
+const PilihanCentang_ = {
+  _guru: null, _mem: {},
+  DAFTAR: [['am-cepat', 'am-g-abaikan-cepat'], ['ht-cepat', 'ht-abaikan-cepat'], ['pg-cepat', 'pg-g-abaikan-cepat'], ['soal-cepat', 'analisis-abaikan-cepat']],
+  idGuru() { return (typeof state !== 'undefined' && state.user && state.user.role !== 'siswa' && state.user.id) || ''; },
+  kunci(nama) { return 'cbt_pilihan_' + nama + '_' + this.idGuru(); },
+  baca(nama, bawaan) {
+    if (Object.prototype.hasOwnProperty.call(this._mem, nama)) return this._mem[nama];
+    try { const v = localStorage.getItem(this.kunci(nama)); if (v === '1') return true; if (v === '0') return false; } catch (e) { /* localStorage tidak tersedia */ }
+    return bawaan;
+  },
+  simpan(nama, nilai) { this._mem[nama] = !!nilai; try { localStorage.setItem(this.kunci(nama), nilai ? '1' : '0'); } catch (e) { /* abaikan */ } },
+  // dipanggil tiap pindah tab guru: setelah ganti akun, tampilan centang disesuaikan dengan pilihan guru yang sedang masuk
+  pulihSemua() {
+    const id = this.idGuru(); if (!id || this._guru === id) return;
+    this._guru = id; this._mem = {};
+    this.DAFTAR.forEach(([nama, elId]) => { const c = document.getElementById(elId); if (c) c.checked = this.baca(nama, true); });
+  }
+};
+
 const UI = {
   // ---------------- Rich text toolbar (Pertanyaan & Opsi Jawaban) ----------------
   // Satu toolbar dipakai bersama untuk semua kotak ber-class "rich-editable"
@@ -4820,6 +4851,7 @@ const UI = {
   },
 
   gantiTabGuru(tabId) {
+    try { PilihanCentang_.pulihSemua(); } catch (e) { /* v43z329 */ }
     document.querySelectorAll('#guru-portal .nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
     // HP: judul top bar + tab aktif di bottom navigation mengikuti halaman.
     const spanAktif = document.querySelector('#guru-portal .nav-tab[data-tab="' + tabId + '"] span');
@@ -7654,8 +7686,14 @@ const Guru = {
     const contSoal = document.getElementById('tabel-analisis-soal');
     const contJawaban = document.getElementById('tabel-analisis-jawaban');
     if (!ujianId) { contSoal.innerHTML = 'Pilih ujian terlebih dahulu.'; contJawaban.innerHTML = ''; return false; }
-    const res = await api('getAnalisisSoal', { ujianId });
+    const seqAS = Guru._asSeq = (Guru._asSeq || 0) + 1; // v43z328: abaikan balasan lama bila ujian/centang diganti cepat-cepat
+    const pintaAbaikan = Guru.abaikanCepatAnalisis_();
+    const res = await api('getAnalisisSoal', { ujianId, abaikanCepat: pintaAbaikan });
+    if (seqAS !== Guru._asSeq) return false;
     if (!res.ok) return gagalMuat_(contSoal, 'Gagal memuat: ' + res.error);
+    // v43z328: server lama (belum v43z327) tidak mengembalikan penanda abaikanCepat -> beri tahu bahwa pilihan belum berlaku
+    state.guru._analisisCepat = { n: Number(res.nCepat) || 0, abaikan: !!res.abaikanCepat, lama: pintaAbaikan && res.abaikanCepat === undefined };
+    Guru.renderInfoCepatAnalisis();
     state.guru._analisisSoal = res.soal;
     state.guru._analisisSiswa = res.siswa;
     state.guru._analisisTotalPeserta = res.totalPeserta;
@@ -7664,6 +7702,23 @@ const Guru = {
     Guru.renderAnalisisJawaban();
     if ((document.getElementById('cakupan-sering-salah') || {}).value === 'ujian') Guru.muatSoalSeringSalah(); // v43z202
     return true;
+  },
+
+  // v43z327: pilihan "Abaikan siswa yang ditinjau guru" (bawaan tercentang) untuk Analisis Soal & Soal Paling Sering Salah
+  abaikanCepatAnalisis_() { const c = document.getElementById('analisis-abaikan-cepat'); return c ? !!c.checked : true; },
+  renderInfoCepatAnalisis() {
+    const w = document.getElementById('info-cepat-analisis'); if (!w) return;
+    const c = state.guru._analisisCepat || { n: 0, abaikan: false };
+    if (c.lama) { w.innerHTML = '<div style="margin:.2rem 0 .8rem;padding:.55rem .8rem;border-left:4px solid #d9962b;background:rgba(217,150,43,.12);border-radius:8px;font-size:.88rem">⚠ Server belum diperbarui ke v43z327, jadi pilihan <b>Abaikan siswa yang ditinjau guru</b> belum berlaku di menu ini. Deploy ulang fungsi <b>cbt-api</b> agar berfungsi.</div>'; return; }
+    w.innerHTML = c.n ? `<div style="margin:.2rem 0 .8rem;padding:.55rem .8rem;border-left:4px solid #8a94a6;background:rgba(138,148,166,.12);border-radius:8px;font-size:.88rem">⏳ ${c.n} hasil tes pada ujian ini sedang <b>ditinjau guru</b> (diblokir karena terlalu cepat, belum disahkan) — ` +
+      (c.abaikan ? '<b>tidak diikutkan</b> dalam analisis. Hapus centang <b>Abaikan siswa yang ditinjau guru</b> untuk mengikutkannya.' : '<b>diikutkan</b> dan siswanya ditandai <b>⏳</b>.') + '</div>' : '';
+  },
+  ubahAbaikanCepatAnalisis() {
+    try { PilihanCentang_.simpan('soal-cepat', Guru.abaikanCepatAnalisis_()); } catch (e) { /* v43z329 */ }
+    const sel = document.getElementById('pilih-ujian-analisis');
+    if (sel && sel.value) { Guru.muatAnalisisSoal(); return; } // ikut memuat ulang Sering Salah bila cakupannya "ujian"
+    const cak = (document.getElementById('cakupan-sering-salah') || {}).value;
+    if (cak && cak !== 'ujian') Guru.muatSoalSeringSalah();
   },
 
   renderAnalisisSoal() {
@@ -7704,7 +7759,8 @@ const Guru = {
     if (cakupan === 'ujian' && !ujianId) { state.guru._seringSalah = null; cont.innerHTML = '<p class="subtitle">Pilih ujian di atas terlebih dahulu.</p>'; return false; }
     const seq = Guru._ssSeq = (Guru._ssSeq || 0) + 1; // abaikan balasan lama bila cakupan diganti cepat-cepat
     cont.innerHTML = '<p class="subtitle">Memuat...</p>';
-    const res = await api('getSoalSeringSalah', cakupan === 'ujian' ? { ujianId, guruId: state.user.id } : { jenis: cakupan, guruId: state.user.id });
+    const abaikanCp = Guru.abaikanCepatAnalisis_();
+    const res = await api('getSoalSeringSalah', cakupan === 'ujian' ? { ujianId, guruId: state.user.id, abaikanCepat: abaikanCp } : { jenis: cakupan, guruId: state.user.id, abaikanCepat: abaikanCp });
     if (seq !== Guru._ssSeq) return false;
     if (!res.ok) return gagalMuat_(cont, 'Gagal memuat: ' + res.error);
     state.guru._seringSalah = res;
@@ -7745,7 +7801,7 @@ const Guru = {
         <td style="min-width:120px"><strong>${persen}%</strong><div style="background:#e8e8e8;border-radius:6px;height:7px;margin-top:4px"><div style="width:${Math.min(100, persen)}%;height:7px;border-radius:6px;background:${warna}"></div></div></td>
       </tr>`;
     }).join('');
-    cont.innerHTML = `<p class="subtitle">Cakupan: <strong>${namaCakupan}</strong>${banyakUjian ? ' (' + res.jumlahUjian + ' ujian)' : ''}, dari <strong>${res.totalPeserta}</strong> pengerjaan yang sudah selesai.
+    cont.innerHTML = `<p class="subtitle">Cakupan: <strong>${namaCakupan}</strong>${banyakUjian ? ' (' + res.jumlahUjian + ' ujian)' : ''}, dari <strong>${res.totalPeserta}</strong> pengerjaan yang sudah selesai.${(res.abaikanCepat === undefined && Guru.abaikanCepatAnalisis_()) ? ' <span style="color:#b7791f">⚠ Server belum diperbarui (v43z327): pilihan abaikan belum berlaku.</span>' : ''}${res.nCepat ? ` <span title="Diblokir karena terlalu cepat, belum disahkan guru">⏳ ${res.nCepat} pengerjaan yang ditinjau guru ${res.abaikanCepat ? '<b>tidak diikutkan</b>' : '<b>diikutkan</b>'}.</span>` : ''}
         Menampilkan ${data.length} dari ${semua.length} soal, diurutkan dari yang paling banyak belum benar.</p>
       <table class="ledger"><thead><tr>
         <th>#</th><th>Pertanyaan</th><th>${banyakUjian ? 'Ujian' : 'No'}</th><th>Topik</th><th>Tipe</th><th>Peserta</th><th>Benar</th><th>Sebagian</th><th>Salah</th><th>Kosong</th><th>% Belum Benar</th>
@@ -7761,7 +7817,7 @@ const Guru = {
     const rows = data.map((s, i) => [i + 1, String(s.ujian || ''), s.nomor, String(teksSoalPolos_(s.pertanyaan)), String(s.topik || ''), labelTipe(s.tipe),
       Number(s.peserta) || 0, Number(s.benar) || 0, Number(s.sebagian) || 0, Number(s.salah) || 0, Number(s.kosong) || 0, Number(s.persenBelumBenar) || 0, Number(s.persenSalah) || 0]);
     const nama = cakupan === 'ujian' ? namaUjianUntukFile_('pilih-ujian-analisis') : cakupan;
-    const ok = await unduhXlsxRapi_('soal-sering-salah-' + nama + '.xlsx', 'Soal Sering Salah', headers, rows, [10, 30, 9, 60, 24, 16, 9, 9, 15, 9, 9, 20, 16]);
+    const ok = await unduhXlsxRapi_('soal-sering-salah-' + nama + '.xlsx', 'Soal Sering Salah', headers, rows, [10, 30, 9, 60, 24, 16, 9, 9, 15, 9, 9, 20, 16], catatanCepatExcel_(res.nCepat, res.abaikanCepat));
     if (ok) toast(`${rows.length} soal berhasil diunduh.`, 'success');
   },
 
@@ -7779,7 +7835,7 @@ const Guru = {
       ];
     });
     const ok = await unduhXlsxRapi_('analisis-soal-' + namaUjianUntukFile_('pilih-ujian-analisis') + '.xlsx', 'Analisis Soal', headers, rows,
-      [5, 60, 16, 22, 12, 20, 12, 13, 15, 26]);
+      [5, 60, 16, 22, 12, 20, 12, 13, 15, 26], catatanCepatExcel_((state.guru._analisisCepat || {}).n, (state.guru._analisisCepat || {}).abaikan));
     if (ok) toast(`Analisis ${rows.length} soal berhasil diunduh.`, 'success');
   },
 
@@ -7797,7 +7853,7 @@ const Guru = {
         <th>Nama</th><th>Kelas</th><th>Nilai</th>` + soalList.map(s => `<th title="${escapeHtml_(teksSoalPolos_(s.pertanyaan))}">No ${s.nomor}</th>`).join('') + `
       </tr></thead><tbody>` +
       siswaList.map(sw => `<tr>
-        <td>${escapeHtml_(sw.nama)}</td><td>${escapeHtml_(sw.kelas)}</td><td><strong>${fmtNilai_(sw.nilai)}</strong></td>` +
+        <td>${escapeHtml_(sw.nama)}${sw.cp ? ' <span title="Hasil tes ini sedang ditinjau guru (terlalu cepat, belum disahkan) — ikut dihitung" style="cursor:help">⏳</span>' : ''}</td><td>${escapeHtml_(sw.kelas)}</td><td><strong>${fmtNilai_(sw.nilai)}</strong></td>` +
         soalList.map(s => `<td>${simbol[sw.jawabanDetail[s.soalId]] || simbol.kosong}</td>`).join('') + `
       </tr>`).join('') + `</tbody></table></div>`;
   },
@@ -7807,17 +7863,18 @@ const Guru = {
     const siswaList = (state.guru._analisisSiswa || []).filter(sw => cocokFilterSiswa_(sw, 'kelas-analisis', 'cari-analisis'));
     if (siswaList.length === 0) { toast('Tidak ada data untuk diunduh.', 'error'); return; }
     const labelSimbol = { benar: 'Benar', sebagian: 'Sebagian', salah: 'Salah', kosong: 'Kosong', na: 'Kosong' };
-    const headers = ['No', 'Nama', 'Kelas', 'Nilai', ...soalList.map(s => 'No ' + s.nomor)];
+    const adaCp = siswaList.some(sw => sw.cp); // v43z327: kolom keputusan hanya bila ada siswa ditinjau yang ikut diunduh
+    const headers = ['No', 'Nama', 'Kelas', 'Nilai', ...soalList.map(s => 'No ' + s.nomor), ...(adaCp ? ['Keputusan Guru'] : [])];
     const urut = [...siswaList].sort((a, b) =>
       String(a.kelas || '').localeCompare(String(b.kelas || ''), 'id', { numeric: true }) ||
       String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
     const rows = urut.map((sw, i) => {
       const nilai = Number(sw.nilai);
       return [i + 1, sw.nama || '', sw.kelas || '', isNaN(nilai) ? sw.nilai : nilai,
-        ...soalList.map(s => labelSimbol[sw.jawabanDetail[s.soalId]] || 'Kosong')];
+        ...soalList.map(s => labelSimbol[sw.jawabanDetail[s.soalId]] || 'Kosong'), ...(adaCp ? [sw.cp === 2 ? 'Tidak dihitung' : sw.cp ? 'Menunggu keputusan' : ''] : [])];
     });
     const ok = await unduhXlsxRapi_('analisis-jawaban-' + namaUjianUntukFile_('pilih-ujian-analisis') + '.xlsx', 'Analisis Jawaban', headers, rows,
-      [5, 30, 10, 8, ...soalList.map(() => 9)]);
+      [5, 30, 10, 8, ...soalList.map(() => 9), ...(adaCp ? [20] : [])], catatanCepatExcel_((state.guru._analisisCepat || {}).n, (state.guru._analisisCepat || {}).abaikan));
     if (ok) toast(`Analisis jawaban ${rows.length} siswa berhasil diunduh.`, 'success');
   },
 

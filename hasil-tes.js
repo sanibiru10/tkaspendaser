@@ -9,6 +9,8 @@
    v3   : PDF/ZIP per kelas lebih cepat (permintaan massal), ZIP satu PDF per siswa, tabel rata-rata per SUB MATERI, tombol
           "Kelompok Remedial" (daftar remedial per materi + kelompok belajar, bisa dicetak).
    Ambang: < 60% kurang, 60-79% cukup, >= 80% baik. Bila ujian dikerjakan lebih dari sekali dipakai percobaan terakhir.
+   v43z325: centang "Abaikan siswa yang ditinjau guru" (bawaan tercentang) — hasil tes yang diblokir terlalu cepat & belum disahkan
+           (penanda cp dari server v43z324) tidak ikut dihitung di tabel, rata-rata, Excel, PDF, dan Kelompok Remedial.
    Dimuat SETELAH app.js, survei.js, analisis-materi.js.
    ============================================================================ */
 'use strict';
@@ -19,7 +21,9 @@ const HasilTes = (function () {
   const TH_KURANG = 60, TH_BAIK = 80;
   const lv = (p) => p < TH_KURANG ? 'kurang' : (p < TH_BAIK ? 'cukup' : 'baik');
   const LAB = { kurang: 'Perlu diperkuat', cukup: 'Cukup', baik: 'Sudah baik' };
-  const G = { daftar: [], ujianId: '', judul: '', jenis: '', soalLabel: {}, soalSub: {}, materi: [], rows: [], subDaftar: [], cache: new Map(), memuat: false, sibuk: false, tanpaBatch: false };
+  const G = { daftar: [], ujianId: '', judul: '', jenis: '', soalLabel: {}, soalSub: {}, materi: [], rows: [], subDaftar: [], cache: new Map(), memuat: false, sibuk: false, tanpaBatch: false,
+    // v43z325: hasil tes siswa yang diblokir terlalu cepat & belum disahkan guru (penanda cp dari server)
+    raw: null, abaikanCepat: true, nCepat: 0, cpSiswa: new Set() };
   const SEP = '\u0001';
   const D = { idx: -1, daftar: [], items: [], filter: 'salah', token: 0 };
 
@@ -187,7 +191,7 @@ const HasilTes = (function () {
       const top = [...per.values()].map(T => { T.persen = T.max ? T.got / T.max * 100 : 0; T.level = lv(T.persen); return T; });
       const peta = {}; top.forEach(T => { peta[T.label] = T; });
       const subPeta = {}; subAgg.forEach((S, kS) => { const pr = S.max ? S.got / S.max * 100 : 0; subPeta[kS] = { persen: pr, n: S.n, benar: S.benar, level: lv(pr) }; });
-      G.rows.push({ sesiId: s.id, id: s.si, nama: s.nm, kelas: s.kl || '-', nilai: Number(s.nl) || 0, selesai: s.sl, top, peta, subPeta, benar: b, sebagian: p, salah: sl, kosong: k,
+      G.rows.push({ sesiId: s.id, id: s.si, cp: s.cp || 0, nama: s.nm, kelas: s.kl || '-', nilai: Number(s.nl) || 0, selesai: s.sl, top, peta, subPeta, benar: b, sebagian: p, salah: sl, kosong: k,
         kurang: top.filter(T => T.level === 'kurang').sort((a, c) => a.persen - c.persen), cukup: top.filter(T => T.level === 'cukup'), baik: top.filter(T => T.level === 'baik').sort((a, c) => c.persen - a.persen) });
     });
     G.rows.sort((a, c) => String(a.kelas).localeCompare(String(c.kelas), 'id', { numeric: true }) || String(a.nama).localeCompare(String(c.nama), 'id', { sensitivity: 'base' }));
@@ -203,18 +207,44 @@ const HasilTes = (function () {
       if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal memuat.');
       G.ujianId = id; G.cache = new Map(); G.tanpaBatch = false;
       const u = G.daftar.find(x => x.id === id) || {}; G.judul = u.judul || ''; G.jenis = u._j || '';
-      olah(res);
-      const kl = Array.from(new Set(G.rows.map(r => r.kelas))).sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
-      const sk = $('ht-kelas'), lama = sk.value;
-      sk.innerHTML = '<option value="">Semua Kelas</option>' + kl.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
-      if (kl.indexOf(lama) >= 0) sk.value = lama;
-      render();
+      G.abaikanCepat = (typeof PilihanCentang_ !== 'undefined') ? PilihanCentang_.baca('ht-cepat', true) : G.abaikanCepat; // v43z329
+      G.raw = res;
+      susun();
       return true;
     } catch (e) {
       cont.innerHTML = `<p class="subtitle" style="color:var(--c-danger)">${esc((e && e.message) || 'Gagal memuat.')}</p>`;
       return false;
     } finally { G.memuat = false; }
   }
+
+  // v43z325: susun ulang dari data mentah (tanpa memuat ulang server) sesuai pilihan "Abaikan siswa yang ditinjau guru"
+  function susun() {
+    const res = G.raw || { ujian: [], sesi: [] };
+    // v43z326: ingat siswa yang sedang dibuka di jendela detail, supaya jendela ikut menyesuaikan setelah daftar disusun ulang
+    const mDet = $('modal-ht-detail'); const sesiBuka = (mDet && !mDet.classList.contains('hidden') && D.daftar[D.idx]) ? String(D.daftar[D.idx].sesiId) : null;
+    const cp = (res.sesi || []).filter(x => x && x.cp);
+    G.nCepat = cp.length; G.cpSiswa = new Set(cp.map(x => String(x.si)));
+    const pakai = G.abaikanCepat && cp.length ? Object.assign({}, res, { sesi: (res.sesi || []).filter(x => !(x && x.cp)) }) : res;
+    olah(pakai);
+    const kl = Array.from(new Set(G.rows.map(r => r.kelas))).sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+    const sk = $('ht-kelas'), lama = sk.value;
+    sk.innerHTML = '<option value="">Semua Kelas</option>' + kl.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+    if (kl.indexOf(lama) >= 0) sk.value = lama;
+    render();
+    if (sesiBuka !== null) {
+      D.daftar = saring(); D.idx = D.daftar.findIndex(r => String(r.sesiId) === sesiBuka);
+      if (D.idx < 0) { D.daftar = G.rows; D.idx = D.daftar.findIndex(r => String(r.sesiId) === sesiBuka); }
+      if (D.idx < 0) { tutup(); try { toast('Jendela detail ditutup karena hasil tes siswa tersebut berubah mengikuti pilihan "Abaikan siswa yang ditinjau guru".', 'info'); } catch (e) { } } else isiDetail();
+    }
+  }
+  function pilihAbaikanCepat(v) { G.abaikanCepat = !!v; if (typeof PilihanCentang_ !== 'undefined') PilihanCentang_.simpan('ht-cepat', v); if (G.raw && G.ujianId) susun(); }
+  function htmlInfoCepat() {
+    if (G.raw && G.raw.cpDidukung !== true && G.abaikanCepat) return '<div class="am-info" style="margin:.4rem 0">⚠ Server belum diperbarui ke v43z324, jadi pilihan <b>Abaikan siswa yang ditinjau guru</b> belum berlaku di menu ini. Deploy ulang fungsi <b>cbt-api</b> agar berfungsi.</div>'; // v43z330: server lama
+    if (!G.nCepat) return '';
+    return `<div class="am-info" style="margin:.4rem 0"><i class="fa-solid fa-user-clock"></i> ${G.nCepat} hasil tes dari ${G.cpSiswa.size} siswa pada ujian ini sedang <b>ditinjau guru</b> (diblokir karena terlalu cepat, belum disahkan) — `
+      + (G.abaikanCepat ? '<b>tidak diikutkan</b> dalam hasil di bawah. Hapus centang <b>Abaikan siswa yang ditinjau guru</b> untuk mengikutkannya.' : '<b>diikutkan</b> dan ditandai <b>⏳</b>.') + `</div>`;
+  }
+  const tandaCepat = (r) => r.cp ? ` <span class="am-cek" title="Hasil tes ini sedang ditinjau guru (terlalu cepat, belum disahkan) — ikut dihitung">⏳</span>` : '';
 
   function saring(abaikanCari) {
     const kls = $('ht-kelas').value, q = abaikanCari ? '' : ($('ht-cari').value || '').toLowerCase().trim(), sr = abaikanCari ? '' : $('ht-saring').value;
@@ -247,7 +277,7 @@ const HasilTes = (function () {
   function render() {
     const cont = $('ht-tabel'), ring = $('ht-ringkas'); if (!G.ujianId) return;
     const rows = saring();
-    if (!rows.length) { ring.innerHTML = ''; cont.innerHTML = '<p class="subtitle">Belum ada siswa yang selesai mengerjakan ujian ini pada filter ini.</p>'; return; }
+    if (!rows.length) { ring.innerHTML = htmlInfoCepat(); cont.innerHTML = '<p class="subtitle">Belum ada siswa yang selesai mengerjakan ujian ini pada filter ini.</p>'; return; }
     const nm = rows.map(r => r.nilai);
     const stat = G.materi.map(lb => { const v = rows.map(r => r.peta[lb]).filter(Boolean); const p = rata(v.map(T => T.persen)); return { lb, p, nKurang: v.filter(T => T.level === 'kurang').length, n: v.length }; }).filter(x => x.p !== null);
     const kartu = stat.map(x => { const l = lv(x.p); const w = l === 'kurang' ? '#d6455d' : (l === 'cukup' ? '#dc8f12' : '#229a66'); return `<div class="sv-kartu"><div class="sv-kartu-t">${esc(x.lb)}</div><div class="sv-kartu-n" style="color:${w}">${bulat(x.p)}%</div><div class="sv-bar-b"><i style="width:${bulat(x.p)}%;background:${w}"></i></div><span class="sv-lencana" style="background:${w}22;color:${w}">${LAB[l]}</span><div style="font-size:.72rem;color:var(--c-muted);margin-top:.2rem">${x.nKurang} dari ${x.n} siswa kurang</div></div>`; }).join('');
@@ -265,7 +295,7 @@ const HasilTes = (function () {
       const barisMateri = stat.map(x => `<tr><td>${esc(x.lb)}</td>${kl.map(k => { const v = perK(k).map(r => r.peta[x.lb]).filter(Boolean); return `<td>${v.length ? chipP(rata(v.map(T => T.persen)), x.lb + ' — kelas ' + k) : '–'}</td>`; }).join('')}<td>${chipP(x.p, x.lb + ' — semua kelas')}</td></tr>`).join('');
       perKelas = `<div class="sv-kelas"><b>Rata-rata penguasaan materi per kelas</b><div class="table-wrap"><table class="data-table ht-kls-tbl"><thead><tr><th>Materi</th>${thK}<th>Semua</th></tr></thead><tbody>${barisRingkas}${barisMateri}</tbody></table></div></div>`;
     }
-    ring.innerHTML = `<div class="sv-info"><span><b>${rows.length}</b> siswa</span><span>Rata-rata nilai <b>${f1(rata(nm))}</b></span><span>Tertinggi <b>${f1(Math.max.apply(null, nm))}</b></span><span>Terendah <b>${f1(Math.min.apply(null, nm))}</b></span><span><b>${rows.filter(r => r.kurang.length).length}</b> siswa punya materi kurang</span></div><div class="sv-kartu-wrap">${kartu}</div>${ev}${perKelas}${htmlSubMateri(rows, kelasList)}<p class="subtitle" style="margin:.4rem 0">Penguasaan materi = skor diperoleh / skor maksimal soal pada materi itu. Kurang &lt; ${TH_KURANG}%, cukup ${TH_KURANG}–${TH_BAIK - 1}%, baik ≥ ${TH_BAIK}%.</p>`;
+    ring.innerHTML = htmlInfoCepat() + `<div class="sv-info"><span><b>${rows.length}</b> siswa</span><span>Rata-rata nilai <b>${f1(rata(nm))}</b></span><span>Tertinggi <b>${f1(Math.max.apply(null, nm))}</b></span><span>Terendah <b>${f1(Math.min.apply(null, nm))}</b></span><span><b>${rows.filter(r => r.kurang.length).length}</b> siswa punya materi kurang</span></div><div class="sv-kartu-wrap">${kartu}</div>${ev}${perKelas}${htmlSubMateri(rows, kelasList)}<p class="subtitle" style="margin:.4rem 0">Penguasaan materi = skor diperoleh / skor maksimal soal pada materi itu. Kurang &lt; ${TH_KURANG}%, cukup ${TH_KURANG}–${TH_BAIK - 1}%, baik ≥ ${TH_BAIK}%.</p>`;
     const dibuka = !!cont.querySelector('details.ht-det[open]');
     const MAXT = 3;
     const tags = (arr, kls, r) => {
@@ -275,8 +305,8 @@ const HasilTes = (function () {
       return t + (sisa > 0 ? ` <a href="#" class="ht-lain" onclick="HasilTes.bukaDetail('${esc(String(r.sesiId))}');return false" title="Lihat semua di jendela detail">+${sisa} lainnya</a>` : '');
     };
     const thM = G.materi.map(lb => `<th title="${esc(lb)}">${esc(lb)}</th>`).join('');
-    const tabelRingkas = `<div class="table-wrap dt-wrap"><table class="data-table dt-kartu dt-ringkas"><thead><tr><th>No</th><th>Nama</th><th>Kelas</th><th>Nilai</th><th>Kategori</th><th>Benar / Salah / Kosong</th><th class="ht-tags-th">Materi yang kurang</th><th class="ht-tags-th">Materi yang sudah baik</th><th>Detail Jawaban</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td><a href="#" onclick="HasilTes.bukaDetail('${esc(String(r.sesiId))}');return false" title="Lihat detail jawaban">${esc(r.nama)}</a></td><td>${esc(r.kelas)}</td><td><b>${f1(r.nilai)}</b></td><td>${badgeKategori_(r.nilai)}</td><td class="ht-bsk">${r.benar} / ${r.salah + r.sebagian} / ${r.kosong}</td><td class="ht-tags">${tags(r.kurang, 'kurang', r)}</td><td class="ht-tags">${tags(r.baik, 'baik', r)}</td><td class="aksi"><button type="button" class="secondary small sv-aksi-btn" onclick="HasilTes.bukaDetail('${esc(String(r.sesiId))}')">🔍 Detail</button></td></tr>`).join('')}</tbody></table></div>`;
-    const matriks = `<details class="ht-det"${dibuka ? ' open' : ''}><summary>Matriks penguasaan per materi <small>(${G.materi.length} materi &times; ${rows.length} siswa — geser ke samping untuk melihat semua)</small></summary><div class="ht-det-isi"><div class="table-wrap ht-matriks-wrap"><table class="data-table ht-matriks"><thead><tr><th>Nama</th><th>Kelas</th>${thM}</tr></thead><tbody>${rows.map(r => `<tr><td><a href="#" onclick="HasilTes.bukaDetail('${esc(String(r.sesiId))}');return false">${esc(r.nama)}</a></td><td>${esc(r.kelas)}</td>${G.materi.map(lb => `<td>${chipM(r.peta[lb])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div></details>`;
+    const tabelRingkas = `<div class="table-wrap dt-wrap"><table class="data-table dt-kartu dt-ringkas"><thead><tr><th>No</th><th>Nama</th><th>Kelas</th><th>Nilai</th><th>Kategori</th><th>Benar / Salah / Kosong</th><th class="ht-tags-th">Materi yang kurang</th><th class="ht-tags-th">Materi yang sudah baik</th><th>Detail Jawaban</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td><a href="#" onclick="HasilTes.bukaDetail('${esc(String(r.sesiId))}');return false" title="Lihat detail jawaban">${esc(r.nama)}</a>${tandaCepat(r)}</td><td>${esc(r.kelas)}</td><td><b>${f1(r.nilai)}</b></td><td>${badgeKategori_(r.nilai)}</td><td class="ht-bsk">${r.benar} / ${r.salah + r.sebagian} / ${r.kosong}</td><td class="ht-tags">${tags(r.kurang, 'kurang', r)}</td><td class="ht-tags">${tags(r.baik, 'baik', r)}</td><td class="aksi"><button type="button" class="secondary small sv-aksi-btn" onclick="HasilTes.bukaDetail('${esc(String(r.sesiId))}')">🔍 Detail</button></td></tr>`).join('')}</tbody></table></div>`;
+    const matriks = `<details class="ht-det"${dibuka ? ' open' : ''}><summary>Matriks penguasaan per materi <small>(${G.materi.length} materi &times; ${rows.length} siswa — geser ke samping untuk melihat semua)</small></summary><div class="ht-det-isi"><div class="table-wrap ht-matriks-wrap"><table class="data-table ht-matriks"><thead><tr><th>Nama</th><th>Kelas</th>${thM}</tr></thead><tbody>${rows.map(r => `<tr><td><a href="#" onclick="HasilTes.bukaDetail('${esc(String(r.sesiId))}');return false">${esc(r.nama)}</a>${tandaCepat(r)}</td><td>${esc(r.kelas)}</td>${G.materi.map(lb => `<td>${chipM(r.peta[lb])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div></details>`;
     cont.innerHTML = tabelRingkas + matriks;
     try { const t = cont.querySelector('table.dt-kartu'); const lab = Array.from(t.querySelectorAll('thead th')).map(h => h.textContent.trim()); t.querySelectorAll('tbody tr').forEach(tr => Array.from(tr.children).forEach((td, i) => { if (lab[i] !== undefined) td.setAttribute('data-label', lab[i]); })); } catch (e) { }
   }
@@ -395,7 +425,8 @@ const HasilTes = (function () {
     const badan = `<div class="cp-ringkas">${chip(items.length, 'soal')}${chip(hit(items, 'benar'), 'benar')}${chip(hit(items, 'sebagian'), 'sebagian benar')}${chip(hit(items, 'salah'), 'salah')}${chip(hit(items, 'kosong'), 'tidak dijawab')}${chip(hit(items, 'manual'), 'perlu dikoreksi')}</div>
       <table class="ht-tabel"><thead><tr><th>Materi</th><th style="width:14%">Penguasaan</th><th style="width:18%">Status</th><th style="width:14%">Benar / Soal</th><th style="width:18%">No. soal belum benar</th></tr></thead><tbody>${tb}</tbody></table>${ket}
       <h3 class="cp-sub">${semua ? 'Seluruh Soal' : 'Soal yang Perlu Dievaluasi'} (per materi)</h3>${soal}`;
-    const status = `<span class="cp-status">${esc(labelKategori_(r.nilai))}</span>`;
+    // v43z326: PDF ini dibagikan ke siswa -> siswa yang ditinjau guru (bila diikutkan) berstatus netral, tanpa kategori nilai
+    const status = r.cp ? '<span class="cp-status" style="background:#eef1f6;color:#4a5568;border:1px solid #cbd5e0">Ditinjau guru</span>' : `<span class="cp-status">${esc(labelKategori_(r.nilai))}</span>`;
     if (opsi && opsi.kop) {
       return `${Guru._identitasSekolah_().kop}<h2 class="cp-judul">Laporan Hasil ${esc(NAMA[G.jenis] || 'Tes')} Siswa</h2>
       <table class="cp-info"><tbody><tr><th>Nama</th><td>: ${esc(r.nama)}</td><th>Nilai</th><td>: <strong class="cp-nilai">${f1(r.nilai)}</strong> ${status}</td></tr><tr><th>Kelas</th><td>: ${esc(r.kelas)}</td><th>Selesai</th><td>: ${r.selesai ? esc(formatTanggal(r.selesai)) : '-'}</td></tr><tr><th>Ujian</th><td colspan="3">: ${esc(G.judul)}</td></tr></tbody></table>${badan}`;
@@ -436,7 +467,7 @@ const HasilTes = (function () {
       if (!ok.length) { toast('Gagal mengambil detail jawaban. Coba lagi.', 'error'); return; }
       if (info) info.textContent = 'Menyusun PDF...'; await new Promise(r => setTimeout(r, 30));
       const { namaSekolah, kop } = Guru._identitasSekolah_(); const waktu = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
-      const baris = ok.map((x, n) => `<tr><td class="cp-c">${n + 1}</td><td>${esc(x.r.nama)}</td><td class="cp-c">${esc(x.r.kelas)}</td><td class="cp-c"><b>${f1(x.r.nilai)}</b></td><td class="cp-c">${esc(labelKategori_(x.r.nilai))}</td><td>${x.r.kurang.length ? esc(x.r.kurang.map(T => T.label).join('; ')) : '-'}</td><td>${x.r.baik.length ? esc(x.r.baik.map(T => T.label).join('; ')) : '-'}</td></tr>`).join('');
+      const baris = ok.map((x, n) => `<tr><td class="cp-c">${n + 1}</td><td>${esc(x.r.nama)}</td><td class="cp-c">${esc(x.r.kelas)}</td><td class="cp-c"><b>${f1(x.r.nilai)}</b></td><td class="cp-c">${x.r.cp ? 'Ditinjau guru' : esc(labelKategori_(x.r.nilai))}</td><td>${x.r.kurang.length ? esc(x.r.kurang.map(T => T.label).join('; ')) : '-'}</td><td>${x.r.baik.length ? esc(x.r.baik.map(T => T.label).join('; ')) : '-'}</td></tr>`).join('');
       const kls = Array.from(new Set(ok.map(x => x.r.kelas)));
       const thM = G.materi.map(lb => `<th class="cp-c">${esc(lb)}</th>`).join('');
       const brK = kls.concat(kls.length > 1 ? ['__semua'] : []).map(kl => { const sub = ok.filter(x => kl === '__semua' || x.r.kelas === kl).map(x => x.r); return `<tr><td>${kl === '__semua' ? '<b>Semua kelas</b>' : esc(kl)}</td><td class="cp-c">${sub.length}</td><td class="cp-c"><b>${f1(rata(sub.map(r => r.nilai)))}</b></td>${G.materi.map(lb => { const v = sub.map(r => r.peta[lb]).filter(Boolean).map(T => T.persen); return `<td class="cp-c">${v.length ? bulat(rata(v)) + '%' : '-'}</td>`; }).join('')}</tr>`; }).join('');
@@ -571,8 +602,8 @@ const HasilTes = (function () {
     return hs.map(h => {
       const kepala = `<h4 class="ht-kelas">Kelas ${esc(h.kelas)} — ${h.perlu.length} dari ${h.total} siswa perlu remedial</h4>`;
       if (!h.perlu.length) return kepala + '<p class="subtitle">Tidak ada siswa dengan materi di bawah ' + TH_KURANG + '%. 🎉</p>';
-      const mt = h.perMateri.map(m => `<div class="ht-kotak"><h5>${esc(m.lb)} <span class="subtitle">(${m.siswa.length} siswa)</span></h5>${m.siswa.map(x => `<div class="ht-baris"><span>${esc(x.r.nama)}</span><span class="ht-chip kurang">${bulat(x.p)}%</span></div>`).join('')}</div>`).join('');
-      const kg = h.kelompok.map(g => `<div class="ht-kotak"><h5>Kelompok ${g.no} — ${esc(g.lb)}</h5>${g.anggota.map(r => `<div class="ht-baris"><span>${esc(r.nama)}${lainnya(r, g.lb).length ? `<small class="subtitle"> · juga kurang: ${esc(lainnya(r, g.lb).join(', '))}</small>` : ''}</span><span class="ht-chip kurang">${bulat(r.peta[g.lb].persen)}%</span></div>`).join('')}${g.tutor ? `<div class="ht-tutor">Tutor sebaya: <b>${esc(g.tutor.nama)}</b> (${bulat(g.tutor.peta[g.lb].persen)}%)</div>` : ''}</div>`).join('');
+      const mt = h.perMateri.map(m => `<div class="ht-kotak"><h5>${esc(m.lb)} <span class="subtitle">(${m.siswa.length} siswa)</span></h5>${m.siswa.map(x => `<div class="ht-baris"><span>${esc(x.r.nama)}${tandaCepat(x.r)}</span><span class="ht-chip kurang">${bulat(x.p)}%</span></div>`).join('')}</div>`).join('');
+      const kg = h.kelompok.map(g => `<div class="ht-kotak"><h5>Kelompok ${g.no} — ${esc(g.lb)}</h5>${g.anggota.map(r => `<div class="ht-baris"><span>${esc(r.nama)}${tandaCepat(r)}${lainnya(r, g.lb).length ? `<small class="subtitle"> · juga kurang: ${esc(lainnya(r, g.lb).join(', '))}</small>` : ''}</span><span class="ht-chip kurang">${bulat(r.peta[g.lb].persen)}%</span></div>`).join('')}${g.tutor ? `<div class="ht-tutor">Tutor sebaya: <b>${esc(g.tutor.nama)}</b> (${bulat(g.tutor.peta[g.lb].persen)}%)</div>` : ''}</div>`).join('');
       return `${kepala}<p class="subtitle" style="margin:.2rem 0">Daftar remedial per materi</p><div class="ht-gr">${mt}</div><p class="subtitle" style="margin:.6rem 0 .2rem">Kelompok belajar (tiap siswa masuk satu kelompok sesuai materi terlemahnya)</p><div class="ht-gr">${kg}</div>`;
     }).join('');
   }
@@ -619,13 +650,14 @@ const HasilTes = (function () {
 
   async function unduhExcel() {
     const rows = saring(); if (!G.ujianId || !rows.length) { toast('Belum ada data untuk diunduh.', 'error'); return; }
-    const head = ['No', 'Nama', 'Kelas', 'Nilai', 'Kategori', 'Benar', 'Sebagian', 'Salah', 'Kosong'].concat(G.materi.map(l => l + ' (%)')).concat(['Materi yang kurang', 'Materi yang sudah baik']);
-    const data = rows.map((r, i) => [i + 1, r.nama, r.kelas, r.nilai, labelKategori_(r.nilai), r.benar, r.sebagian, r.salah, r.kosong].concat(G.materi.map(l => r.peta[l] ? bulat(r.peta[l].persen) : '')).concat([r.kurang.map(T => T.label + ' ' + bulat(T.persen) + '%').join('; '), r.baik.map(T => T.label + ' ' + bulat(T.persen) + '%').join('; ')]));
+    const adaCp = rows.some(r => r.cp); // v43z327: kolom keputusan hanya bila ada siswa ditinjau yang ikut diunduh
+    const head = ['No', 'Nama', 'Kelas', 'Nilai', 'Kategori', 'Benar', 'Sebagian', 'Salah', 'Kosong'].concat(G.materi.map(l => l + ' (%)')).concat(['Materi yang kurang', 'Materi yang sudah baik']).concat(adaCp ? ['Keputusan Guru'] : []);
+    const data = rows.map((r, i) => [i + 1, r.nama, r.kelas, r.nilai, labelKategori_(r.nilai), r.benar, r.sebagian, r.salah, r.kosong].concat(G.materi.map(l => r.peta[l] ? bulat(r.peta[l].persen) : '')).concat([r.kurang.map(T => T.label + ' ' + bulat(T.persen) + '%').join('; '), r.baik.map(T => T.label + ' ' + bulat(T.persen) + '%').join('; ')]).concat(adaCp ? [r.cp === 2 ? 'Tidak dihitung' : r.cp ? 'Menunggu keputusan' : ''] : []));
     await unduhXlsxRapi_('Hasil ' + G.judul.slice(0, 40) + '.xlsx', 'Hasil Tes', head, data, head.map((h, i) => i === 1 ? 28 : (i < 3 ? 10 : 16)));
   }
 
   async function buka() { if (!G.daftar.length) await muatDaftar(); if ($('ht-ujian').value && !G.ujianId) muat(); }
   const _gantiTab = UI.gantiTabGuru;
   UI.gantiTabGuru = function (tabId) { _gantiTab.call(UI, tabId); if (tabId === 'tab-hasil-tes') buka(); };
-  return { muat, render, bukaDetail, tutup, pindah, ubahFilter, cetakSatu, cetakBanyak, unduhZip, unduhExcel, kelompokRemedial, ubahRemedial, tutupRemedial, cetakRemedial };
+  return { muat, render, pilihAbaikanCepat, bukaDetail, tutup, pindah, ubahFilter, cetakSatu, cetakBanyak, unduhZip, unduhExcel, kelompokRemedial, ubahRemedial, tutupRemedial, cetakRemedial };
 })();

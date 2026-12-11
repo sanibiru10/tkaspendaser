@@ -13,6 +13,8 @@
      yang ada pada tes itu. Siswa yang diblokir tidak dihitung.
    * Tren = perubahan Rata-rata pada dua tes terakhir: >= +3 naik, <= -3 turun, selain itu stabil.
    Memakai aksi getAnalisisMateri (guru) yang sudah ada -> tidak perlu aksi server baru untuk sisi guru.
+   v43z325: centang "Abaikan siswa yang ditinjau guru" (bawaan tercentang) — hasil tes yang diblokir terlalu cepat & belum disahkan
+            (penanda cp dari server v43z324) tidak ikut dihitung di grafik, rata-rata, tren, Excel, dan PDF.
    Dimuat SETELAH analisis-materi.js.
    ============================================================================ */
 'use strict';
@@ -299,7 +301,9 @@ const Perkembangan = (function () {
   // ============================================================================================
   // TAB GURU: PERKEMBANGAN SISWA
   // ============================================================================================
-  const P = { guruId: null, siswa: [], tes: [], dimuat: false, memuat: false, waktu: 0, kelas: '', urut: 'turun', detailId: null };
+  const P = { guruId: null, siswa: [], tes: [], dimuat: false, memuat: false, waktu: 0, kelas: '', urut: 'turun', detailId: null,
+    // v43z325: hasil tes siswa yang diblokir terlalu cepat & belum disahkan guru (penanda cp dari server)
+    raw: null, abaikanCepat: true, nCepat: 0, cpSiswa: new Set() };
 
   function olahGuru(res) {
     const ujian = {}; (res.ujian || []).forEach(u => { ujian[u.id] = u; });
@@ -329,6 +333,22 @@ const Perkembangan = (function () {
     daftar.sort((a, b) => String(a.nama).localeCompare(String(b.nama), 'id'));
     return { siswa: daftar, tes: global };
   }
+  // v43z325: susun ulang dari data mentah (tanpa memuat ulang server) sesuai pilihan "Abaikan siswa yang ditinjau guru"
+  function susun() {
+    const res = P.raw || { ujian: [], sesi: [] };
+    const cp = (res.sesi || []).filter(x => x && x.cp);
+    P.nCepat = cp.length; P.cpSiswa = new Set(cp.map(x => String(x.si)));
+    const pakai = P.abaikanCepat && cp.length ? Object.assign({}, res, { sesi: (res.sesi || []).filter(x => !(x && x.cp)) }) : res;
+    const h = olahGuru(pakai); P.siswa = h.siswa; P.tes = h.tes;
+  }
+  function pilihAbaikanCepat(v) { P.abaikanCepat = !!v; if (typeof PilihanCentang_ !== 'undefined') PilihanCentang_.simpan('pg-cepat', v); if (P.raw) { susun(); render(); } }
+  function htmlInfoCepat() {
+    if (P.raw && P.raw.cpDidukung !== true && P.abaikanCepat) return '<div class="am-info" style="margin:0 0 .8rem">⚠ Server belum diperbarui ke v43z324, jadi pilihan <b>Abaikan siswa yang ditinjau guru</b> belum berlaku di menu ini. Deploy ulang fungsi <b>cbt-api</b> agar berfungsi.</div>'; // v43z330: server lama
+    if (!P.nCepat) return '';
+    return `<div class="am-info" style="margin:0 0 .8rem"><i class="fa-solid fa-user-clock"></i> ${P.nCepat} hasil tes dari ${P.cpSiswa.size} siswa sedang <b>ditinjau guru</b> (diblokir karena terlalu cepat, belum disahkan) — `
+      + (P.abaikanCepat ? '<b>tidak diikutkan</b> dalam grafik dan tren. Hapus centang <b>Abaikan siswa yang ditinjau guru</b> untuk mengikutkannya.' : '<b>diikutkan</b> dalam grafik dan tren, siswanya ditandai <b>⏳</b>.') + `</div>`;
+  }
+  const tandaCepat = (s) => P.cpSiswa.has(String(s.id)) && !P.abaikanCepat ? ` <span class="am-cek" title="Ada hasil tes yang ditinjau guru (terlalu cepat, belum disahkan) — ikut dihitung">⏳</span>` : '';
   async function muat(tombol) {
     if (P.memuat) return false;
     if (typeof state === 'undefined' || !state.user || state.user.role === 'siswa') return false;
@@ -341,7 +361,8 @@ const Perkembangan = (function () {
       if (P.guruId !== state.user.id) { P.guruId = state.user.id; P.siswa = []; P.tes = []; P.dimuat = false; P.kelas = ''; }
       const res = await api('getAnalisisMateri', { guruId: state.user.id });
       if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal memuat data.');
-      const h = olahGuru(res); P.siswa = h.siswa; P.tes = h.tes; P.dimuat = true; P.waktu = Date.now();
+      if (typeof PilihanCentang_ !== 'undefined') P.abaikanCepat = PilihanCentang_.baca('pg-cepat', true); // v43z329
+      P.raw = res; susun(); P.dimuat = true; P.waktu = Date.now();
     } catch (e) {
       ok = false;
       if (!P.dimuat) { const c = $('pg-g-tabel'); if (c) c.innerHTML = `<p class="subtitle">${esc((e && e.message) || 'Gagal memuat.')} Untuk Mode Server, pastikan <code>Code.gs</code> terbaru sudah dipasang.</p>`; }
@@ -395,6 +416,7 @@ const Perkembangan = (function () {
       <div class="pg-stat stabil"><b>${hitung('stabil')}</b><span>Siswa stabil</span></div>
       <div class="pg-stat turun"><b>${hitung('turun')}</b><span>Siswa turun</span></div>
       <div class="pg-stat"><b>${hitung('baru')}</b><span>Baru 1 tes (belum ada tren)</span></div></div>`;
+    $('pg-g-stats').innerHTML = htmlInfoCepat() + $('pg-g-stats').innerHTML;
     if ($('pg-g-info')) $('pg-g-info').textContent = rows.length + ' siswa';
 
     // grafik rata-rata kelas
@@ -407,7 +429,7 @@ const Perkembangan = (function () {
     if (!rows.length) { $('pg-g-tabel').innerHTML = '<p class="subtitle">Tidak ada siswa yang cocok dengan filter ini.</p>'; return; }
     const kelasN = (v) => v == null ? '<td class="pg-n kosong">–</td>' : `<td class="pg-n ${v < 60 ? 'rendah' : (v >= 80 ? 'tinggi' : '')}">${fmt(v)}</td>`;
     $('pg-g-tabel').innerHTML = `<div class="pg-scroll"><table class="pg-table"><thead><tr><th>#</th><th>Nama Siswa</th><th>Kelas</th>${P.tes.map(t => `<th class="pg-n" title="Rata-rata nilai pada ${esc(t.label)}">${esc(t.label)}</th>`).join('')}<th>Perubahan terakhir</th><th>Total</th><th></th></tr></thead><tbody>` +
-      rows.map((s, i) => `<tr><td>${i + 1}</td><td class="pg-nama">${esc(s.nama)}</td><td>${esc(s.kelas)}</td>${s.akhir.map(kelasN).join('')}<td>${badgeTren(s.tren)}</td><td class="pg-n ${s.tren.arah === 'baru' ? 'kosong' : ''}">${s.tren.arah === 'baru' ? '–' : fmtD(s.tren.total)}</td>
+      rows.map((s, i) => `<tr><td>${i + 1}</td><td class="pg-nama">${esc(s.nama)}${tandaCepat(s)}</td><td>${esc(s.kelas)}</td>${s.akhir.map(kelasN).join('')}<td>${badgeTren(s.tren)}</td><td class="pg-n ${s.tren.arah === 'baru' ? 'kosong' : ''}">${s.tren.arah === 'baru' ? '–' : fmtD(s.tren.total)}</td>
         <td><button type="button" class="am-btn" data-id="${esc(s.id)}" onclick="Perkembangan.detail(this.dataset.id)"><i class="fa-solid fa-chart-line"></i> Grafik</button></td></tr>`).join('') + '</tbody></table></div>';
   }
   const pilihKelas = (v) => { P.kelas = v; render(); };
@@ -452,15 +474,18 @@ const Perkembangan = (function () {
     const head = ['No', 'Nama Siswa', 'Kelas'];
     P.tes.forEach(t => { head.push(t.label + ' - Literasi', t.label + ' - Numerasi', t.label + ' - Rata-rata'); });
     head.push('Perubahan Terakhir', 'Perubahan Total', 'Tren');
+    const adaCp = !P.abaikanCepat && rows.some(s => P.cpSiswa.has(String(s.id))); // v43z327
+    if (adaCp) head.push('Keputusan Guru');
     const v = (x) => x == null ? '' : r1(x);
     const data = rows.map((s, i) => {
       const b = [i + 1, s.nama, s.kelas];
       s.td.tes.forEach(t => { b.push(v(t.nilai.literasi), v(t.nilai.numerasi), v(t.akhir)); });
       b.push(s.tren.arah === 'baru' ? '' : r1(s.tren.delta), s.tren.arah === 'baru' ? '' : r1(s.tren.total), { naik: 'Naik', turun: 'Turun', stabil: 'Stabil', baru: 'Data awal' }[s.tren.arah]);
+      if (adaCp) b.push(P.cpSiswa.has(String(s.id)) ? 'Ada hasil tes ditinjau guru (diikutkan)' : '');
       return b;
     });
     const ws = zNilai_(XLSX.utils.aoa_to_sheet([head, ...data]));
-    ws['!cols'] = [5, 30, 9].concat(P.tes.flatMap(() => [14, 14, 14]), [16, 15, 11]).map(w => ({ wch: w }));
+    ws['!cols'] = [5, 30, 9].concat(P.tes.flatMap(() => [14, 14, 14]), [16, 15, 11], adaCp ? [30] : []).map(w => ({ wch: w }));
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Perkembangan');
     const bersih = (t) => String(t).replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 50);
     XLSX.writeFile(wb, 'perkembangan-siswa-' + (P.kelas ? bersih(P.kelas) : 'semua-kelas') + '.xlsx');
@@ -471,11 +496,13 @@ const Perkembangan = (function () {
     const { namaSekolah, kop } = Guru._identitasSekolah_();
     const waktu = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
     const tr = (s) => s.tren.arah === 'baru' ? 'Data awal' : ({ naik: '▲ Naik ', turun: '▼ Turun ', stabil: '● Stabil ' }[s.tren.arah] + fmtD(s.tren.delta));
-    const isi = rows.map((s, i) => `<tr><td>${i + 1}</td><td class="pg-l">${esc(s.nama)}</td><td>${esc(s.kelas)}</td>${s.akhir.map(x => `<td>${fmt(x)}</td>`).join('')}<td>${tr(s)}</td></tr>`).join('');
+    const tandaPdf = (s) => (!P.abaikanCepat && P.cpSiswa.has(String(s.id))) ? ' ⏳' : ''; // v43z327
+    const adaCpPdf = !P.abaikanCepat && rows.some(s => P.cpSiswa.has(String(s.id)));
+    const isi = rows.map((s, i) => `<tr><td>${i + 1}</td><td class="pg-l">${esc(s.nama)}${tandaPdf(s)}</td><td>${esc(s.kelas)}</td>${s.akhir.map(x => `<td>${fmt(x)}</td>`).join('')}<td>${tr(s)}</td></tr>`).join('');
     const html = `${kop}<h2 class="cp-judul">Perkembangan Nilai Siswa</h2>
       <table class="cp-info"><tbody><tr><th>Kelas</th><td>: ${P.kelas ? esc(P.kelas) : 'Seluruh kelas'}</td><th>Tanggal</th><td>: ${esc(waktu)}</td></tr><tr><th>Peserta</th><td>: ${rows.length} siswa</td><th>Tes</th><td>: ${esc(P.tes.map(t => t.label).join(', '))}</td></tr></tbody></table>
       <table class="pg-print"><thead><tr><th style="width:4%">No</th><th>Nama Siswa</th><th style="width:7%">Kelas</th>${P.tes.map(t => `<th>${esc(t.label)}</th>`).join('')}<th>Tren</th></tr></thead><tbody>${isi}</tbody></table>
-      <p class="pg-catatan">Nilai per tes = rata-rata nilai Literasi dan Numerasi (nilai tertinggi bila dikerjakan lebih dari sekali). Tren membandingkan dua tes terakhir: naik/turun bila selisih ≥ ${AMBANG_TREN} poin.</p>
+      <p class="pg-catatan">Nilai per tes = rata-rata nilai Literasi dan Numerasi (nilai tertinggi bila dikerjakan lebih dari sekali). Tren membandingkan dua tes terakhir: naik/turun bila selisih ≥ ${AMBANG_TREN} poin.${adaCpPdf ? ' ⏳ = ada hasil tes yang masih ditinjau guru dan ikut dihitung.' : ''}</p>
       <footer class="cp-foot"><span>Dicetak dari ${esc(namaSekolah)}</span><span>${esc(waktu)}</span></footer>`;
     Guru._cetakArea_(html, ['Perkembangan Siswa', P.kelas || 'Semua Kelas'].join(' - '));
   }
@@ -487,6 +514,6 @@ const Perkembangan = (function () {
   return {
     susunTes, deret, tren, badgeTren, wawasan, garis, grafikTes, pasang, fmt, fmtD, jenisItem, labelTes, SERI, AMBANG_TREN,
     olahGuru,
-    buka, muat, render, pilihKelas, pilihUrut, detail, tutupDetail, unduh, cetak
+    buka, muat, render, pilihAbaikanCepat, pilihKelas, pilihUrut, detail, tutupDetail, unduh, cetak
   };
 })();
