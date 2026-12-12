@@ -8,7 +8,7 @@
   'use strict';
   var KELAS = 'gulir-pratinjau-terkunci', root = document.documentElement, aktif = false, jadwal = 0;
   var SEL = '.modal-backdrop, .pm-prev, .nt-backdrop, .pr-backdrop, .nk-backdrop, .rb-backdrop, .sr-backdrop, ' +
-            '.kc-bg, .lbk-ov, .lbks-ov, .mtv, .kumpul-backdrop, .anbk-modal-bg, #overlay-kirim, .bg-backdrop';
+            '#survei-screen.sv-pratinjau, .kc-bg, .lbk-ov, .lbks-ov, .mtv, .kumpul-backdrop, .anbk-modal-bg, #overlay-kirim, .bg-backdrop';
   function tampil(el) {
     if (!el || !el.getClientRects || el.getClientRects().length === 0) return false;
     var cs = window.getComputedStyle(el);
