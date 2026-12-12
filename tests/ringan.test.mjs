@@ -16,7 +16,7 @@ function dbPenuh() {
   return D;
 }
 const baris = (D) => { const m = new Map(); for (const e of ENT) for (const r of D[e]) m.set(e + '|' + r.id, r); for (const k of Object.keys(D.config)) m.set('config|' + k, { id: k, value: D.config[k] }); return m; };
-const norm = (v) => JSON.parse(JSON.stringify(v, (k, x) => (k === 'last_ping' || k === 'waktu') ? '~' : x));
+const norm = (v) => JSON.parse(JSON.stringify(v, (k, x) => (k === 'last_ping' || k === 'login_pertama' || k === 'login_ditolak' || k === 'waktu') ? '~' : x));
 // jalankan satu aksi; kembalikan { hasil, berubah: {kunci: data} } seperti persistDiff
 async function jalankan(D, action, body, ringan) {
   let kerja = D;

@@ -12,7 +12,7 @@ const resetAcak = () => { benih = 12345; }; Math.random = acak; const uuidAsli =
 const C = await import(pathToFileURL(dir + '/core.ts').href); const R = await import(pathToFileURL(dir + '/ringan.ts').href);
 let n = 0; const tes = async (nama, fn) => { try { await fn(); n++; console.log('  ok  ' + nama); } catch (e) { console.error('  GAGAL  ' + nama + '\n        ' + e.message); process.exitCode = 1; } };
 
-const ENT = ['guru', 'siswa', 'bankSoal', 'ujian', 'sesi', 'log', 'buktiOrek', 'survei', 'paketSurvei', 'riwayatLatihan', 'pengumuman', 'saran'];
+const ENT = ['guru', 'siswa', 'bankSoal', 'ujian', 'sesi', 'log', 'buktiOrek', 'survei', 'paketSurvei', 'riwayatLatihan', 'pengumuman', 'saran', 'sampahSiswa'];
 function dbPenuh() {
   const D = { config: { deviceLockAktif: true, tampilTokenSiswa: true, namaAplikasi: 'CBT', sertifikat_G1: { aktif: true, ttd: 'x'.repeat(2000) }, tema_G1: '{}' } }; ENT.forEach(e => D[e] = []);
   D.guru.push({ id: 'G1', username: 'guru1', password: 'rahasia', nama: 'Bu Guru' });
@@ -22,7 +22,7 @@ function dbPenuh() {
   D.sesi.push({ id: 'SE1', siswa_id: 'S1', ujian_id: 'U1', status: 'berlangsung', mulai: new Date().toISOString(), jawaban_json: '{}', ragu_json: '[]' }, { id: 'SE2', siswa_id: 'S2', ujian_id: 'U1', status: 'selesai', nilai: 80, lulus: true, jawaban_json: '{"B1":"a"}' });
   D.log.push({ id: 'L1', sesi_id: 'SE1', siswa_id: 'S1', ujian_id: 'U1', waktu: new Date().toISOString(), jenis: 'pindah_tab' }); D.buktiOrek.push({ id: 'BO1', sesi_id: 'SE1', url: 'u', nama: 'n' });
   D.riwayatLatihan.push({ id: 'RL1', siswa_id: 'S1', ujian_id: 'U2', nilai: 90, waktu: new Date().toISOString() }); D.saran.push({ id: 'SR1', isi: 'halo' }); D.pengumuman.push({ id: 'P1', judul: 'Info', isi: 'x' });
-  D.survei.push({ id: 'SV1', nama: 'sv' }); D.paketSurvei.push({ id: 'PS1', nama: 'ps' });
+  D.sampahSiswa.push({ id: 'SP1', username: 'z', password: 'p', nama: 'Zed', kelas: '9A', sampah_sejak: '2026-01-01T00:00:00.000Z', sampah_alasan: '' }); D.survei.push({ id: 'SV1', nama: 'sv' }); D.paketSurvei.push({ id: 'PS1', nama: 'ps' });
   return D;
 }
 const samarkan = (j) => j.replace(/pbkdf2\$\d+\$[^"]+/g, 'pbkdf2$~');   // garam hash acak sungguhan (bukan Math.random)
@@ -60,7 +60,7 @@ await tes('menyentuh tabel yang dilewati SELALU memicu penjaga (baca, hitung, it
   const uji = (fn) => { const p = R.buatDbBerpelindung([]); let kena = false; try { fn(p.D); } catch (e) { kena = e?.name === 'AksesTidakDimuat'; } assert.ok(kena && p.terpicu()); };
   uji(D => D.log.length); uji(D => D.log.find(x => x)); uji(D => [...D.riwayatLatihan]); uji(D => D.saran.filter(x => x)); uji(D => JSON.stringify(D.buktiOrek));
   uji(D => { D.riwayatLatihan = []; }); uji(D => { delete D.saran; }); uji(D => Object.keys(D.config)); uji(D => D.config.sertifikat_G1); uji(D => 'sertifikat_G1' in D.config); uji(D => { delete D.config.sertifikat_G1; });
-  uji(D => D.riwayatLatihan[0]); uji(D => D.saran.map(x => x)); uji(D => D.buktiOrek.forEach(x => x)); uji(D => D.log.splice(0, 1)); uji(D => D.log.length = 0);
+  uji(D => D.sampahSiswa.length); uji(D => D.sampahSiswa.filter(x => x)); uji(D => { D.sampahSiswa = []; }); uji(D => D.riwayatLatihan[0]); uji(D => D.saran.map(x => x)); uji(D => D.buktiOrek.forEach(x => x)); uji(D => D.log.splice(0, 1)); uji(D => D.log.length = 0);
 });
 await tes('operasi yang diizinkan TIDAK memicu: tambah log, baca config ringan, tulis config berat, ganti tabel yang dimuat', () => {
   const p = R.buatDbBerpelindung([{ entity: 'config', id: 'deviceLockAktif', data: { id: 'deviceLockAktif', value: false } }]);
@@ -73,6 +73,7 @@ await tes('galat yang ditelan try/catch tetap terdeteksi lewat penanda', () => {
 await tes('bolehBerpelindung: aksi destruktif & yang butuh tabel berat langsung penuh', () => {
   for (const a of ['hapusSiswa', 'resetDevice', 'importSoal', 'getLogPelanggaran', 'getRiwayatLatihan', 'kirimSaran', 'getBuktiOrek', 'login', 'ping']) assert.equal(R.bolehBerpelindung(a), false, a);
   for (const a of ['mulaiUjian', 'submitUjian', 'lapor', 'getPortalSiswa', 'getDaftarUjian']) assert.equal(R.bolehBerpelindung(a), true, a);
+  for (const a of R.AKSI_SAMPAH_PENUH) assert.equal(R.bolehBerpelindung(a), false, a);   // v43z352: aksi yang memakai Sampah langsung penuh
 });
 console.log(`\n(${AKSI.length} aksi x ${BODY.length} isi permintaan = ${total} kasus: ${tanpaPicu} lolos tanpa pemicu dan identik, ${terpicuN} terpicu -> diulang penuh)`);
 console.log(n + ' tes lulus' + (process.exitCode ? ' — ADA YANG GAGAL' : ' — semua OK'));
