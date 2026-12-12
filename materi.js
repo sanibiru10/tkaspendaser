@@ -5,6 +5,7 @@
            Saklar "Akses Lintas Jenjang": bila aktif, siswa boleh melihat materi jenjang lain.
    SISWA : menu "Materi" di Portal Siswa. Siswa hanya melihat materi jenjang kelasnya (7/8/9) kecuali saklar di atas aktif.
            Berkas diunduh lewat server (aturan jenjang dijaga di server, bukan hanya di tampilan); tautan dibuka langsung.
+   v43z374: jendela pembaca milik siswa diberi kelas mtv-siswa (hanya untuk gaya huruf).
    v43z221: terbitkan sekarang / jadwalkan / batalkan publikasi (setPublikasiMateri).
    Aksi server: getMateri, uploadMateri, ubahMateri, hapusMateri, setMateriLintas, unduhMateriGuru, getMateriSiswa, unduhMateri.
    Berkas maksimal sekitar 10 MB. Memerlukan Mode Server + rahasia Google Drive (sama dengan unggah gambar soal).
@@ -205,6 +206,7 @@
   async function baca(m, aksiUnduh) {
     tutupBaca();
     const el = document.createElement('div'); el.className = 'mtv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Pembaca materi: ' + m.judul);
+    if (aksiUnduh === 'unduhMateri') el.classList.add('mtv-siswa');   // v43z374: tulisan pembaca versi siswa memakai Poppins (guru tidak berubah)
     const eksT = m.tipe === 'link' ? '' : '<button type="button" class="mtv-tbl" data-a="unduh"><i class="fa-solid fa-download"></i><span>Unduh</span></button>';
     const tabT = m.tipe === 'link' ? '<a class="mtv-tbl" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i><span>Tab baru</span></a>' : '';
     el.innerHTML = '<div class="mtv-kartu"><header class="mtv-kepala"><span class="mtv-ik">' + kartuIkon(m).replace('mt-ikon', 'mtv-ikon') + '</span><div class="mtv-jd"><h3>' + esc(m.judul) + '</h3><div class="mtv-sub">' + lencanaJenjang(m.jenjang) + '<span>' + esc(jenisTeks(m)) + (m.tipe === 'file' && m.ukuran ? ' · ' + esc(ukuranTeks(m.ukuran)) : '') + '</span></div></div>' +

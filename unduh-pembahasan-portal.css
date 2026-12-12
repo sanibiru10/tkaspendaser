@@ -43,10 +43,10 @@
   background-image: linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, .26) 100%);
   box-shadow: 0 12px 22px -12px rgba(60, 0, 20, .8), 0 0 0 3px rgba(233, 196, 106, .25), inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 0 0 2px rgba(40, 0, 15, .5), inset 0 0 0 3px rgba(233, 196, 106, .45);
   transform-origin: 50% 60%; will-change: transform, background-color; -webkit-tap-highlight-color: transparent;
-  animation: upp-warna 25s linear infinite, upp-jeli 3.4s ease-in-out infinite var(--upp-d, 0s), upp-cincin 2.6s ease-out infinite var(--upp-d, 0s);
+  animation: upp-warna 25s linear infinite var(--upp-w, 0s), upp-jeli 3.4s ease-in-out infinite var(--upp-d, 0s), upp-cincin 2.6s ease-out infinite var(--upp-d, 0s);
 }
-.upp-btn:not(#_):not(#_):not(#_):hover { filter: brightness(1.1) saturate(1.1); animation: upp-warna 12s linear infinite, upp-jeli-cepat .7s ease-in-out infinite, upp-cincin 1.5s ease-out infinite; }
-.upp-btn:not(#_):not(#_):not(#_):active { transform: none; filter: brightness(.97); animation: upp-warna 12s linear infinite, upp-tekan .35s ease-out 1; }
+.upp-btn:not(#_):not(#_):not(#_):hover { filter: brightness(1.1) saturate(1.1); animation: upp-warna 12s linear infinite var(--upp-w, 0s), upp-jeli-cepat .7s ease-in-out infinite, upp-cincin 1.5s ease-out infinite; }
+.upp-btn:not(#_):not(#_):not(#_):active { transform: none; filter: brightness(.97); animation: upp-warna 12s linear infinite var(--upp-w, 0s), upp-tekan .35s ease-out 1; }
 .upp-btn:not(#_):not(#_):not(#_):focus-visible { outline: 3px solid rgba(255, 224, 138, .9); outline-offset: 3px; }
 .upp-btn::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 34%; z-index: 2; pointer-events: none; transform: skewX(-18deg); background: linear-gradient(100deg, transparent, rgba(255, 244, 196, .62), transparent); animation: upp-kilau 3.4s ease-in-out infinite var(--upp-d, 0s); }
 
@@ -59,7 +59,7 @@
 .upp-btn .upp-pn svg { width: 16px; height: 16px; display: block; }
 
 /* sedang membuat PDF */
-.upp-btn.sibuk:not(#_):not(#_):not(#_) { cursor: progress; animation: upp-warna 25s linear infinite; filter: saturate(.9); }
+.upp-btn.sibuk:not(#_):not(#_):not(#_) { cursor: progress; animation: upp-warna 25s linear infinite var(--upp-w, 0s); filter: saturate(.9); }
 .upp-btn.sibuk .upp-pn { animation: upp-putar 1s linear infinite; }
 .upp-btn.sibuk .upp-ik, .upp-btn.sibuk::after { animation: none; }
 .upp-btn.sibuk .upp-pn svg { opacity: .0; }
@@ -90,11 +90,11 @@
   0%, 100% { background-color: #7a1535; }
   10% { background-color: #d6246e; }
   20% { background-color: #7c2cf0; }
-  30% { background-color: #0a84ff; }
+  30% { background-color: #0065cc; }
   40% { background-color: #0b3d7a; }
   50% { background-color: #0b5e63; }
-  60% { background-color: #b8860b; }
-  70% { background-color: #e4572e; }
+  60% { background-color: #856108; }
+  70% { background-color: #b83c18; }
   80% { background-color: #a2475a; }
   90% { background-color: #4b1d6e; }
 }
@@ -202,3 +202,31 @@
   .upp-dt::after, .upp-dt .upp-ik svg, .upp-dt .upp-pn { animation: none; }
   .upp-dt.sibuk .upp-pn { animation: upp-putar 1.6s linear infinite; }
 }
+
+/* ============================================================================
+   v43z376 — Warna tombol "Unduh PDF" tidak lagi sama antar kartu. Putaran warnanya digeser per kartu (5 fase: 0, -5, -10, -15, -20 detik),
+   jadi pada satu saat tiap tombol yang berdampingan berwarna berbeda. Hanya menambah variabel --upp-w (jeda awal putaran warna);
+   urutan warna, ukuran, dan semua animasi lain tidak berubah. Kembali ke v43z375: hapus blok ini dan token "var(--upp-w, 0s)" pada empat baris animasi upp-warna.
+   ============================================================================ */
+.upp-list > .upp-row:nth-child(5n+1) { --upp-w: 0s; }
+.upp-list > .upp-row:nth-child(5n+2) { --upp-w: -5s; }
+.upp-list > .upp-row:nth-child(5n+3) { --upp-w: -10s; }
+.upp-list > .upp-row:nth-child(5n+4) { --upp-w: -15s; }
+.upp-list > .upp-row:nth-child(5n) { --upp-w: -20s; }
+
+/* ============================================================================
+   v43z377 — Perangkat "kurangi gerak": animasi warna dimatikan, sehingga semua tombol "Unduh PDF" tadinya sama (burgundi).
+   Sekarang tiap kartu memakai satu warna tetap yang berbeda (5 warna bergilir, kontras teks >= 5,4:1). Tombol nonaktif tetap abu-abu.
+   Kembali ke v43z376: hapus blok ini.
+   ============================================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .upp-list > .upp-row:nth-child(5n+1) .upp-btn:not(:disabled):not(#_):not(#_):not(#_) { background-color: #7a1535; }
+  .upp-list > .upp-row:nth-child(5n+2) .upp-btn:not(:disabled):not(#_):not(#_):not(#_) { background-color: #0b3d7a; }
+  .upp-list > .upp-row:nth-child(5n+3) .upp-btn:not(:disabled):not(#_):not(#_):not(#_) { background-color: #0b5e63; }
+  .upp-list > .upp-row:nth-child(5n+4) .upp-btn:not(:disabled):not(#_):not(#_):not(#_) { background-color: #4b1d6e; }
+  .upp-list > .upp-row:nth-child(5n)   .upp-btn:not(:disabled):not(#_):not(#_):not(#_) { background-color: #a2475a; }
+}
+
+/* v43z378 — Kontras tulisan: tiga warna putaran yang terlalu terang digelapkan sedikit pada @keyframes upp-warna (kontras teks krem 3,0-3,4:1 menjadi >= 5,2:1,
+   teks kecil >= 4,6:1): biru terang #0a84ff -> #0065cc, emas #b8860b -> #856108, jingga #e4572e -> #b83c18. Warna lain dan urutan putaran tidak berubah.
+   Kembali ke v43z377: kembalikan tiga warna itu di @keyframes upp-warna. */

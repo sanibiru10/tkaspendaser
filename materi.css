@@ -230,3 +230,109 @@ html.mtv-kunci, html.mtv-kunci body { overflow: hidden; }
   #tab-materi .mt-pub .mt-waktu { width: 100%; }
   #tab-materi .mt-pub-form .mt-btn { justify-content: center; }
 }
+
+/* ============================================================================
+   v43z373 — Portal Siswa: kartu & tombol Materi mewah, tulisan disamakan dengan menu lain (Poppins).
+   Hanya menyentuh #sw-screen .mts-* dan #sw-screen .mt-ikon (Portal Guru dan Pembaca TIDAK berubah).
+   Kembali ke tampilan v43z372: hapus blok ini sampai akhir berkas.
+   ============================================================================ */
+#sw-screen .mts-list { gap: 1rem; }
+#sw-screen .mts-item { gap: 1rem; padding: 1.05rem 1.15rem 1.05rem 1.3rem; border-radius: 20px; border: 1px solid rgba(226, 180, 74, .5); background: linear-gradient(180deg, #fff 0%, #fbfcff 100%);
+  box-shadow: 0 1px 2px rgba(11, 47, 95, .06), 0 16px 28px -20px rgba(11, 47, 95, .5); }
+#sw-screen .mts-item:hover { border-color: #e2b44a; box-shadow: 0 1px 2px rgba(11, 47, 95, .06), 0 22px 34px -20px rgba(11, 47, 95, .55), 0 0 0 3px rgba(226, 180, 74, .16); }
+/* tulisan: sama dengan menu lain (Poppins), bukan huruf berkait */
+#sw-screen .mts-isi h4 { font-family: inherit; font-size: .98rem; font-weight: 700; line-height: 1.4; letter-spacing: 0; color: #0b2f5f; }
+#sw-screen .mts-isi p { font-size: .82rem; line-height: 1.6; color: #55657f; }
+#sw-screen .mts-meta { font-size: .72rem; color: #6b7a93; }
+/* ikon berkas: kotak timbul berwarna sesuai jenis berkas */
+#sw-screen .mt-ikon { flex: 0 0 auto; position: relative; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 18px; font-size: 1.4rem; color: #fff;
+  background: var(--wr); border: 1.5px solid #fff;   /* v43z375: cadangan untuk browser lama tanpa color-mix (ikon putih tetap terlihat) */
+  background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--wr) 55%, #fff) 0%, var(--wr) 48%, color-mix(in srgb, var(--wr) 62%, #000) 100%); border: 1.5px solid color-mix(in srgb, var(--wr) 55%, #fff);
+  box-shadow: 0 10px 16px -8px color-mix(in srgb, var(--wr) 85%, transparent), 0 2px 0 color-mix(in srgb, var(--wr) 68%, #000), inset 0 2px 0 rgba(255, 255, 255, .55), inset 0 -5px 8px rgba(0, 0, 0, .2); text-shadow: 0 2px 3px rgba(0, 0, 0, .35); }
+/* tombol */
+#sw-screen .mts-tombol { gap: .6rem; }
+#sw-screen .mts-list .mts-btn { position: relative; overflow: hidden; white-space: nowrap; min-height: 46px; padding: 0 1.25rem 0 .55rem; gap: .65rem; border-radius: 16px; font: 700 .84rem/1 'Poppins', sans-serif; letter-spacing: .01em; color: #5a3d00;
+  border: 1.5px solid #d9a83c; background: linear-gradient(180deg, #fffdf3 0%, #fdf1c9 60%, #f6dc92 100%); -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 12px 18px -12px rgba(150, 100, 0, .8), inset 0 1.5px 0 #fff, inset 0 -3px 0 rgba(150, 100, 0, .16); transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, filter .16s ease; }
+#sw-screen .mts-list .mts-btn > i { flex: 0 0 auto; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-size: .82rem; color: #ffe9a8;
+  background: radial-gradient(circle at 30% 20%, #4f86d6 0%, #1d4b94 55%, #0b2f5f 100%); box-shadow: 0 6px 10px -5px rgba(11, 47, 95, .8), inset 0 1.5px 0 rgba(255, 255, 255, .4), inset 0 -3px 5px rgba(0, 0, 0, .28); transition: transform .16s ease; }
+#sw-screen .mts-list .mts-btn::after { content: ""; position: absolute; top: 0; bottom: 0; left: -70%; width: 40%; transform: skewX(-20deg); pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .6), transparent); }
+#sw-screen .mts-list .mts-btn:hover { transform: translateY(-2px); border-color: #c98a00; filter: brightness(1.03); box-shadow: 0 18px 24px -12px rgba(150, 100, 0, .85), 0 0 0 3px rgba(226, 180, 74, .28), inset 0 1.5px 0 #fff, inset 0 -3px 0 rgba(150, 100, 0, .18); }
+#sw-screen .mts-list .mts-btn:hover > i { transform: scale(1.1) rotate(-6deg); }
+#sw-screen .mts-list .mts-btn:hover::after { animation: mts-kilau .7s ease; }
+#sw-screen .mts-list .mts-btn:active { transform: translateY(0) scale(.98); filter: none; box-shadow: 0 6px 10px -8px rgba(150, 100, 0, .8), inset 0 3px 6px rgba(0, 0, 0, .14); }
+#sw-screen .mts-list .mts-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px #fff, 0 0 0 5px #1b5fb0; }
+/* tombol utama (Baca / Tonton / Buka Tautan): biru malam berbingkai emas, berkilau pelan agar menarik diklik */
+#sw-screen .mts-list .mts-btn.solid { color: #fff; border-color: #e2b44a; text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+  background: linear-gradient(135deg, #2a6fc4 0%, #12408a 45%, #0b2f5f 100%); box-shadow: 0 16px 24px -12px rgba(11, 47, 95, .95), inset 0 1.5px 0 rgba(255, 255, 255, .35), inset 0 -3px 0 rgba(0, 0, 0, .25); }
+#sw-screen .mts-list .mts-btn.solid > i { color: #5a3d00; text-shadow: none; background: radial-gradient(circle at 30% 20%, #fff6c2 0%, #f3bc1a 60%, #c98a00 100%);
+  box-shadow: 0 6px 10px -5px rgba(0, 0, 0, .55), inset 0 1.5px 0 rgba(255, 255, 255, .7), inset 0 -3px 5px rgba(120, 70, 0, .35); }
+#sw-screen .mts-list .mts-btn.solid::after { animation: mts-kilau 5s ease-in-out 1.2s infinite; }
+#sw-screen .mts-list .mts-btn.solid:hover { border-color: #ffd86b; box-shadow: 0 20px 28px -12px rgba(11, 47, 95, .95), 0 0 0 3px rgba(226, 180, 74, .45), inset 0 1.5px 0 rgba(255, 255, 255, .4), inset 0 -3px 0 rgba(0, 0, 0, .25); }
+#sw-screen .mts-list .mts-btn.solid:active { box-shadow: 0 6px 10px -8px rgba(11, 47, 95, .9), inset 0 3px 6px rgba(0, 0, 0, .3); }
+@keyframes mts-kilau { 0% { left: -70%; } 22%, 100% { left: 130%; } }
+@media (max-width: 640px) {
+  #sw-screen .mts-item { padding: 1rem 1rem 1.05rem 1.2rem; border-radius: 18px; }
+  #sw-screen .mt-ikon { width: 52px; height: 52px; border-radius: 16px; font-size: 1.3rem; }
+  #sw-screen .mts-tombol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; margin-top: .15rem; }
+  #sw-screen .mts-list .mts-btn { min-height: 48px; padding: 0 .8rem 0 .5rem; gap: .5rem; justify-content: flex-start; font-size: .82rem; }
+  #sw-screen .mts-list .mts-btn:only-child { grid-column: 1 / -1; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sw-screen .mts-list .mts-btn, #sw-screen .mts-list .mts-btn > i { transition: none; }
+  #sw-screen .mts-list .mts-btn::after, #sw-screen .mts-list .mts-btn.solid::after, #sw-screen .mts-list .mts-btn:hover::after { animation: none; }
+  #sw-screen .mts-list .mts-btn:hover, #sw-screen .mts-list .mts-btn:active, #sw-screen .mts-list .mts-btn:hover > i { transform: none; }
+}
+
+/* v43z374 — Jendela pembaca milik SISWA (kelas mtv-siswa): judul dan judul slide memakai Poppins seperti menu lain. Pembaca guru dan isi dokumen TIDAK berubah.
+   Kembali ke v43z373: hapus blok ini. */
+.mtv.mtv-siswa .mtv-jd h3 { font-family: 'Poppins', system-ui, sans-serif; font-size: 1rem; font-weight: 700; letter-spacing: 0; }
+.mtv.mtv-siswa .mtv-teks h4 { font-family: 'Poppins', system-ui, sans-serif; font-size: 1.02rem; font-weight: 700; letter-spacing: 0; }
+
+/* v43z375 — HP berlayar sempit: tombol Materi siswa tidak terpotong. Hanya #sw-screen .mts-*. Kembali ke v43z374: hapus blok ini
+   (dan baris "cadangan untuk browser lama" pada aturan #sw-screen .mt-ikon). */
+@media (max-width: 400px) {
+  #sw-screen .mts-list .mts-btn { padding: 0 .5rem 0 .4rem; gap: .4rem; font-size: .78rem; }
+  #sw-screen .mts-list .mts-btn > i { width: 28px; height: 28px; font-size: .75rem; }
+}
+@media (max-width: 340px) {
+  #sw-screen .mts-tombol { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ============================================================================
+   v43z379 — Tombol Materi siswa (Baca / Tonton / Unduh / Buka Tautan): gerak jeli kenyal + warna berganti pelan, berbeda tiap tombol.
+   Putaran warna tiap tombol digeser (per kartu dan per tombol), jadi dua tombol yang berdampingan tidak pernah sama warnanya.
+   Hanya #sw-screen .mts-list .mts-btn. Pembaca, Portal Guru, dan halaman lain TIDAK berubah.
+   Kurangi gerak: tanpa animasi, tiap tombol memakai satu warna tetap yang berbeda.
+   Kembali ke v43z375/v43z378 (tampilan v43z373 dengan perbaikan): hapus blok ini sampai akhir berkas.
+   ============================================================================ */
+#sw-screen .mts-list > .mts-item:nth-child(5n+1) { --mi: 0; --c1: #7a1535; --c2: #0b5e63; }
+#sw-screen .mts-list > .mts-item:nth-child(5n+2) { --mi: 1; --c1: #0b3d7a; --c2: #a2475a; }
+#sw-screen .mts-list > .mts-item:nth-child(5n+3) { --mi: 2; --c1: #0b5e63; --c2: #4b1d6e; }
+#sw-screen .mts-list > .mts-item:nth-child(5n+4) { --mi: 3; --c1: #4b1d6e; --c2: #7a1535; }
+#sw-screen .mts-list > .mts-item:nth-child(5n)   { --mi: 4; --c1: #a2475a; --c2: #0b3d7a; }
+#sw-screen .mts-tombol > .mts-btn:nth-child(1) { --mb: 0; --mc: var(--c1); }
+#sw-screen .mts-tombol > .mts-btn:nth-child(2) { --mb: 1; --mc: var(--c2); }
+#sw-screen .mts-list .mts-btn:not(#_):not(#_) { --mts-w: calc(var(--mi, 0) * -5s - var(--mb, 0) * 12s); --mts-j: calc(var(--mi, 0) * .3s + var(--mb, 0) * .15s);
+  color: #fff7da; border-color: rgba(255, 224, 138, .9); text-shadow: 0 1px 0 rgba(40, 0, 15, .55), 0 2px 6px rgba(0, 0, 0, .3);
+  background-color: #7a1535; background-image: linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, .26) 100%);
+  box-shadow: 0 14px 22px -12px rgba(40, 0, 20, .85), 0 0 0 3px rgba(233, 196, 106, .22), inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 0 0 2px rgba(40, 0, 15, .45);
+  transform-origin: 50% 60%; will-change: transform, background-color;
+  animation: mts-warna 25s linear infinite var(--mts-w), mts-jeli 3.6s ease-in-out infinite var(--mts-j); }
+#sw-screen .mts-list .mts-btn:not(#_):not(#_) > i { color: #5a3d00; text-shadow: none; background: radial-gradient(circle at 30% 20%, #fff6c2 0%, #f3bc1a 60%, #c98a00 100%);
+  box-shadow: 0 6px 10px -5px rgba(0, 0, 0, .55), inset 0 1.5px 0 rgba(255, 255, 255, .7), inset 0 -3px 5px rgba(120, 70, 0, .35); }
+#sw-screen .mts-list .mts-btn:not(#_):not(#_):hover { transform: none; filter: brightness(1.1) saturate(1.1); border-color: #ffe08a;
+  box-shadow: 0 18px 26px -12px rgba(40, 0, 20, .9), 0 0 0 3px rgba(233, 196, 106, .45), inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 0 0 2px rgba(40, 0, 15, .45);
+  animation: mts-warna 12s linear infinite var(--mts-w), mts-jeli-cepat .7s ease-in-out infinite; }
+#sw-screen .mts-list .mts-btn:not(#_):not(#_):active { transform: none; filter: brightness(.97); animation: mts-warna 12s linear infinite var(--mts-w), mts-tekan .35s ease-out 1; }
+#sw-screen .mts-list .mts-btn:not(#_):not(#_):focus-visible { outline: 3px solid rgba(255, 224, 138, .95); outline-offset: 3px; box-shadow: 0 0 0 3px #fff, 0 0 0 5px #1b5fb0; }
+@keyframes mts-warna {
+  0%, 100% { background-color: #7a1535; } 10% { background-color: #d6246e; } 20% { background-color: #7c2cf0; } 30% { background-color: #0065cc; } 40% { background-color: #0b3d7a; }
+  50% { background-color: #0b5e63; } 60% { background-color: #856108; } 70% { background-color: #b83c18; } 80% { background-color: #a2475a; } 90% { background-color: #4b1d6e; }
+}
+@keyframes mts-jeli { 0%, 40%, 100% { transform: scale(1, 1); } 46% { transform: scale(1.07, .88); } 52% { transform: scale(.94, 1.1); } 58% { transform: scale(1.04, .95); } 64% { transform: scale(.98, 1.03); } 70% { transform: scale(1.01, .99); } 76% { transform: scale(1, 1); } }
+@keyframes mts-jeli-cepat { 0%, 100% { transform: scale(1); } 25% { transform: scale(1.06, .92); } 50% { transform: scale(.95, 1.07); } 75% { transform: scale(1.03, .98); } }
+@keyframes mts-tekan { 0% { transform: scale(1); } 40% { transform: scale(.95, .92); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  #sw-screen .mts-list .mts-btn:not(#_):not(#_), #sw-screen .mts-list .mts-btn:not(#_):not(#_):hover, #sw-screen .mts-list .mts-btn:not(#_):not(#_):active { animation: none; background-color: var(--mc, #7a1535); }
+}
