@@ -86,6 +86,7 @@
 <link rel="stylesheet" href="naik-kelas.css?v=2">
 <link rel="stylesheet" href="arsip-kelas.css?v=1">
 <link rel="stylesheet" href="nonaktif-siswa.css?v=1">
+<link rel="stylesheet" href="sampah-siswa.css?v=1">
 <link rel="stylesheet" href="nonaktif-ujian.css?v=1">
 <link rel="stylesheet" href="notif-mewah.css?v=1">
 <link rel="stylesheet" href="pemeliharaan.css?v=2">
@@ -1969,6 +1970,7 @@
     <p class="subtitle" style="margin:0 0 .4rem">Halaman yang sama (angka sama, berurutan, skala sama) tampil bersama sebagai tabel matriks. Pasangan = No butir lain yang maknanya berlawanan (satu Positif, satu Negatif). Minimal 5, maksimal 99 butir.</p>
     <div class="modal-close-row">
       <button class="secondary" onclick="Survei.tutupEditor()">Batal</button>
+      <button class="secondary" onclick="Survei.pratinjauEditor()" title="Lihat tampilan survei seperti yang dilihat siswa (termasuk perubahan yang belum disimpan)">Pratinjau</button>
       <button class="accent" onclick="Survei.edSimpan()">Simpan Paket Survei</button>
     </div>
   </div>
@@ -2205,7 +2207,8 @@
         <div style="font-size:.84rem;font-weight:600">Butir survei untuk latihan ini</div>
         <div id="ujian-survei-status" style="font-size:.8rem;color:var(--c-muted);margin:.2rem 0 .5rem"></div>
         <div style="font-size:.76rem;color:var(--c-muted)">Butir survei dikelola di <strong>Bank Soal › Kelola Soal</strong> (kartu Survei Karakter / Sulingjar) dan menyatu dengan soal kategori ini — upload, unduh template, dan edit dilakukan di sana, sekali saja.</div>
-        <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem"><button type="button" class="secondary small" onclick="Survei.pakaiBawaan()">Lepas butir khusus lama dari ujian ini</button></div>
+        <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem"><button type="button" class="secondary small" onclick="Survei.pratinjauForm()" title="Lihat tampilan survei seperti yang dilihat siswa">👁 Pratinjau Survei</button>
+          <button type="button" class="secondary small" onclick="Survei.pakaiBawaan()">Lepas butir khusus lama dari ujian ini</button></div>
       </div>
       <p style="font-size:.8rem;color:var(--c-muted);margin:.35rem 0 0">Urutan siswa: tes → (unggah bukti orak-orik bila aktif) → survei → nilai. Semua butir wajib dijawab; jawaban terlalu cepat, seragam, atau saling bertentangan akan diingatkan sekali dan ditandai di <strong>Hasil Survei</strong>.</p>
     </div>
@@ -2538,13 +2541,13 @@
 </div>
 
 <script src="config.js"></script>
-<script src="app.js?v=152"></script>
+<script src="app.js?v=156"></script>
 <script src="filter-pemantauan.js?v=1"></script>
 <script src="filter-siswa-mewah.js?v=5"></script>
 <script src="filter-semua-mewah.js?v=2"></script>
 <script src="anbk.js?v=77"></script>
 <script src="peringatan-cepat.js?v=4"></script>
-<script src="survei.js?v=39"></script>
+<script src="survei.js?v=51"></script>
 <script src="kunci-ujian.js?v=12"></script>
 <script src="gangguan-berulang.js?v=1"></script>
 <script src="leaderboard.js?v=14"></script>
@@ -2593,9 +2596,10 @@
 <script src="muat-popup.js?v=3"></script>
 <script src="alasan-blokir.js?v=1"></script>
 <script src="rekap-belum.js?v=9"></script>
-<script src="naik-kelas.js?v=3"></script>
-<script src="arsip-kelas.js?v=3"></script>
+<script src="naik-kelas.js?v=4"></script>
+<script src="arsip-kelas.js?v=5"></script>
 <script src="nonaktif-siswa.js?v=1"></script>
+<script src="sampah-siswa.js?v=2"></script>
 <script src="nonaktif-ujian.js?v=3"></script>
 <script src="hapus-ganda.js?v=1"></script>
 <script src="migrasi.js?v=1"></script>
@@ -2607,6 +2611,6 @@
 <script src="favicon-berganti.js?v=1"></script>
 <script src="mulai-simulasi.js?v=2"></script>
 <script src="pesan-dashboard.js?v=3"></script>
-<script src="pratinjau-gulir.js?v=3"></script>
+<script src="pratinjau-gulir.js?v=4"></script>
 </body>
 </html>

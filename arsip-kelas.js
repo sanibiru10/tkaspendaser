@@ -8,8 +8,11 @@
    3. HAPUS PERMANEN  : hanya untuk kelas arsip. Syarat: paket arsip sudah diunduh, mengetik nama kelas
                         dan HAPUS, serta memilih "akun saja" atau "akun beserta nilai".
    ATURAN
-   * Hanya memakai aksi server yang sudah ada (getDaftarSiswa, updateSiswa, getDaftarUjian,
-     getRekapNilai, hapusNilaiSiswa, hapusKelas). app.js, Code.gs, dan fungsi Supabase TIDAK diubah.
+   * Memakai aksi server yang sudah ada (getDaftarSiswa, updateSiswa, getDaftarUjian,
+     getRekapNilai, hapusNilaiSiswa, hapusKelas). Code.gs TIDAK diubah.
+   * v43z351: Arsipkan dan Kembalikan juga memindahkan kelas akun yang ada di SAMPAH (aksi server ubahKelasSampah, wajib deploy ulang cbt-api).
+     Dibatasi pada kelas yang masih punya siswa aktif (daftar kelas dibuat dari siswa aktif).
+   * v43z352: Hapus Permanen kelas arsip juga menghapus akun di SAMPAH yang kelasnya sama (aksi hapusKelas; wajib deploy ulang cbt-api). Jumlahnya ditampilkan di jendela konfirmasi.
    * Tombol lama "Hapus Kelas Ini" kini hanya berlaku untuk kelas arsip.
    * Siswa yang SUDAH diblokir sebelum diarsipkan tidak diubah blokirnya, sehingga saat Kembalikan
      mereka tetap diblokir seperti semula. Hanya blokir buatan arsip (alasan diawali "[ARSIP]") yang dibuka.
@@ -27,6 +30,12 @@
   const KUNCI_PAKET = 'ak_paket_v1';
   const urut = (a, b) => String(a).localeCompare(String(b), 'id', { numeric: true });
   const RE_ARSIP = /^\[Arsip\s+([^\]]+?)\]\s*(.*)$/i;
+  // v43z351: pindahkan kelas akun di Sampah (server). Mengembalikan { ok, count, error }.
+  async function kelasSampah(perubahan) {
+    if (!perubahan.length) return { ok: true, count: 0 };
+    try { const r = await api('ubahKelasSampah', { perubahan: JSON.stringify(perubahan) }); return r && r.ok ? { ok: true, count: r.count || 0 } : { ok: false, error: (r && r.error) || 'Gagal memperbarui kelas akun di Sampah.' }; }
+    catch (e) { return { ok: false, error: (e && e.message) || String(e) }; }
+  }
 
   const M = { siswa: [], aktif: [], arsip: [], centang: new Set(), tahun: '', sibuk: false, memuat: false, galat: '' };
   let modal = null, sebelumFokus = null;
@@ -238,11 +247,16 @@
       if (!s.blokir) { data.blokir = 'ya'; data.blokir_alasan = `${PENANDA} Kelas ${g.tampil} diarsipkan (tahun ajaran ${t}).`; data.blokir_sejak = sekarang; data.blokir_massal = ''; }
       tugas.push({ s, data, dari: g.tampil });
     }));
-    M.sibuk = true; const p = tampilProses('Mengarsipkan kelas…', 'siswa'); let gagal = [];
-    try { gagal = await antre(tugas, (x) => api('updateSiswa', { siswa: JSON.stringify(x.data) }), p); }
+    M.sibuk = true; const p = tampilProses('Mengarsipkan kelas…', 'siswa'); let gagal = [], rs = { ok: true, count: 0 };
+    try {
+      // v43z351: akun di Sampah pada kelas yang sama dipindah LEBIH DULU (satu permintaan). Gagal = akun aktif belum disentuh.
+      rs = await kelasSampah(pilih.map(g => ({ dari: g.tampil, ke: namaArsip(t, g.tampil), arsip: `${PENANDA} Kelas ${g.tampil} diarsipkan (tahun ajaran ${t}).` })));
+      if (rs.ok) gagal = await antre(tugas, (x) => api('updateSiswa', { siswa: JSON.stringify(x.data) }), p);
+    }
     finally { p.tutup(); M.sibuk = false; }
     await segarkanTabel(); await muat(); gambar();
-    if (!gagal.length) { M.centang.clear(); gambar(); toast(`${tugas.length} siswa berhasil diarsipkan.`, 'success'); return; }
+    if (!rs.ok) { await Dialog.info({ judul: 'Akun di Sampah Belum Bisa Diperbarui', tipe: 'warning', pesan: `Kelas akun di **Sampah** gagal diperbarui, sehingga **tidak ada akun aktif yang diarsipkan**. Pastikan fungsi **cbt-api** sudah versi terbaru, lalu coba lagi.\n\nPenyebab: ${rs.error}` }); return; }
+    if (!gagal.length) { M.centang.clear(); gambar(); toast(`${tugas.length} siswa berhasil diarsipkan.` + (rs.count ? ` ${rs.count} akun di Sampah ikut diarsipkan.` : ''), 'success'); return; }
     await Dialog.info({ judul: 'Sebagian Belum Berhasil', tipe: 'warning', pesan: `**${gagal.length} siswa** gagal diarsipkan. Yang sudah berhasil tetap aman. Centang lagi kelas yang masih tersisa lalu ulangi.`, daftar: gagal.slice(0, 15).map(g => `${g.t.s.nama} (${g.t.dari}) — ${g.err}`) });
   }
 
@@ -258,16 +272,18 @@
     const ok = await Dialog.konfirmasi({ judul: 'Kembalikan Kelas?', tipe: 'success', ikon: 'fa-rotate-left',
       pesan: `**${g.jumlah} siswa** dikembalikan ke kelas **${asal}**. Akun yang diblokir oleh arsip akan **dibuka**; akun yang sudah diblokir sebelum diarsipkan tetap diblokir.`, teksYa: 'Ya, Kembalikan' });
     if (!ok) return;
-    M.sibuk = true; const p = tampilProses('Mengembalikan kelas…', 'siswa'); let gagal = [];
+    M.sibuk = true; const p = tampilProses('Mengembalikan kelas…', 'siswa'); let gagal = [], rs = { ok: true, count: 0 };
     try {
-      gagal = await antre(g.siswa, (s) => {
+      rs = await kelasSampah([{ dari: g.raw, ke: asal, bukaArsip: true }]);   // v43z351: akun di Sampah dengan kelas arsip yang sama ikut kembali (blokir buatan arsip dibuka)
+      if (rs.ok) gagal = await antre(g.siswa, (s) => {
         const data = { id: s.id, kelas: asal };
         if (s.blokir && String(s.blokirAlasan || '').indexOf(PENANDA) === 0) { data.blokir = ''; data.blokir_alasan = ''; data.blokir_sejak = ''; data.blokir_massal = ''; }
         return api('updateSiswa', { siswa: JSON.stringify(data) });
       }, p);
     } finally { p.tutup(); M.sibuk = false; }
     await segarkanTabel(); await muat(); gambar();
-    if (!gagal.length) toast(`Kelas ${asal} dikembalikan (${g.jumlah} siswa).`, 'success');
+    if (!rs.ok) { await Dialog.info({ judul: 'Akun di Sampah Belum Bisa Dikembalikan', tipe: 'warning', pesan: `Kelas akun di **Sampah** gagal dikembalikan, sehingga **tidak ada akun aktif yang dikembalikan**. Pastikan fungsi **cbt-api** sudah versi terbaru, lalu coba lagi.\n\nPenyebab: ${rs.error}` }); return; }
+    if (!gagal.length) toast(`Kelas ${asal} dikembalikan (${g.jumlah} siswa).` + (rs.count ? ` ${rs.count} akun di Sampah ikut dikembalikan.` : ''), 'success');
     else await Dialog.info({ judul: 'Sebagian Belum Berhasil', tipe: 'warning', pesan: `**${gagal.length} siswa** gagal dikembalikan. Tekan **Kembalikan** lagi untuk mengulang sisanya.`, daftar: gagal.slice(0, 15).map(x => `${x.t.nama} — ${x.err}`) });
   }
 
@@ -401,6 +417,7 @@
       <h3 id="ak-h-judul">Hapus Permanen Kelas Arsip</h3>
       <p class="nk-sub"><b>${esc(g.raw)}</b> · ${g.jumlah} siswa. Tindakan ini <b>tidak bisa dibatalkan</b>.</p>
       <div class="ak-syarat" id="ak-h-paket"></div>
+      <div class="ak-syarat" id="ak-h-sampah"></div>
       <fieldset class="ak-opsi"><legend>Yang dihapus</legend>
         <label><input type="radio" name="ak-mode" value="akun" checked> <span><b>Akun saja</b><small>Nilai lama tetap tersimpan dan tampil sebagai “(tidak dikenal)”.</small></span></label>
         <label><input type="radio" name="ak-mode" value="nilai"> <span><b>Akun beserta nilai</b><small>Semua sesi ujian, bukti, dan hasil survei siswa ini ikut dihapus.</small></span></label>
@@ -437,6 +454,12 @@
       }
     });
     perbarui(); setTimeout(() => { const i = bd.querySelector('#ak-h-nama'); if (i) i.focus(); }, 30);
+    // v43z352: akun di Sampah yang kelasnya sama ikut terhapus permanen; jumlahnya diberitahukan sebelum guru menyetujui.
+    api('getSampahSiswa', {}).then((r) => {
+      const el = bd.querySelector('#ak-h-sampah'); if (!el || !r || !r.ok) return;
+      const n = (r.data || []).filter(s => s.kelas === g.raw).length;
+      if (n) el.innerHTML = `<span class="ak-belum"><i class="fa-solid fa-triangle-exclamation"></i> ${n} akun di <b>Sampah</b> yang kelasnya sama ikut dihapus permanen (tidak ada di Paket Arsip).</span>`;
+    }).catch(() => { });
   }
 
   async function eksekusiHapus(g, mode) {
@@ -463,7 +486,7 @@
       const r = await api('hapusKelas', { kelas: g.raw });
       if (!r || !r.ok) throw new Error((r && r.error) || 'Gagal menghapus akun.');
       try { const o = bacaPaket(); delete o[kunciKelas(g.raw)]; localStorage.setItem(KUNCI_PAKET, JSON.stringify(o)); } catch (e) { }
-      toast(`Kelas arsip dihapus: ${r.count} akun` + (mode === 'nilai' ? `, ${nHapusNilai} catatan nilai.` : '.'), 'success');
+      toast(`Kelas arsip dihapus: ${r.count} akun` + (r.countSampah ? `, ${r.countSampah} akun di Sampah` : '') + (mode === 'nilai' ? `, ${nHapusNilai} catatan nilai.` : '.'), 'success');
     } catch (e) {
       p.tutup(); M.sibuk = false;
       await Dialog.info({ judul: 'Penghapusan Tidak Selesai', tipe: 'danger', pesan: (e && e.message) || String(e) });

@@ -3172,6 +3172,18 @@ const LocalBackend = (function () {
     const a = String(n.alasan || '').trim().replace(/[.\s]+$/, ''), bawaan = ALASAN_NONAKTIF_BAWAAN.replace(/[.\s]+$/, '');
     return 'Akun Anda dinonaktifkan sementara karena tidak mengikuti ujian.' + (a && a !== bawaan ? ' Alasan: ' + a + '.' : '') + ' Silakan hubungi guru untuk mengaktifkan kembali.';
   }
+  // ---- v43z349 — SAMPAH SISWA & BERSIHKAN AKUN TIDAK AKTIF ----
+  // Akun yang disampahkan DIPINDAHKAN keluar dari D.siswa ke config.sampahSiswa (lengkap dengan seluruh datanya), sehingga otomatis tidak tampil
+  // di Data Siswa, Rekap Keikutsertaan, Pemantauan, Leaderboard, dan menu lain (semuanya hanya membaca D.siswa). Mengembalikan = memindahkan balik
+  // dengan id yang sama. Hanya akun yang belum punya sesi ujian yang boleh disampahkan, supaya nilai di Rekap Nilai tidak kehilangan nama.
+  function idsSampah_(v, maks) {
+    let a = null; try { a = JSON.parse(String(v == null ? '[]' : v)); } catch (e) { a = null; }
+    if (!Array.isArray(a) || !a.length || a.length > (maks || 3000)) return null;
+    return a.map(x => String(x));
+  }
+  function daftarSampah_(D) { const c = D.config.sampahSiswa; return Array.isArray(c) ? c : []; }
+  // "Tidak pernah aktif": tanpa sesi ujian, tanpa catatan login pertama, tanpa foto profil, dan tidak sedang tercatat login.
+  function tidakPernahAktif_(s, sudahIkut) { return !sudahIkut.has(String(s.id)) && !String(s.login_pertama || '').trim() && !String(s.login_ditolak || '').trim() && !s.foto && !s.foto_file_id && !s.device_id && !s.last_ping; }
   // ---- v43z203 — NONAKTIFKAN APLIKASI SEMENTARA (mode pemeliharaan) -- sama dengan core.ts ----
   const AKSI_SISWA_DITUTUP = new Set(['getPortalSiswa', 'getPengumumanSiswa', 'getDaftarLatihan', 'mulaiLatihan', 'getRiwayatLatihan', 'getSertifikatSiswa', 'getMateriSiswa', 'unduhMateri', 'kirimSaran', 'uploadFotoProfil', 'simpanKarakterProfil', 'hapusFotoProfil']);
   const PESAN_PEMELIHARAAN = 'Aplikasi sedang dinonaktifkan sementara untuk pembaruan sistem. Silakan coba lagi beberapa saat lagi.';
@@ -3288,6 +3300,9 @@ const LocalBackend = (function () {
           const mtLogin = infoPemeliharaan_(); if (mtLogin) return tolakPemeliharaan_(mtLogin);   // aplikasi dinonaktifkan: siswa tidak bisa login (guru tetap bisa)
           const siswa = D.siswa.find(s => String(s.username).trim().toLowerCase() === username.toLowerCase() && String(s.password).trim() === password.trim());
           if (!siswa) return { ok: false, error: 'Username atau password siswa salah.' };
+          // v43z355: login ditolak karena akun nonaktif/diblokir (kata sandi benar) dicatat SEKALI di login_ditolak, supaya siswa yang hanya melihat pop up
+          // tidak dianggap "tidak pernah login" (Bersihkan Akun / Sampah). Catatan ini ikut disimpan walau login ditolak (index.ts).
+          if ((infoNonaktifLokal(siswa).aktif || infoBlokirLokal(siswa).aktif) && !siswa.login_ditolak) { siswa.login_ditolak = new Date().toISOString(); simpan(); }
           // Akun nonaktif: login ditolak; pop up yang sama dengan blokir menampilkan alasan guru.
           if (infoNonaktifLokal(siswa).aktif) return { ok: false, blokir: true, blokirInfo: infoNonaktifTampil_(siswa), nama: siswa.nama, error: pesanNonaktifLokal(infoNonaktifTampil_(siswa)) };
           // Akun diblokir: tolak saat login (sama seperti server), alasan guru ditampilkan di form login.
@@ -3299,7 +3314,7 @@ const LocalBackend = (function () {
           const staleMs = 15 * 60 * 1000;
           const deviceLocked = lockAktif && siswa.device_id && lastPing && (now - lastPing) < staleMs && siswa.device_id !== deviceId;
           if (deviceLocked) return { ok: false, error: 'Akun ini sedang aktif di perangkat lain. Tutup sesi di perangkat tersebut atau tunggu beberapa menit, lalu coba lagi.' };
-          siswa.device_id = deviceId; siswa.last_ping = now.toISOString();
+          siswa.device_id = deviceId; siswa.last_ping = now.toISOString(); if (!siswa.login_pertama) siswa.login_pertama = now.toISOString();   // v43z349: catatan login pertama
           simpan();
           return { ok: true, user: { id: siswa.id, nama: siswa.nama, username: siswa.username, kelas: siswa.kelas, role: 'siswa', deviceId, blokir: infoBlokirLokal(siswa), nisn: String(siswa.nisn || ''), jenis_kelamin: siswa.jenis_kelamin || '', tempat_lahir: siswa.tempat_lahir || '', tanggal_lahir: siswa.tanggal_lahir || '', foto: siswa.foto || '' } };
         }
@@ -3962,10 +3977,11 @@ const LocalBackend = (function () {
           blokirUjianJudul: infoBlokirLokal(s).aktif ? judulUjianById_(s.blokir_ujian) : '',
           wajibUjianJudul: infoBlokirLokal(s).aktif ? '' : wajibSiswa_(s).map(u => String(u.judul || 'tanpa judul')).join(', '),
           wajibUjianTerkunci: infoBlokirLokal(s).aktif ? false : wajibSiswa_(s).some(u => ujianTertundaTerkunci_(u, s.id)),
-          foto: s.foto || '', fotoUrl: '', fotoWaktu: s.foto_waktu || ''
+          foto: s.foto || '', fotoUrl: '', fotoWaktu: s.foto_waktu || '',
+          loginPertama: s.login_pertama || '', pernahLogin: !!(s.login_pertama || s.login_ditolak || s.device_id || s.last_ping || s.foto || s.foto_file_id || sudahIkutSet.has(String(s.id)))   // v43z349
         }));
         if (data.kelas) list = list.filter(s => s.kelas === data.kelas);
-        return { ok: true, data: list };
+        return { ok: true, data: list, sampah: daftarSampah_(D).length };
       }
       case 'blokirSiswa': {
         const s = D.siswa.find(x => x.id === data.siswaId);
@@ -4037,6 +4053,100 @@ const LocalBackend = (function () {
         simpan();
         return { ok: true, count, ditolak };
       }
+      // ---- v43z349 — SAMPAH SISWA ----
+      case 'getSampahSiswa': {
+        const lst = daftarSampah_(D);
+        return { ok: true, data: lst.map(s => ({
+          id: s.id, username: s.username, nama: s.nama, kelas: s.kelas, nisn: String(s.nisn || ''),
+          nonaktif: infoNonaktifLokal(s).aktif, blokir: infoBlokirLokal(s).aktif,
+          sampahSejak: s.sampah_sejak || '', sampahAlasan: s.sampah_alasan || ''
+        })) };
+      }
+      case 'sampahSiswa': {
+        const ids = idsSampah_(data.siswaIds); if (!ids) return { ok: false, error: 'Daftar siswa tidak valid.' };
+        const pilih = new Set(ids), pernah = new Set(D.sesi.map(x => String(x.siswa_id)));
+        const alasan = String(data.alasan == null ? '' : data.alasan).trim().slice(0, 300), sekarang = new Date().toISOString();
+        const ditolak = [], pindah = [];
+        D.siswa.forEach(s => {
+          if (!pilih.has(String(s.id))) return;
+          if (pernah.has(String(s.id))) { ditolak.push({ id: s.id, nama: s.nama, alasan: 'sudah punya riwayat ujian (nilainya masih tampil di Rekap Nilai)' }); return; }
+          pindah.push(s);
+        });
+        if (pindah.length) {
+          const idPindah = new Set(pindah.map(s => String(s.id)));
+          const baru = pindah.map(s => Object.assign({}, s, { device_id: '', last_ping: '', sampah_sejak: sekarang, sampah_alasan: alasan }));
+          D.siswa = D.siswa.filter(s => !idPindah.has(String(s.id)));
+          D.config.sampahSiswa = daftarSampah_(D).filter(x => !idPindah.has(String(x.id))).concat(baru);
+          simpan();
+        }
+        return { ok: true, count: pindah.length, ditolak };
+      }
+      case 'kembalikanSiswa': {
+        const lst = daftarSampah_(D);
+        const semua = data.semua === true || String(data.semua).toLowerCase() === 'true';
+        let pilih = null;
+        if (!semua) { const ids = idsSampah_(data.siswaIds); if (!ids) return { ok: false, error: 'Daftar siswa tidak valid.' }; pilih = new Set(ids); }
+        const norm = (v) => String(v == null ? '' : v).trim().toLowerCase();
+        const dipakai = new Set(D.siswa.map(s => norm(s.username))), idAda = new Set(D.siswa.map(s => String(s.id)));
+        const ditolak = [], pulih = [], sisa = [];
+        lst.forEach(s => {
+          if (pilih && !pilih.has(String(s.id))) { sisa.push(s); return; }
+          if (idAda.has(String(s.id))) { ditolak.push({ id: s.id, nama: s.nama, alasan: 'akun dengan ID yang sama sudah ada' }); sisa.push(s); return; }
+          if (dipakai.has(norm(s.username))) { ditolak.push({ id: s.id, nama: s.nama, alasan: 'username "' + s.username + '" sudah dipakai akun lain' }); sisa.push(s); return; }
+          dipakai.add(norm(s.username)); idAda.add(String(s.id));
+          const b = Object.assign({}, s); delete b.sampah_sejak; delete b.sampah_alasan; pulih.push(b);
+        });
+        if (pulih.length) { pulih.forEach(s => D.siswa.push(s)); D.config.sampahSiswa = sisa; simpan(); }
+        return { ok: true, count: pulih.length, ditolak };
+      }
+      case 'hapusPermanenSiswa': {   // hanya untuk akun yang SUDAH ada di Sampah
+        const lst = daftarSampah_(D);
+        const semua = data.semua === true || String(data.semua).toLowerCase() === 'true';
+        let pilih = null;
+        if (!semua) { const ids = idsSampah_(data.siswaIds); if (!ids) return { ok: false, error: 'Daftar siswa tidak valid.' }; pilih = new Set(ids); }
+        const sisa = lst.filter(s => pilih && !pilih.has(String(s.id)));
+        const count = lst.length - sisa.length;
+        if (count) { D.config.sampahSiswa = sisa; simpan(); }
+        return { ok: true, count };
+      }
+      // ---- v43z351 — Naik Kelas / Arsip Kelas ikut memperbarui kelas akun di SAMPAH ----
+      // perubahan = JSON [{dari, ke, id?, arsip?, bukaArsip?}]. Tanpa id: semua akun Sampah yang kelasnya = dari (dibandingkan dengan normKelas_) pindah ke "ke".
+      // Dengan id: hanya akun itu dan hanya bila kelasnya SEKARANG = dari (dipakai Urungkan). Dihitung dari kelas saat ini sekaligus (tidak berantai).
+      // arsip (teks alasan): akun yang belum diblokir ikut diblokir seperti akun aktif yang diarsipkan; bukaArsip: blokir buatan arsip ("[ARSIP]...") dibuka.
+      case 'ubahKelasSampah': {
+        let arr = null; try { arr = JSON.parse(String(data.perubahan == null ? '[]' : data.perubahan)); } catch (e) { arr = null; }
+        if (!Array.isArray(arr) || !arr.length || arr.length > 3000) return { ok: false, error: 'Daftar perubahan kelas tidak valid.' };
+        const butir = [];
+        for (const x of arr) {
+          const dari = String(x && x.dari != null ? x.dari : '').trim(), ke = String(x && x.ke != null ? x.ke : '').trim();
+          if (!dari || !ke || ke.length > 60) return { ok: false, error: 'Nama kelas pada daftar perubahan tidak valid.' };
+          butir.push({ dari: normKelas_(dari), ke, id: x.id == null ? '' : String(x.id), arsip: String(x.arsip == null ? '' : x.arsip).trim().slice(0, 300), buka: x.bukaArsip === true || x.bukaArsip === 'true' });
+        }
+        const sekarang = new Date().toISOString(), pindah = [];   // Mode Lokal: Sampah tetap di config.sampahSiswa (satu peramban, tanpa permintaan bersamaan)
+        daftarSampah_(D).forEach(r => {
+          const k = normKelas_(r.kelas);
+          const b = butir.find(x => x.id && x.id === String(r.id) && x.dari === k) || butir.find(x => !x.id && x.dari === k);
+          if (!b || normKelas_(b.ke) === k) return;
+          pindah.push({ id: r.id, nama: r.nama, dari: String(r.kelas == null ? '' : r.kelas), ke: b.ke });
+          r.kelas = b.ke;
+          if (b.arsip && !infoBlokirLokal(r).aktif) { r.blokir = 'ya'; r.blokir_alasan = b.arsip; r.blokir_sejak = sekarang; r.blokir_massal = ''; }
+          if (b.buka && infoBlokirLokal(r).aktif && String(r.blokir_alasan || '').indexOf('[ARSIP]') === 0) { r.blokir = ''; r.blokir_alasan = ''; r.blokir_sejak = ''; r.blokir_massal = ''; }
+        });
+        if (pindah.length) simpan();
+        return { ok: true, count: pindah.length, data: pindah };
+      }
+      case 'hapusSiswaTidakAktif': {   // hapus PERMANEN dari daftar aktif; server memeriksa ulang bahwa akun memang tidak pernah aktif
+        const ids = idsSampah_(data.siswaIds); if (!ids) return { ok: false, error: 'Daftar siswa tidak valid.' };
+        const pilih = new Set(ids), pernah = new Set(D.sesi.map(x => String(x.siswa_id)));
+        const ditolak = [], hapus = new Set();
+        D.siswa.forEach(s => {
+          if (!pilih.has(String(s.id))) return;
+          if (!tidakPernahAktif_(s, pernah)) { ditolak.push({ id: s.id, nama: s.nama, alasan: pernah.has(String(s.id)) ? 'sudah pernah mengikuti ujian' : 'sudah pernah login / punya foto profil / sedang login' }); return; }
+          hapus.add(String(s.id));
+        });
+        if (hapus.size) { D.siswa = D.siswa.filter(s => !hapus.has(String(s.id))); simpan(); }
+        return { ok: true, count: hapus.size, ditolak };
+      }
       case 'blokirTidakIkut': {
         const kelas = String(data.kelas || '').trim();
         const pernah = new Set(D.sesi.map(x => String(x.siswa_id)));
@@ -4086,8 +4196,11 @@ const LocalBackend = (function () {
         if (!kelas) return { ok: false, error: 'Nama kelas tidak boleh kosong.' };
         const sebelum = D.siswa.length;
         D.siswa = D.siswa.filter(s => s.kelas !== kelas);
+        // v43z352: akun di SAMPAH yang kelasnya sama ikut dihapus permanen (Mode Lokal: Sampah tetap di config.sampahSiswa).
+        const sebelumSampah = daftarSampah_(D).length;
+        D.config.sampahSiswa = daftarSampah_(D).filter(s => s.kelas !== kelas);
         simpan();
-        return { ok: true, count: sebelum - D.siswa.length };
+        return { ok: true, count: sebelum - D.siswa.length, countSampah: sebelumSampah - D.config.sampahSiswa.length };
       }
       case 'updateAkunGuru': {
         const g = D.guru.find(x => x.id === data.guruId);
@@ -8135,6 +8248,7 @@ const Guru = {
       return gagalMuat_(cont, 'Gagal memuat.');
     }
     state.guru.daftarSiswa = res.data;
+    state.guru.jumlahSampah = Number(res.sampah) || 0; if (window.SampahSiswa) SampahSiswa.lencana(state.guru.jumlahSampah);   // v43z349
     Guru.perbaruiDaftarKelas();
     Guru.renderTabelSiswa();
   },
@@ -8188,6 +8302,7 @@ const Guru = {
           ${s.wajibUjianJudul ? `<button class="secondary small" onclick="Guru.lepasWajibUjian('${s.id}')" title="Lepaskan kewajiban mengerjakan ujian tertunda"><i class="fa-solid fa-link-slash"></i> Lepas Wajib</button>` : ''}
           ${s.online ? `<button class="secondary small" onclick="Guru.resetDevice('${s.id}')"><i class="fa-solid fa-unlock-keyhole"></i> Lepas Kunci</button>` : ''}
           <button class="secondary small" onclick="Guru.bukaEditSiswa('${s.id}')"><i class="fa-solid fa-pen"></i> Ubah</button>
+          ${!s.pernahIkut ? `<button class="secondary small ss-btn-sampah" onclick="SampahSiswa.satu('${s.id}')" title="Pindahkan ke Sampah (disembunyikan, bisa dikembalikan)"><i class="fa-solid fa-trash-can-arrow-up"></i> Sampah</button>` : ''}
           <button class="danger small" onclick="Guru.hapusSiswa('${s.id}')"><i class="fa-solid fa-trash-can"></i> Hapus</button>
         </td>
       </tr>`;

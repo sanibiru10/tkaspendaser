@@ -679,15 +679,24 @@ const Survei = (function () {
       $('sv-nomor').textContent = 'Konfirmasi Survei';
       const kosong = J.butir.map((r, i) => [r[0], i]).filter(x => !S.jawaban[x[0]]);
       const raguList = Object.keys(S.ragu).map(Number).filter(i => i < hl.length).sort((a, b) => a - b);
-      box.innerHTML = `<div class="sv-pad">${S.waktuHabis ? '<div class="anbk-peringatan"><p><b>Waktu pengerjaan survei habis.</b> Jawaban yang sudah diisi sedang dikirim. Bila gagal, tekan SELESAI SURVEI untuk mengirim ulang.</p></div>' : ''}<p class="sv-p">Terima kasih telah mengisi survei ini. Tekan tombol <mark class="anbk-mark anbk-mark-red">SELESAI SURVEI</mark> untuk mengirim jawaban, atau <mark class="anbk-mark anbk-mark-green">KEMBALI</mark> untuk memeriksa jawaban Anda.</p>
+      box.innerHTML = `<div class="sv-pad">${S.waktuHabis ? '<div class="anbk-peringatan"><p><b>Waktu pengerjaan survei habis.</b> Jawaban yang sudah diisi sedang dikirim. Bila gagal, tekan SELESAI SURVEI untuk mengirim ulang.' + (S.pratinjau ? ' <i>(Pratinjau: tidak ada yang dikirim.)</i>' : '') + '</p></div>' : ''}<p class="sv-p">Terima kasih telah mengisi survei ini. Tekan tombol <mark class="anbk-mark anbk-mark-red">SELESAI SURVEI</mark> untuk mengirim jawaban, atau <mark class="anbk-mark anbk-mark-green">KEMBALI</mark> untuk memeriksa jawaban Anda.</p>
         <div class="anbk-ringkas"><span>Terjawab <b>${jml}</b></span><span>Belum dijawab <b>${kosong.length}</b></span><span>Ragu-ragu <b>${raguList.length}</b></span></div>
         ${raguList.length ? `<div class="anbk-peringatan"><p>${raguList.length} ${adaMatriks() ? 'halaman' : 'butir'} masih ditandai ragu-ragu. Anda boleh memeriksanya kembali sebelum mengirim.</p><div class="kumpul-chips">${raguList.map(i => `<button type="button" class="kumpul-chip" onclick="Survei.lompat(${i})">${i + 1}</button>`).join('')}</div></div>` : ''}
         ${kosong.length ? `<div class="anbk-peringatan"><p>Masih ada butir yang belum dijawab. Semua butir wajib dijawab.</p><div class="kumpul-chips">${kosong.map(x => `<button type="button" class="kumpul-chip" onclick="Survei.lompatButir(${x[1]})">${x[1] + 1}</button>`).join('')}</div></div>` : ''}</div>`;
       nav.innerHTML = `<button type="button" id="sv-btn-kembali" class="anbk-btn anbk-btn-green" onclick="Survei.lompat(${Math.min(S.idx, hl.length - 1)})">KEMBALI</button><span></span>
         <button type="button" class="anbk-btn anbk-btn-red" ${kosong.length && !S.waktuHabis ? 'disabled' : ''} id="sv-btn-kirim" onclick="Survei.kirim()">SELESAI SURVEI</button>`;
     }
+    if (S.pratinjau) { // mode Pratinjau (guru): semua tombol aktif, tidak ada pengiriman
+      const nx = $('sv-btn-next'); if (nx) nx.disabled = false;
+      const kr = $('sv-btn-kirim'); if (kr) { kr.disabled = false; kr.innerHTML = 'TUTUP<span class="sv-pk-opt"> PRATINJAU</span>'; kr.setAttribute('onclick', 'Survei.tutupPratinjau()'); }
+      if (S.tahap === 'konfirmasi') { // v43z340: layar hasil (Nilai Kesungguhan + nilai per dimensi) bisa dicek dengan data jawaban contoh
+        const tengah = nav.querySelector('span');
+        if (tengah) tengah.outerHTML = '<button type="button" class="anbk-btn anbk-btn-primary" id="sv-btn-hasil-contoh" onclick="Survei.pratinjauHasil()"><span>LIHAT <span class="sv-pk-opt">LAYAR </span>HASIL</span> <i class="fa-solid fa-circle-chevron-right"></i></button>';
+      }
+      const sc = $('survei-screen'); if (sc) sc.scrollTop = 0;
+    }
     terapkanSkala();
-    window.scrollTo(0, 0);
+    if (!S.pratinjau) window.scrollTo(0, 0); // v43z341: pratinjau menggulir layarnya sendiri; halaman guru di belakang tidak ikut tergulir
   }
 
   // ---- ukuran font survei: 3 tingkat "A A A" (seperti halaman tes) ----
@@ -700,9 +709,10 @@ const Survei = (function () {
     sc.style.setProperty('--sv-skala-h', 1 + (s - 1) * 0.4); // header kolom tabel naik lebih sedikit agar tidak berdesakan
     [0, 1, 2].forEach(k => { const b = $('sv-skala-' + k); if (b) { b.classList.toggle('on', k === skalaIdx); b.setAttribute('aria-pressed', k === skalaIdx ? 'true' : 'false'); } });
   }
-  function skala(i) { skalaIdx = i; try { localStorage.setItem('cbt_skala_survei', String(i)); } catch (e) { /* abaikan */ } terapkanSkala(); }
+  // v43z340: saat Pratinjau (guru) ukuran font hanya berlaku selama pratinjau; tidak disimpan ke penyimpanan browser (milik siswa)
+  function skala(i) { skalaIdx = i; if (!S.pratinjau) { try { localStorage.setItem('cbt_skala_survei', String(i)); } catch (e) { /* abaikan */ } } terapkanSkala(); }
 
-  function simpanSementara() { try { sessionStorage.setItem('cbt_survei_' + S.sesiId, JSON.stringify({ j: S.jawaban, d: S.detik, r: S.ragu })); } catch (e) { } }
+  function simpanSementara() { if (S.pratinjau) return; try { sessionStorage.setItem('cbt_survei_' + S.sesiId, JSON.stringify({ j: S.jawaban, d: S.detik, r: S.ragu })); } catch (e) { } }
   function pilihId(id, n) {
     S.jawaban[id] = n;
     const p = hlm()[S.idx];
@@ -718,11 +728,11 @@ const Survei = (function () {
   }
   function geser(arah) {
     const hl = hlm(); const to = S.idx + arah;
-    if (arah > 0 && !halLengkap(hl[S.idx])) return;
+    if (arah > 0 && !S.pratinjau && !halLengkap(hl[S.idx])) return;
     if (to < 0) return;
     // pengingat saat mengisi: halaman ini ditinggalkan < 3 detik per butir, tiga kali berturut-turut -> pop up (maks. 2 kali)
     let ingatkan = false;
-    if (arah > 0 && S.tahap === 'butir' && S.tMasuk) {
+    if (arah > 0 && !S.pratinjau && S.tahap === 'butir' && S.tMasuk) {
       const n = hl[S.idx].idx.length; const dt = (Date.now() - S.tMasuk) / 1000 / n;
       S.cepatBeruntun = dt < 3 ? (S.cepatBeruntun || 0) + 1 : 0;
       if (S.cepatBeruntun >= 3 && (S.pengingat || 0) < 2) { S.pengingat = (S.pengingat || 0) + 1; S.cepatBeruntun = 0; ingatkan = true; }
@@ -758,10 +768,12 @@ const Survei = (function () {
   }
   function lompat(i) { masukHalaman(i); }
   function lompatButir(bi) { masukHalaman(halamanDariButir(bi)); }
-  function mulai() { mulaiWaktu(); masukHalaman(0); }
+  function mulai() { if (!S.pratinjau) mulaiWaktu(); masukHalaman(0); }
 
   // ---- Waktu pengerjaan survei (diatur guru di Kelola Ujian; 0 = tanpa batas) ----
   const KUNCI_WAKTU = () => 'cbt_survei_t_' + S.sesiId;
+  // v43z345: jam untuk hitung mundur. Siswa sungguhan = Date.now(). Pratinjau guru boleh dipercepat (S.pratLaju) supaya durasi ujian yang panjang bisa dilihat sampai habis.
+  function sekarangW() { return (S.pratinjau && S.pratLaju) ? S.pratV0 + (Date.now() - S.pratT0) * S.pratLaju : Date.now(); }
   function formatSisa(ms) {
     const t = Math.max(0, Math.ceil(ms / 1000)); const p = (n) => String(n).padStart(2, '0');
     return p(Math.floor(t / 3600)) + ':' + p(Math.floor((t % 3600) / 60)) + ':' + p(t % 60);
@@ -775,7 +787,7 @@ const Survei = (function () {
     const el = $('sv-timer'); if (!el || !(S.durasiMenit > 0)) return;
     el.classList.remove('hidden');
     if (!S.batasWaktu) { el.innerHTML = 'Waktu Pengerjaan : <b>' + S.durasiMenit + ' menit</b>'; return; }
-    const sisa = S.batasWaktu - Date.now();
+    const sisa = S.batasWaktu - sekarangW();
     el.innerHTML = 'Sisa Waktu : <b>' + formatSisa(sisa) + '</b>';
     const b = el.querySelector('b'); if (b) b.classList.toggle('low', sisa <= 60000);
     if (sisa <= 0) waktuHabis();
@@ -791,6 +803,7 @@ const Survei = (function () {
     if (S.waktuHabis || !S.set) return;
     S.waktuHabis = true;
     if (S.timerId) { clearInterval(S.timerId); S.timerId = null; }
+    if (S.pratinjau) { pratSimKirim(); return; } // v43z345: Pratinjau meniru kirim otomatis siswa tanpa mengirim apa pun
     // Pop up pengingat ditutup; bila pop up peringatan sebelum kirim sedang terbuka, lanjutkan kirim lewat tombolnya.
     const tk = document.querySelector('.wr-bg [data-a="kirim"]');
     document.querySelectorAll('.wr-bg').forEach(e => { if (!e.contains(tk)) e.remove(); });
@@ -815,6 +828,7 @@ const Survei = (function () {
         <p>Ingat: <b>jawaban jujur Anda sangat berarti bagi sekolah</b> dalam meningkatkan layanan dan lingkungan belajar. Bacalah tiap pernyataan, lalu pilih yang paling menggambarkan keadaan Anda sebenarnya.</p></div>
         <div class="wr-aksi"><button type="button" class="wr-btn wr-btn-hijau" data-a="ulang">Periksa Kembali</button><button type="button" class="wr-btn wr-btn-merah" data-a="kirim">Tetap Kirim</button></div></div>`;
       el.addEventListener('click', ev => { const a = ev.target.closest('[data-a]'); if (!a) return; el.remove(); res(a.dataset.a); });
+      if (S.pratinjau) { el.style.zIndex = '9500'; S.pratWr = el; } // v43z342: contoh peringatan dari Pratinjau harus tampil di atas layar pratinjau (z-index 9000)
       document.body.appendChild(el);
     });
   }
@@ -843,11 +857,12 @@ const Survei = (function () {
     await new Promise((r) => setTimeout(r, 700));
   }
   function sembunyikanKirimSurvei() {
-    const o = elK('overlay-kirim'); if (o) o.classList.add('hidden');
+    const o = elK('overlay-kirim'); if (o) { o.classList.add('hidden'); o.style.zIndex = ''; }
     const sp = elK('kirim-spinner'); if (sp) { sp.innerHTML = ''; sp.className = 'kumpul-spinner'; }
   }
 
   async function kirim() {
+    if (S.pratinjau) return; // Pratinjau tidak pernah mengirim apa pun
     if (S.kirimBusy) return; S.kirimBusy = true;
     let overlayTampil = false;
     try {
@@ -884,6 +899,7 @@ const Survei = (function () {
   // Dipanggil sebelum layar nilai tampil. Mengembalikan Promise yang selesai setelah survei terkirim (atau tidak diperlukan).
   async function jalankanBila() {
     if (!state.user || state.user.role !== 'siswa' || !state.sesiId) return;
+    if (S.pratinjau) tutupPratinjau(); // jaga-jaga: pratinjau guru tidak boleh tersisa saat siswa mengisi
     let info = null;
     try { info = await api('getSurveiSesi', { sesiId: state.sesiId, siswaId: state.user.id }); } catch (e) { info = null; }
     if (!info || !info.ok || !info.jenis || info.sudah || !JENIS[info.jenis]) return;
@@ -918,9 +934,9 @@ const Survei = (function () {
     });
   }
 
-  function tampilRingkasanSiswa() {
+  function tampilRingkasanSiswa(contoh) { // contoh (opsional, hanya Pratinjau guru): { jawaban, kualitas } menggantikan data siswa
     return new Promise(resolve => {
-      const h = hitung(S.jenis, S.jawaban, S.set); const J = S.set;
+      const h = hitung(S.jenis, contoh ? contoh.jawaban : S.jawaban, S.set); const J = S.set;
       let indeks = '';
       if (S.tampilHasil) {
         const baris = J.dim.map(d => { const x = h.dim[d[0]]; const k = kategoriIndeks(x.indeks); return `<div class="sv-bar"><div class="sv-bar-t"><span>${esc(d[1])}</span><b style="color:${k.warna}">${x.indeks === null ? '-' : String(x.indeks).replace('.', ',')}</b></div><div class="sv-bar-b"><i style="width:${x.indeks || 0}%;background:${k.warna}"></i></div><small class="sv-bar-s" style="color:${k.warna};background:${k.latar}">${k.label}</small></div>`; }).join('');
@@ -929,10 +945,10 @@ const Survei = (function () {
       }
       $('sv-nomor').textContent = 'Survei Terkirim';
       $('sv-progres').textContent = 'Selesai';
-      $('sv-body').innerHTML = `<div class="sv-pad sv-hasil"><p class="sv-p sv-sukses"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Survei Anda sudah terkirim. Terima kasih.</p>${htmlKesungguhan(S.kualitasAkhir, false)}${indeks}</div>`;
+      $('sv-body').innerHTML = `<div class="sv-pad sv-hasil"><p class="sv-p sv-sukses"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Survei Anda sudah terkirim. Terima kasih.</p>${htmlKesungguhan(contoh ? contoh.kualitas : S.kualitasAkhir, false)}${indeks}</div>`;
       $('sv-nav').innerHTML = `<span></span><button type="button" class="anbk-btn anbk-btn-primary" id="sv-btn-lanjut"><span>LIHAT HASIL TES</span> <i class="fa-solid fa-circle-chevron-right"></i></button><span></span>`;
       $('sv-btn-lanjut').onclick = () => resolve();
-      window.scrollTo(0, 0);
+      if (!S.pratinjau) window.scrollTo(0, 0);
     });
   }
 
@@ -1525,6 +1541,7 @@ const Survei = (function () {
         <div class="aksi-card-desc">${status}</div>
         <div class="aksi-card-aksi-row">
           <button type="button" class="secondary small" onclick="event.stopPropagation();Survei.unduhTemplate('${j}')">⬇ Unduh Template</button>
+          <button type="button" class="secondary small" onclick="event.stopPropagation();Survei.bukaPratinjau('${j}')" title="Lihat tampilan survei seperti yang dilihat siswa">👁 Pratinjau</button>
           <button type="button" class="secondary small" onclick="event.stopPropagation();Survei.bukaEditor('${j}')">✏ Edit Butir</button>
           ${r ? `<button type="button" class="danger small" onclick="event.stopPropagation();Survei.hapusPaket('${j}')">🗑 Hapus</button>` : ''}
         </div>
@@ -1625,6 +1642,311 @@ const Survei = (function () {
     if (!(await Dialog.konfirmasi({ judul: 'Muat Butir Bawaan?', tipe: 'warning', ikon: 'fa-rotate-left', pesan: 'Semua perubahan di editor diganti dengan butir bawaan aplikasi (belum disimpan sampai Anda menekan Simpan).', teksYa: 'Ya, Muat Bawaan' }))) return;
     E.rows = setKeRows(JENIS[E.jenis]); renderEditor();
   }
+  // ---------------- PRATINJAU (guru): tampilan survei sama persis dengan siswa; jawaban tidak disimpan/dikirim ----------------
+  let CADANGAN_S = null, SKALA_ASLI = 0, FOKUS_ASAL = null, PANTAU_PRAT = 0, MEMUAT_PRAT = false, SIM_ID = 0, SIM_T = 0, SIM_AKTIF = false;
+  // v43z341: bila sesi guru berakhir / guru keluar / layar login tampil saat pratinjau terbuka, pratinjau ditutup otomatis
+  // (supaya tidak tertinggal di atas halaman login).
+  function pantauSesiPratinjau() {
+    if (!S.pratinjau) { clearInterval(PANTAU_PRAT); PANTAU_PRAT = 0; return; }
+    const lg = document.getElementById('login-screen'); const sc = $('survei-screen');
+    const habis = (typeof state !== 'undefined' && !state.user) || (lg && !lg.classList.contains('hidden')) || !sc || sc.classList.contains('hidden');
+    if (habis) { tutupPratinjau(); return; }
+    // v43z348: petunjuk Esc hilang begitu pop up yang dimaksud sudah tertutup (lewat tombolnya)
+    if (ESC_LANJUT && !adaLapisanDiAtasPratinjau(true)) batalkanEscLanjut();
+  }
+  // v43z342: adakah notifikasi / pop up aplikasi (bukan dialog survei) yang sedang tampil di atas layar pratinjau (z-index 9000)?
+  // tanpaNotif (v43z348): abaikan kartu notifikasi (.nt-backdrop). Notifikasi bisa ditutup dengan Esc lewat handler di bawah dan hilang sendiri, jadi tidak perlu petunjuk.
+  function adaLapisanDiAtasPratinjau(tanpaNotif) {
+    const lapNotif = (el) => !!(tanpaNotif && el && el.closest && el.closest('.nt-backdrop'));
+    const daftar = document.querySelectorAll('.nt-backdrop, .pr-backdrop, .pmh-backdrop, .anbk-modal-bg, #overlay-kirim, .kc-bg');
+    const sc = $('survei-screen');
+    for (let i = 0; i < daftar.length; i++) {
+      const el = daftar[i]; if (sc && sc.contains(el)) continue;
+      if (lapNotif(el)) continue;
+      if (!el.getClientRects || el.getClientRects().length === 0) continue;
+      const cs = window.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      if (cs.pointerEvents === 'none' && !el.classList.contains('nt-backdrop')) continue; // kartu notifikasi ringan: latarnya tembus klik, tetapi kartunya bisa diklik
+      if ((parseInt(cs.zIndex, 10) || 0) > 9000) return true;
+    }
+    // v43z347: lapisan tembus klik (pointer-events:none) berkelas asing yang menutupi sebagian besar layar DAN berisi tombol/dialog (kartu ber-tombol) juga dihitung.
+    // Lapisan polos tanpa tombol (mis. watermark) tidak dihitung supaya Esc tetap bisa menutup pratinjau.
+    try {
+      const W0 = window.innerWidth, H0 = window.innerHeight; const anak = document.body.children;
+      for (let i = 0; i < anak.length; i++) {
+        const el = anak[i]; if (sc && (el === sc || sc.contains(el))) continue;
+        if (el.id === 'sv-esc-petunjuk' || lapNotif(el)) continue; // v43z348: petunjuk milik pratinjau sendiri; notifikasi bila tanpaNotif
+        const cs = window.getComputedStyle(el);
+        if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden' || (parseFloat(cs.opacity) || 0) < 0.05) continue;
+        if ((parseInt(cs.zIndex, 10) || 0) <= 9000) continue;
+        const r = el.getBoundingClientRect(); if (r.width * r.height < W0 * H0 * 0.3) continue;
+        if (el.querySelector('button, a[href], input, [role="dialog"], [role="alertdialog"]')) return true;
+      }
+    } catch (e) { /* abaikan */ }
+    // v43z344: pop up DENGAN KELAS APA PUN. Cek elemen paling atas di beberapa titik layar: bila bukan bagian layar survei, ada lapisan lain di atas pratinjau.
+    // (Tombol melayang di pojok tidak ikut terhitung karena titik yang dicek ada di tengah layar.)
+    try {
+      const W = window.innerWidth, H = window.innerHeight;
+      const titik = [[0.5, 0.5], [0.5, 0.25], [0.5, 0.75], [0.2, 0.5], [0.8, 0.5]];
+      for (let i = 0; i < titik.length; i++) {
+        const el = document.elementFromPoint(Math.round(W * titik[i][0]), Math.round(H * titik[i][1]));
+        if (el && el !== document.body && el !== document.documentElement && sc && !sc.contains(el) && !lapNotif(el)) return true;
+      }
+    } catch (e) { /* abaikan */ }
+    return false;
+  }
+  // v43z348: pop up aplikasi yang tidak menutup dengan Esc (mis. pop up proses yang sedang bekerja, atau Detail Cepat) tetap tampil di atas pratinjau.
+  // Pop up milik aplikasi tidak diubah. Bila setelah Esc pop up itu masih tampil, pratinjau menampilkan petunjuk kecil DI ATAS semua lapisan,
+  // dan Esc kedua (dalam 6 detik) menutup pratinjau walau pop up itu masih ada (pop up tetap di halaman aplikasi, seperti sebelum pratinjau dibuka).
+  let ESC_LANJUT = 0, ESC_CEK = 0, ESC_PETUNJUK_T = 0;
+  function hapusPetunjukEsc() {
+    clearTimeout(ESC_PETUNJUK_T); ESC_PETUNJUK_T = 0;
+    const el = document.getElementById('sv-esc-petunjuk'); if (el) el.remove();
+  }
+  function batalkanEscLanjut() { clearTimeout(ESC_CEK); ESC_CEK = 0; ESC_LANJUT = 0; hapusPetunjukEsc(); }
+  function tampilPetunjukEsc() {
+    hapusPetunjukEsc();
+    const el = document.createElement('div'); el.id = 'sv-esc-petunjuk'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+    el.style.cssText = 'position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483000;width:max-content;max-width:min(92vw,460px);box-sizing:border-box;padding:10px 14px;border-radius:12px;background:#664d03;color:#fff;font:600 13px/1.45 Poppins,sans-serif;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none';
+    el.textContent = 'Pop up di atas pratinjau tidak menutup dengan Esc. Tutup lewat tombolnya, atau tekan Esc sekali lagi untuk menutup pratinjau.';
+    document.body.appendChild(el);
+    ESC_PETUNJUK_T = setTimeout(hapusPetunjukEsc, 6000);
+  }
+  function cekEscBerlanjut() { // 600 ms setelah Esc: pop up yang menanggapi Esc sudah hilang (animasi tutup <= 300 ms); yang masih tampil tidak menanggapinya
+    clearTimeout(ESC_CEK);
+    ESC_CEK = setTimeout(function () {
+      ESC_CEK = 0; if (!S.pratinjau) return;
+      if (!adaLapisanDiAtasPratinjau(true)) { ESC_LANJUT = 0; hapusPetunjukEsc(); return; }
+      ESC_LANJUT = Date.now() + 6000; tampilPetunjukEsc();
+    }, 600);
+  }
+  // v43z340: Esc menutup pratinjau (fase tangkap supaya jendela Kelola Ujian/Edit Butir di belakangnya tidak ikut tertutup).
+  // Bila ada dialog yang sedang terbuka, Esc dibiarkan untuk dialog itu.
+  window.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !S.pratinjau) return;
+    if (document.querySelector('.wr-bg, .dlg-backdrop')) return;
+    if (adaLapisanDiAtasPratinjau()) { // v43z342: notifikasi / pop up aplikasi yang tampil di atas pratinjau ditutup lebih dulu; pratinjau tetap terbuka
+      if (e.repeat) return; // menahan tombol Esc tidak boleh langsung dihitung sebagai Esc kedua
+      const nt = document.querySelector('.nt-backdrop:not(.pr-keluar)');
+      if (nt && window.Notif && typeof window.Notif.tutup === 'function') { // notifikasi selalu ditutup lebih dulu (bukan Esc kedua)
+        e.preventDefault(); e.stopImmediatePropagation(); try { window.Notif.tutup(); } catch (x) { /* abaikan */ }
+        cekEscBerlanjut(); return;
+      }
+      if (ESC_LANJUT && Date.now() < ESC_LANJUT) { // v43z348: Esc kedua setelah petunjuk tampil
+        e.preventDefault(); e.stopImmediatePropagation(); tutupPratinjau(); return;
+      }
+      cekEscBerlanjut(); // pop up lain (mis. proses) menangani Esc-nya sendiri; bila masih tampil sesudahnya, petunjuk muncul
+      return;
+    }
+    e.preventDefault(); e.stopImmediatePropagation(); tutupPratinjau();
+  }, true);
+  (function () {
+    if (document.getElementById('sv-pratinjau-css')) return;
+    const st = document.createElement('style'); st.id = 'sv-pratinjau-css';
+    st.textContent = '#survei-screen.sv-pratinjau{position:fixed;inset:0;z-index:9000;overflow:auto;min-height:0;overscroll-behavior:contain}' +
+      '.sv-prat-bar{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 14px;background:#fff3cd;color:#664d03;border-bottom:2px solid #e2b44a;font:600 13px Poppins,sans-serif}' +
+      '.sv-prat-bar button{border:1px solid #b8902e;background:#fff;color:#4a3200;border-radius:999px;padding:6px 14px;font:700 12.5px Poppins,sans-serif;cursor:pointer}' +
+      '.sv-prat-waktu{position:absolute;left:0;right:0;top:100%;z-index:6;display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 10px;background:#fff3cd;border-bottom:2px solid #e2b44a;box-shadow:0 8px 14px rgba(0,0,0,.18)}.sv-prat-waktu.hidden{display:none}.sv-prat-waktu .sv-prat-pd{display:none}' +
+      '.sv-prat-aksi{display:flex;flex-wrap:wrap;gap:6px;align-items:center}' +
+      '.sv-prat-aksi .sv-prat-uji{background:#fff8e1;padding:6px 11px;font-size:12px}' +
+      '.sv-prat-panel{margin:0 0 14px;padding:12px 14px;border:1.5px dashed #e2b44a;border-radius:12px;background:#fffbea;color:#664d03;font:500 13px/1.55 Poppins,sans-serif}' +
+      '.sv-prat-panel p{margin:0 0 8px}.sv-prat-baris{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}' +
+      '.sv-prat-chip{border:1.5px solid #d9b45a;background:#fff;color:#4a3200;border-radius:999px;padding:6px 12px;font:600 12.5px Poppins,sans-serif;cursor:pointer}' +
+      '.sv-prat-chip.on{background:#664d03;border-color:#664d03;color:#fff}.sv-prat-chip:disabled{opacity:.45;cursor:not-allowed}' +
+      '.sv-prat-chip.aksi{border-style:dashed}' +
+      '.sv-prat-ringkas{display:none}' +
+      // v43z346: di HP bilah kuning satu baris (label singkat, tombol berdampingan) -> ruang pratinjau tidak berkurang banyak
+      '@media (max-width:430px){#survei-screen.sv-pratinjau .sv-pk-opt{display:none}}' +
+      // v43z346-347: bilah satu baris (label singkat) di HP dan tablet (<= 820 px); panel Uji waktu melayang di bawah bilah (tidak menggeser isi pratinjau)
+      '@media (max-width:820px){.sv-prat-bar{padding:6px 10px;gap:6px;flex-wrap:nowrap;font-size:12px}' +
+      '.sv-prat-bar>span:first-child{flex:1 1 auto;min-width:0;white-space:nowrap}.sv-prat-bar .sv-prat-opt{display:none}.sv-prat-bar .sv-prat-ringkas{display:inline}' +
+      '.sv-prat-aksi{flex:0 0 auto;flex-wrap:nowrap}.sv-prat-bar button,.sv-prat-aksi .sv-prat-uji{padding:5px 10px;font-size:12px;white-space:nowrap}' +
+      '.sv-prat-waktu{padding:8px 10px 10px}.sv-prat-waktu button{white-space:normal;text-align:left}}' +
+      '@media (max-width:430px){.sv-prat-waktu .sv-prat-pj{display:none}.sv-prat-waktu .sv-prat-pd{display:inline}.sv-prat-waktu button{flex:1 1 calc(50% - 6px)}}';
+    document.head.appendChild(st);
+  })();
+  // opsi (opsional): { durasiMenit, tampilHasil, dariForm } -- dipakai pratinjau dari form Kelola Ujian
+  function bukaPratinjauSet(jenis, set, opsi) {
+    const sc = $('survei-screen'); if (!sc || !set || !set.butir || !set.butir.length) { toast('Belum ada butir untuk dipratinjau.', 'error'); return; }
+    if (!S.pratinjau && S.set && S.sesiId && !sc.classList.contains('hidden')) return; // survei siswa sungguhan sedang berjalan: jangan ditimpa
+    if (S.pratinjau) tutupPratinjau();
+    FOKUS_ASAL = document.activeElement;
+    CADANGAN_S = Object.assign({}, S); SKALA_ASLI = skalaIdx;
+    opsi = opsi || {};
+    const durasi = Math.min(240, Math.max(0, Math.floor(Number(opsi.durasiMenit)) || 0));
+    Object.keys(S).forEach(k => { delete S[k]; });
+    Object.assign(S, { pratinjau: true, jenis, set, sesiId: '__pratinjau__', jawaban: {}, detik: {}, idx: 0, tahap: 'intro', mulai: 0, tMasuk: 0, selesai: null, tampilHasil: opsi.tampilHasil === undefined ? true : !!opsi.tampilHasil, pratTampilAsli: opsi.tampilHasil === undefined ? true : !!opsi.tampilHasil, pratSken: 'teliti', pratDariForm: !!opsi.dariForm, diingatkan: false, dikunjungi: {}, ragu: {}, durasiMenit: durasi, waktuHabis: false });
+    const bar = document.createElement('div'); bar.id = 'sv-prat-bar'; bar.className = 'sv-prat-bar';
+    // v43z342: bila survei punya batas waktu, ada tombol untuk mencoba tampilan hitung mundur dan waktu habis (tanpa mengirim apa pun)
+    const ujiWaktu = durasi > 0 ? '<button type="button" class="sv-prat-uji" id="sv-prat-uji-btn" aria-expanded="false" onclick="Survei.pratinjauPanelWaktu()" title="Coba tampilan hitung mundur dan waktu habis">⏱ <span class="sv-prat-opt">Uji waktu</span><span class="sv-prat-ringkas">Waktu</span> ▾</button>' : '';
+    const panelWaktu = durasi > 0 ? '<div class="sv-prat-waktu hidden" id="sv-prat-waktu"><button type="button" onclick="Survei.pratinjauWaktu(\'penuh\')"><span class="sv-prat-pj">⏱ Hitung mundur dari ' + durasi + ' menit (kecepatan asli)</span><span class="sv-prat-pd">⏱ Dari ' + durasi + ' mnt (asli)</span></button><button type="button" onclick="Survei.pratinjauWaktu(\'cepat\')"><span class="sv-prat-pj">⏩ Percepat ×60 (1 detik = 1 menit)</span><span class="sv-prat-pd">⏩ Percepat ×60</span></button><button type="button" onclick="Survei.pratinjauWaktu(\'akhir\')"><span class="sv-prat-pj">⏱ Lompat ke 1 menit terakhir</span><span class="sv-prat-pd">⏱ 1 menit terakhir</span></button><button type="button" onclick="Survei.pratinjauWaktu(\'habis\')"><span class="sv-prat-pj">⏱ Waktu habis sekarang (simulasi kirim otomatis)</span><span class="sv-prat-pd">⏱ Waktu habis</span></button><button type="button" onclick="Survei.pratinjauWaktu(\'habis-gagal\')"><span class="sv-prat-pj">⚠ Waktu habis + koneksi gagal (simulasi percobaan ulang)</span><span class="sv-prat-pd">⚠ Habis + gagal</span></button></div>' : '';
+    bar.innerHTML = '<span><i class="fa-solid fa-eye" aria-hidden="true"></i> <span class="sv-prat-opt">MODE PRATINJAU — tampilan sama dengan siswa. Jawaban tidak disimpan dan tidak dikirim.</span><span class="sv-prat-ringkas">PRATINJAU</span></span><span class="sv-prat-aksi">' + ujiWaktu + '<button type="button" data-tutup="1" onclick="Survei.tutupPratinjau()" title="Tombol Esc juga menutup pratinjau">✕ Tutup<span class="sv-prat-opt"> Pratinjau (Esc)</span></button></span>' + panelWaktu;
+    sc.insertBefore(bar, sc.firstChild);
+    sc.classList.add('sv-pratinjau'); sc.classList.remove('hidden');
+    render();
+    const tb = bar.querySelector('button[data-tutup]'); if (tb) { try { tb.focus({ preventScroll: true }); } catch (e) { /* abaikan */ } }
+    clearInterval(PANTAU_PRAT); PANTAU_PRAT = setInterval(pantauSesiPratinjau, 700);
+    if (S.durasiMenit > 0) tampilWaktu(); // v43z340: label "Waktu Pengerjaan : N menit" tampil seperti di siswa (tanpa hitung mundur)
+  }
+  function tutupPratinjau() {
+    if (!S.pratinjau) return;
+    const sc = $('survei-screen'); const bar = $('sv-prat-bar'); if (bar) bar.remove();
+    batalkanEscLanjut(); // v43z348: petunjuk Esc dan Esc kedua tidak tersisa setelah pratinjau tertutup
+    batalSimKirim(); // v43z345: simulasi kirim otomatis dibatalkan
+    if (S.pratWr) { try { S.pratWr.remove(); } catch (e) { /* abaikan */ } }  // v43z342: dialog peringatan contoh tidak tertinggal
+    hentikanWaktu(); // sembunyikan label waktu milik pratinjau
+    skalaIdx = SKALA_ASLI; terapkanSkala(); // ukuran font kembali ke pilihan semula (pilihan di pratinjau tidak tersimpan)
+    if (sc) { sc.classList.add('hidden'); sc.classList.remove('sv-pratinjau'); }
+    Object.keys(S).forEach(k => { delete S[k]; });
+    Object.assign(S, CADANGAN_S || { jenis: '', set: null, sesiId: '', jawaban: {}, detik: {}, idx: 0, tahap: 'intro', mulai: 0, tMasuk: 0, selesai: null, tampilHasil: false, diingatkan: false, dikunjungi: {}, ragu: {} });
+    CADANGAN_S = null;
+    clearInterval(PANTAU_PRAT); PANTAU_PRAT = 0;
+    if (FOKUS_ASAL && FOKUS_ASAL.isConnected && typeof FOKUS_ASAL.focus === 'function') { try { FOKUS_ASAL.focus({ preventScroll: true }); } catch (e) { /* abaikan */ } }
+    FOKUS_ASAL = null;
+  }
+  // Layar hasil (Pratinjau): memakai data jawaban CONTOH buatan sistem (bukan jawaban guru), supaya Nilai Kesungguhan, peringatan, dan nilai per dimensi bisa dicek.
+  // v43z342: ada 5 kondisi contoh -- Teliti, Cukup teliti, Terlalu cepat, Seragam, Berlawanan -- dan nilai per dimensi bisa ditampilkan/disembunyikan.
+  const SKEN_PRAT = [['teliti', 'Teliti'], ['cukup', 'Cukup teliti'], ['cepat', 'Terlalu cepat'], ['seragam', 'Seragam'], ['bertentangan', 'Berlawanan']];
+  // v43z343: mencari jawaban contoh "Cukup teliti" secara MENYELURUH (bukan kisi tetap), sehingga paket kustom berbutir sedikit pun tetap dapat contoh.
+  // Variabel yang dicoba: rata-rata detik per butir (3-5 dtk), banyaknya butir yang dijawab sama (nomor 3), dan 0/1 pasangan berlawanan yang bertentangan.
+  // Syarat: tidak memicu peringatan (q.baik) dan nilai 60-79; dipilih yang paling dekat ke 70. Mengembalikan null bila memang tidak ada.
+  // v43z348: dengan paket yang valid (>= 5 butir, dijaga bangunSet) contoh selalu ditemukan; jalur "tidak ada contoh" (chip nonaktif) hanya terjadi untuk set yang tidak lolos bangunSet
+  // (mis. 1 butir: 100% jawaban sama selalu dihitung seragam). Jalur itu diuji lewat salinan uji berisi set 1 butir (lihat CATATAN_v43z348).
+  function cariContohCukup(J, dasar) {
+    const n = J.butir.length; const ids = J.butir.map(r => r[0]); const p0 = (J.pasangan || [])[0];
+    let terbaik = null;
+    for (let c = 0; c <= (p0 ? 1 : 0); c++) {
+      for (let m = 0; m <= n; m++) {
+        const j2 = Object.assign({}, dasar);
+        ids.slice(0, m).forEach(id => { j2[id] = 3; });
+        if (c) { j2[p0[0]] = 4; j2[p0[1]] = 4; }                                               // satu pasangan bertentangan (belum cukup untuk peringatan; butuh >= 2)
+        for (let d = 3; d <= 5.001; d += 0.25) {
+          const d2 = {}; ids.forEach(id => { d2[id] = d; });
+          const q = periksaKualitas(S.jenis, j2, d2, J);
+          if (!q.baik || q.nilai < 60 || q.nilai >= 80) continue;
+          const jarak = Math.abs(q.nilai - 70);
+          if (!terbaik || jarak < terbaik.jarak) terbaik = { jw: j2, dt: d2, jarak };
+        }
+      }
+    }
+    return terbaik ? { jw: terbaik.jw, dt: terbaik.dt } : null;
+  }
+  function jawabanContoh(J, sken) {
+    const POLA = [[4, 4, 3, 4], [3, 3, 2, 3], [2, 2, 1, 2]]; // dimensi ke-1 tinggi, ke-2 sedang, ke-3 rendah, lalu berulang
+    const skor = {}, cnt = {};
+    J.butir.forEach(r => {
+      const b = J.map[r[0]]; const di = Math.max(0, J.dim.findIndex(d => d[0] === b.dim));
+      const k = cnt[b.dim] = (cnt[b.dim] || 0) + 1; skor[b.id] = POLA[di % 3][(k - 1) % 4];
+    });
+    (J.pasangan || []).forEach(p => { if (skor[p[0]] && skor[p[1]]) skor[p[1]] = skor[p[0]]; }); // pasangan berlawanan dibuat konsisten
+    const jw = {}, dt = {}; const n = J.butir.length;
+    J.butir.forEach(r => { const b = J.map[r[0]]; jw[b.id] = b.arah < 0 ? 5 - skor[b.id] : skor[b.id]; dt[b.id] = 6; });
+    if (sken === 'cepat') { J.butir.forEach(r => { dt[r[0]] = 0.8; }); }                       // < 3 detik per butir
+    if (sken === 'seragam') { J.butir.forEach(r => { jw[r[0]] = 3; }); }                       // semua memilih nomor pilihan yang sama
+    if (sken === 'cukup') {                                                                    // "Cukup teliti" (60-79) tanpa memicu peringatan
+      const h = cariContohCukup(J, jw);
+      if (h) return h;
+      return { jw, dt, gagal: true };                                                          // v43z343: tidak ada kombinasi yang cocok -> pemanggil menonaktifkan pilihan (tidak diam-diam menampilkan "Sangat teliti")
+    }
+    if (sken === 'bertentangan') { (J.pasangan || []).forEach(p => { jw[p[0]] = 4; jw[p[1]] = 4; }); } // pernyataan berlawanan dijawab sama-sama "setuju"
+    return { jw, dt };
+  }
+  function pratinjauHasil(sken, tetapGulir) {
+    if (!S.pratinjau || !S.set) return;
+    const J = S.set; let k = SKEN_PRAT.some(x => x[0] === sken) ? sken : (S.pratSken || 'teliti');
+    if (S.pratCukupAda === undefined) S.pratCukupAda = !jawabanContoh(J, 'cukup').gagal; // v43z343: ada/tidaknya contoh "Cukup teliti" untuk paket ini (dicek sekali)
+    if (k === 'cukup' && !S.pratCukupAda) k = 'teliti';
+    S.pratSken = k;
+    const c = jawabanContoh(J, k);
+    const q = periksaKualitas(S.jenis, c.jw, c.dt, J);
+    const kualitas = { baik: q.baik, alasan: q.alasan, rataDetik: q.rataDetik, nilai: q.nilai, komponen: q.komponen };
+    S.pratQ = q; S.tahap = 'hasil';
+    tampilRingkasanSiswa({ jawaban: c.jw, kualitas }).then(() => { if (S.pratinjau) tutupPratinjau(); });
+    const lj = $('sv-btn-lanjut'); if (lj) lj.innerHTML = '<span>TUTUP<span class="sv-pk-opt"> PRATINJAU</span></span> <i class="fa-solid fa-xmark"></i>';
+    const nav = $('sv-nav'); const kosong = nav && nav.querySelector('span');
+    if (kosong) kosong.outerHTML = '<button type="button" class="anbk-btn anbk-btn-green" onclick="Survei.pratinjauKonfirmasi()">KEMBALI</button>';
+    const adaPas = (J.pasangan || []).length;
+    const chips = SKEN_PRAT.map(x => { const mati = (x[0] === 'bertentangan' && adaPas < 2) || (x[0] === 'cukup' && !S.pratCukupAda); const alasanMati = x[0] === 'cukup' ? 'Paket ini tidak punya kombinasi jawaban contoh yang bernilai 60-79 tanpa memicu peringatan' : 'Paket ini punya kurang dari 2 pasangan butir berlawanan'; return '<button type="button" class="sv-prat-chip' + (x[0] === k ? ' on' : '') + '"' + (mati ? ' disabled title="' + alasanMati + '"' : '') + ' onclick="Survei.pratinjauHasil(\'' + x[0] + '\',true)">' + x[1] + '</button>'; }).join('');
+    const ket = S.pratDariForm
+      ? 'Di form, nilai per dimensi saat ini diatur <b>' + (S.pratTampilAsli ? 'tampil' : 'tidak tampil') + '</b> ke siswa (centang "Tampilkan nilai survei").'
+      : 'Tampil atau tidaknya nilai per dimensi di ujian sebenarnya mengikuti pengaturan "Tampilkan nilai survei" pada ujian tersebut (Kelola Ujian).';
+    const panel = '<div class="sv-prat-panel"><p><b>Contoh tampilan.</b> Angka di bawah dihitung dari jawaban contoh buatan sistem, bukan dari jawaban Anda. Pilih kondisi jawaban contoh:</p>' +
+      '<div class="sv-prat-baris">' + chips + '</div>' +
+      '<div class="sv-prat-baris"><button type="button" class="sv-prat-chip aksi" onclick="Survei.pratinjauDim()">' + (S.tampilHasil ? 'Sembunyikan nilai per dimensi' : 'Tampilkan nilai per dimensi') + '</button>' +
+      '<button type="button" class="sv-prat-chip aksi"' + (q.baik ? ' disabled title="Kondisi ini tidak memicu peringatan sebelum kirim. Pilih Terlalu cepat atau Seragam."' : '') + ' onclick="Survei.pratinjauPeringatan()">Lihat peringatan sebelum kirim</button></div>' +
+      '<p style="margin:8px 0 0;font-size:12px">' + ket + ' Tidak ada yang dikirim ke server.</p></div>';
+    const ph = document.querySelector('#sv-body .sv-hasil');
+    if (ph) ph.insertAdjacentHTML('afterbegin', panel);
+    const sc = $('survei-screen'); if (sc && !tetapGulir) sc.scrollTop = 0;
+  }
+  function pratinjauDim() { if (!S.pratinjau || !S.set) return; S.tampilHasil = !S.tampilHasil; pratinjauHasil(S.pratSken, true); }
+  function pratinjauPeringatan() { if (!S.pratinjau || !S.pratQ || S.pratQ.baik) return; tampilPeringatan(S.pratQ); }
+  // v43z345: uji batas waktu tanpa mengirim apa pun. Mode: 'penuh' = hitung mundur dari durasi ujian yang sebenarnya (kecepatan asli); 'cepat' = sama, tetapi dipercepat 60x;
+  // 'akhir' = lompat ke 65 detik terakhir (merah di <= 60 detik); 'habis' = langsung waktu habis. Waktu habis meniru siswa: layar Konfirmasi + banner, pop up "Mengirim survei...",
+  // lalu layar hasil contoh -- semuanya simulasi. Tidak menyentuh penyimpanan browser.
+  function pratinjauPanelWaktu(tutup) {
+    const pn = $('sv-prat-waktu'); if (!pn) return;
+    const buka = tutup === true ? false : pn.classList.contains('hidden');
+    pn.classList.toggle('hidden', !buka);
+    const br = $('sv-prat-bar'); if (br) br.classList.toggle('sv-prat-buka-waktu', buka);
+    const bt = $('sv-prat-uji-btn'); if (bt) bt.setAttribute('aria-expanded', buka ? 'true' : 'false');
+  }
+  function pratinjauWaktu(mode) {
+    if (!S.pratinjau || !S.set || !(S.durasiMenit > 0)) return;
+    batalSimKirim();
+    if (S.timerId) { clearInterval(S.timerId); S.timerId = null; }
+    const habisSebelumnya = S.waktuHabis; S.waktuHabis = false;
+    if (S.tahap === 'hasil' || (S.tahap === 'konfirmasi' && habisSebelumnya)) { S.tahap = 'konfirmasi'; render(); } // keluar dari keadaan waktu habis / layar hasil
+    const t0 = Date.now(); S.pratT0 = t0; S.pratV0 = t0; S.pratLaju = mode === 'cepat' ? 60 : 1;
+    const langsungHabis = mode === 'habis' || mode === 'habis-gagal';
+    S.pratSimGagal = mode === 'habis-gagal'; // v43z347: simulasi kirim otomatis dengan koneksi gagal (2 kali mencoba ulang)
+    S.batasWaktu = t0 + (langsungHabis ? 0 : mode === 'akhir' ? 65000 : S.durasiMenit * 60000);
+    pratinjauPanelWaktu(true);
+    tampilWaktu();
+    if (!langsungHabis && !S.waktuHabis) S.timerId = setInterval(tampilWaktu, mode === 'cepat' ? 250 : 1000);
+  }
+  // Simulasi kirim otomatis saat waktu habis di Pratinjau (tidak ada permintaan ke server).
+  function batalSimKirim() {
+    SIM_ID++; clearTimeout(SIM_T);
+    if (SIM_AKTIF) { SIM_AKTIF = false; sembunyikanKirimSurvei(); }
+  }
+  function pratSimKirim() {
+    if (S.pratWr) { try { S.pratWr.remove(); } catch (e) { /* abaikan */ } S.pratWr = null; }
+    S.tahap = 'konfirmasi'; S.tMasuk = 0; S.diingatkan = true; render();
+    const id = ++SIM_ID; SIM_AKTIF = true;
+    tampilKirimSurvei();
+    const o = elK('overlay-kirim'); if (o) o.style.zIndex = '9400'; // di atas layar pratinjau (9000)
+    const t = elK('kirim-sub'); if (t) t.textContent = 'PRATINJAU: simulasi pengiriman otomatis. Tidak ada yang dikirim.';
+    const tunggu = (ms) => new Promise(r => { clearTimeout(SIM_T); SIM_T = setTimeout(r, ms); });
+    (async () => {
+      await tunggu(1600); if (id !== SIM_ID || !S.pratinjau) return;
+      if (S.pratSimGagal) { // meniru pengiriman asli: gagal dua kali, lalu berhasil pada percobaan ke-3 (pesan sama dengan siswa)
+        for (let k = 2; k <= 3; k++) {
+          gagalKirimSurvei(k);
+          const t2 = elK('kirim-sub'); if (t2) t2.textContent += ' [PRATINJAU: simulasi]';
+          await tunggu(1900); if (id !== SIM_ID || !S.pratinjau) return;
+        }
+      }
+      await suksesKirimSurvei();
+      if (id !== SIM_ID || !S.pratinjau) return;
+      SIM_AKTIF = false; sembunyikanKirimSurvei();
+      pratinjauHasil(S.pratSken || 'teliti');
+    })();
+  }
+  function pratinjauKonfirmasi() { if (!S.pratinjau) return; S.tahap = 'konfirmasi'; render(); }
+  // dari kartu paket di Kelola Soal: paket tersimpan, atau butir bawaan bila belum ada paket
+  function bukaPratinjau(jenis) {
+    const p = paketKategori(state.guru.kategoriKelola || '', jenis);
+    bukaPratinjauSet(jenis, bangunSet(jenis, p ? p.butir_json : ''));
+  }
+  // dari editor butir: isi editor saat ini (termasuk yang belum disimpan)
+  function pratinjauEditor() {
+    const baris = E.rows.map((r, i) => ({ baris: i + 1, no: i + 1, nm: r.dim, sk: SK_LABEL[r.sk], ar: r.ar < 0 ? 'Negatif' : 'Positif', teks: r.teks, hal: r.hal, kode: r.kode, pas: r.pasUid ? noDariUid(r.pasUid) : '', pet: r.pet }));
+    const r = susunSet(E.jenis, baris);
+    if (r.galat.length) { Dialog.info({ judul: 'Pratinjau Belum Bisa Ditampilkan', tipe: 'warning', ikon: 'fa-file-circle-exclamation', pesan: 'Perbaiki hal berikut lalu coba lagi:', daftar: r.galat.slice(0, 12) }); return; }
+    bukaPratinjauSet(E.jenis, bangunSet(E.jenis, JSON.stringify(r.set))); // lewat bangunSet seperti saat paket dimuat siswa
+  }
+
   async function edSimpan() {
     const baris = E.rows.map((r, i) => ({ baris: i + 1, no: i + 1, nm: r.dim, sk: SK_LABEL[r.sk], ar: r.ar < 0 ? 'Negatif' : 'Positif', teks: r.teks, hal: r.hal, kode: r.kode, pas: r.pasUid ? noDariUid(r.pasUid) : '', pet: r.pet }));
     const r = susunSet(E.jenis, baris);
@@ -1655,6 +1977,19 @@ const Survei = (function () {
       else teks = `Memakai butir bawaan ${JENIS[jenis].nama} (${JENIS[jenis].butir.length} butir). Upload paket survei di Bank Soal › Kelola Soal kategori "${kat || '…'}" agar menyatu dengan soalnya.`;
     }
     el.textContent = teks;
+  }
+  // Pratinjau dari form Kelola Ujian: butir yang SAMA dengan yang akan dipakai siswa (paket Bank Soal > butir khusus lama > bawaan)
+  async function pratinjauForm() {
+    if (MEMUAT_PRAT) return; // klik ganda saat daftar paket sedang dimuat
+    const g = (id) => { const el = $(id); return el ? el.value : ''; };
+    if (!g('ujian-survei')) { toast('Survei nonaktif untuk ujian ini, jadi tidak ada yang dipratinjau.', 'error'); return; }
+    const u = { survei: g('ujian-survei'), judul: g('ujian-judul'), kategori: g('ujian-kategori'), guru_id: state.user && state.user.id, survei_butir: F.json };
+    // v43z341: pastikan daftar paket Bank Soal sudah termuat, supaya pratinjau tidak diam-diam memakai butir bawaan
+    if (!(state.guru && state.guru.paketSurvei)) { MEMUAT_PRAT = true; try { await muatPaket(false); } catch (e) { /* abaikan */ } finally { MEMUAT_PRAT = false; } }
+    const pil = setUntukUjian(u, daftarPaket());
+    if (!pil.jenis) { toast('Jenis survei belum bisa ditentukan. Pilih Survei Karakter atau Sulingjar, atau isi judul/kategori ujian.', 'error'); return; }
+    const cb = $('ujian-survei-tampil');
+    bukaPratinjauSet(pil.jenis, bangunSet(pil.jenis, pil.set), { durasiMenit: g('ujian-survei-durasi'), tampilHasil: !!(cb && cb.checked), dariForm: true });
   }
   function setDraft(json) { F.json = json || ''; statusForm(); }
   function draftJson() { return F.json; }
@@ -1767,7 +2102,7 @@ const Survei = (function () {
   const _bukaDetailSiswa = ExamEngine.bukaDetailJawaban;
   ExamEngine.bukaDetailJawaban = async function () { await _bukaDetailSiswa.call(ExamEngine); try { await siapkanDetailSiswa(); } catch (e) { } };
 
-  return { saranDim, toggleRagu, jenisUntukUjian, setUntukUjian, cariPaket, muatPaket, badgePaket, badgeBelumLengkap, renderKartuKategori, bukaKategoriKelola, imporKeKategori, hapusPaket, bukaEditor, tutupEditor, edTambah, edHapus, edGeser, edAturHalaman, edBawaan, edSimpan, mulai, skala, pilih, pilihId, geser, lompat, lompatButir, kirim, jenisUntukUjian, bangunSet, hitung, periksaKualitas, kategoriIndeks, kategoriKesungguhan, JENIS, guruMuat, guruRender, guruUnduh,
+  return { pratinjauForm, pratinjauHasil, pratinjauDim, pratinjauPeringatan, pratinjauWaktu, pratinjauPanelWaktu, pratinjauKonfirmasi, bukaPratinjau, pratinjauEditor, tutupPratinjau, saranDim, toggleRagu, jenisUntukUjian, setUntukUjian, cariPaket, muatPaket, badgePaket, badgeBelumLengkap, renderKartuKategori, bukaKategoriKelola, imporKeKategori, hapusPaket, bukaEditor, tutupEditor, edTambah, edHapus, edGeser, edAturHalaman, edBawaan, edSimpan, mulai, skala, pilih, pilihId, geser, lompat, lompatButir, kirim, jenisUntukUjian, bangunSet, hitung, periksaKualitas, kategoriIndeks, kategoriKesungguhan, JENIS, guruMuat, guruRender, guruUnduh,
     modeDetail, gabungKeRekap, selRekap, ringkasSurvei, setDraft, draftJson, statusForm, pakaiBawaan, unduhTemplate, htmlPembahasan, bukaDetail, tutupDetail, pindahDetail, cetakDetail, cetakDetailBanyak };
 })();
 

@@ -13,7 +13,9 @@
      perpindahan yang sama. Pengaturan per jenjang (7/8/9) tidak diubah.
    * Urungkan hanya memindahkan siswa yang kelasnya SAAT INI masih sama dengan kelas hasil naik kelas,
      dan ditolak bila kelas asal sudah ditempati siswa lain (mis. siswa baru kelas 7).
-   * Memakai aksi server yang sudah ada. app.js, Code.gs, dan fungsi Supabase TIDAK diubah.
+   * Memakai aksi server yang sudah ada. Code.gs TIDAK diubah.
+   * v43z351: akun yang ada di SAMPAH ikut dipindah kelasnya (aksi server ubahKelasSampah, wajib deploy ulang cbt-api), dicatat untuk Urungkan.
+     Dibatasi pada kelas yang masih punya siswa aktif (rencana dibuat dari siswa aktif); kelas yang isinya HANYA akun Sampah tidak tersentuh.
    Dimuat SEBELUM arsip-kelas.js (arsip dibaca saat dipakai, bukan saat dimuat).
    ============================================================================ */
 (function () {
@@ -29,6 +31,12 @@
   const AU = () => (window.ArsipKelas && window.ArsipKelas.util) || null;   // aturan arsip (arsip-kelas.js)
   const urutanTahap = () => (AU() ? ['9', '8', '7'] : ['8', '7']);
   const kunci = (k) => normKelas_(k);
+  // v43z351: pindahkan kelas akun di Sampah (server). Mengembalikan { ok, count, data:[{id,nama,dari,ke}], error }.
+  async function kelasSampah(perubahan) {
+    if (!perubahan.length) return { ok: true, count: 0, data: [] };
+    try { const r = await api('ubahKelasSampah', { perubahan: JSON.stringify(perubahan) }); return r && r.ok ? { ok: true, count: r.count || 0, data: r.data || [] } : { ok: false, error: (r && r.error) || 'Gagal memperbarui kelas akun di Sampah.' }; }
+    catch (e) { return { ok: false, error: (e && e.message) || String(e) }; }
+  }
 
   const M = { siswa: [], grup: {}, centang: { '9': true, '8': true, '7': true }, tahun: '', tak: [], sibuk: false, memuat: false, galat: '' };
   let modal = null, sebelumFokus = null;
@@ -204,6 +212,17 @@
     }));
   }
   const labelTahap = (j) => j === '9' ? 'Arsip kelas 9 lama' : `Kelas ${j} → ${Number(j) + 1}`;
+  // Pasangan kelas lama -> baru satu tahap, untuk akun di Sampah (kelas 9 lama juga membawa alasan blokir arsip, sama seperti akun aktif).
+  function pasangSampah(t, tahun) {
+    const lihat = new Set(), out = [];
+    t.tugas.forEach(x => {
+      const k = kunci(x.dari) + '|' + x.ke; if (lihat.has(k)) return; lihat.add(k);
+      const o = { dari: x.dari, ke: x.ke };
+      if (t.jenjang === '9' && AU()) o.arsip = `${AU().PENANDA} Kelas ${x.dari} diarsipkan (tahun ajaran ${tahun}).`;
+      out.push(o);
+    });
+    return out;
+  }
 
   // ---------------------------------------------------------------- jendela
   function bangun() {
@@ -384,7 +403,8 @@
     return { ok, lewati, bentrok };
   }
 
-  async function jalankanUrungkan(tugas, sumber, waktuRiwayat) {
+  async function jalankanUrungkan(tugas, sumber, waktuRiwayat, sampah) {
+    sampah = Array.isArray(sampah) ? sampah.filter(m => m && m.id && m.dari && m.ke) : [];
     if (M.sibuk) return;
     M.sibuk = true;
     let an, ujianPerubahan = [], ujianGalat = '';
@@ -401,7 +421,7 @@
         daftar: an.bentrok.map(b => `${b.kelas}: ${b.n} siswa lain`) });
       return;
     }
-    if (!an.ok.length) {
+    if (!an.ok.length && !sampah.length) {
       await Dialog.info({ judul: 'Tidak Ada yang Bisa Diurungkan', tipe: 'info', pesan: 'Semua siswa di catatan ini sudah berpindah kelas atau akunnya tidak ada lagi.', daftar: potong(an.lewati.map(x => `${x.t.nama} — ${x.alasan}`), 10) });
       return;
     }
@@ -409,6 +429,7 @@
     const ringkas = ['7', '8', '9', '?'].filter(j => perTahap[j]).map(j => `${j === '9' ? 'arsip kelas 9' : j === '?' ? 'lainnya' : 'kelas ' + (Number(j) + 1) + ' → ' + j}: ${perTahap[j]}`).join(', ');
     const grupKelas = new Map(); an.ok.forEach(x => { const k = `${x.t.ke} → ${x.t.dari}`; grupKelas.set(k, (grupKelas.get(k) || 0) + 1); });
     const baris2 = [...grupKelas.entries()].map(([k, n]) => `${k} (${n} siswa)`);
+    if (sampah.length) baris2.push(`Akun di Sampah: ${sampah.length} akun ikut dikembalikan ke kelas sebelumnya (bila kelasnya masih sama)`);
     if (ujianPerubahan.length) {
       baris2.push('— Pengaturan ujian/latihan yang ikut dikembalikan —');
       ujianPerubahan.slice(0, 8).forEach(o => baris2.push(ringkasUjian(o)));
@@ -417,14 +438,19 @@
     const ya = await Dialog.konfirmasi({
       judul: 'Urungkan Naik Kelas?', tipe: 'warning', ikon: 'fa-rotate-left',
       pesan: `**${an.ok.length} siswa** dikembalikan ke kelas sebelumnya (${ringkas}).` + (an.lewati.length ? `\n\n**${an.lewati.length} siswa dilewati** karena kelasnya sudah berubah atau akunnya tidak ada.` : '') + (ujianGalat ? `\n\nPengaturan ujian per kelas tidak dapat diperiksa (${ujianGalat}); periksa manual.` : ''),
-      daftar: baris2, teksYa: `Ya, Urungkan ${an.ok.length} Siswa`
+      daftar: baris2, teksYa: `Ya, Urungkan ${an.ok.length + sampah.length} Siswa`
     });
     if (!ya) return;
 
     M.sibuk = true; const p = tampilProses('Mengurungkan naik kelas…');
-    let gagalTotal = [], selesai = [];
+    let gagalTotal = [], selesai = [], galatSampah = '', sampahBalik = 0;
     try {
-      for (const j of ['7', '8', '9', '?']) {
+      // v43z351: akun di Sampah dikembalikan LEBIH DULU (per akun: hanya bila kelasnya sekarang masih sama dengan hasil naik kelas). Gagal = akun aktif belum disentuh.
+      if (sampah.length) {
+        const rs = await kelasSampah(sampah.map(m => ({ id: m.id, dari: m.ke, ke: m.dari, bukaArsip: !!(AU() && AU().bacaArsip(m.ke)) })));
+        if (!rs.ok) galatSampah = rs.error; else sampahBalik = rs.count;
+      }
+      for (const j of (galatSampah ? [] : ['7', '8', '9', '?'])) {
         const bagian = an.ok.filter(x => x.t.tahap === j); if (!bagian.length) continue;
         const gagal = await antre(bagian, (x) => {
           const data = (AU() && AU().bacaArsip(x.t.ke)) ? AU().payloadKembali(x.s, x.t.dari) : { id: x.s.id, kelas: x.t.dari };
@@ -433,16 +459,21 @@
         if (gagal.length) { gagalTotal = gagal; break; }
         selesai.push(j);
       }
-      if (!gagalTotal.length && ujianPerubahan.length) {
+      if (!gagalTotal.length && !galatSampah && ujianPerubahan.length) {
         const g = await terapkanUjian(ujianPerubahan, p);
         if (g.length) ujianGalat = `${g.length} pengaturan ujian gagal dikembalikan`;
       }
     } finally { p.tutup(); M.sibuk = false; }
     try { await Guru.muatDaftarSiswa(); } catch (e) { }
     await muat(); gambar();
+    if (galatSampah) {
+      await Dialog.info({ judul: 'Akun di Sampah Belum Bisa Dikembalikan', tipe: 'warning',
+        pesan: `Kelas akun di **Sampah** gagal dikembalikan, sehingga akun aktif **belum disentuh**. Pastikan fungsi **cbt-api** sudah versi terbaru, lalu buka **Urungkan…** lagi.\n\nPenyebab: ${galatSampah}` });
+      return;
+    }
     if (!gagalTotal.length) {
       if (waktuRiwayat) hapusRiwayat(waktuRiwayat);
-      toast(`${an.ok.length} siswa dikembalikan ke kelas sebelumnya.` + (ujianGalat ? ' Periksa pengaturan ujian per kelas.' : ''), ujianGalat ? 'warning' : 'success');
+      toast(`${an.ok.length} siswa dikembalikan ke kelas sebelumnya.` + (sampahBalik ? ` ${sampahBalik} akun di Sampah ikut dikembalikan.` : '') + (ujianGalat ? ' Periksa pengaturan ujian per kelas.' : ''), ujianGalat ? 'warning' : 'success');
       return;
     }
     await Dialog.info({ judul: 'Sebagian Belum Berhasil', tipe: 'warning',
@@ -475,7 +506,7 @@
     bd.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-u]'); if (!b || b.disabled) { if (e.target === bd) tutup(); return; }
       if (b.dataset.u === 'tutup') tutup();
-      else if (b.dataset.u === 'terakhir') { tutup(); await jalankanUrungkan(akhir.tugas, 'riwayat', akhir.waktu); }
+      else if (b.dataset.u === 'terakhir') { tutup(); await jalankanUrungkan(akhir.tugas, 'riwayat', akhir.waktu, akhir.sampah); }
       else if (b.dataset.u === 'csv') {
         const f = bd.querySelector('#nk-u-file').files[0];
         if (!f) { toast('Pilih file CSV rencana dulu.', 'error'); return; }
@@ -543,10 +574,14 @@
       M.sibuk = true;
       const p = tampilProses('Menaikkan kelas siswa…');
       const waktu = new Date().toISOString(), tahun = String(M.tahun).trim();
-      let gagalTotal = [], selesaiJ = []; const berhasilTugas = [];
+      let gagalTotal = [], selesaiJ = [], galatSampah = ''; const berhasilTugas = [], berhasilSampah = [];
       let ujianGagal = 0;
       try {
         for (const t of tahap) {
+          // v43z351: akun di Sampah dipindah LEBIH DULU (satu permintaan). Bila gagal, tahap ini belum menyentuh akun aktif dan tahap berikutnya tidak dijalankan.
+          const rs = await kelasSampah(pasangSampah(t, tahun));
+          if (!rs.ok) { galatSampah = rs.error; break; }
+          rs.data.forEach(m => berhasilSampah.push({ id: m.id, nama: m.nama, tahap: t.jenjang, dari: m.dari, ke: m.ke }));
           const gagal = await antre(t.tugas, async (x) => {
             const data = t.jenjang === '9' ? AU().payloadArsip(x.s, x.dari, tahun, waktu) : { id: x.id, kelas: x.ke };
             const r = await api('updateSiswa', { siswa: JSON.stringify(data) });
@@ -565,17 +600,23 @@
         }
       } finally { p.tutup(); M.sibuk = false; }
 
-      if (berhasilTugas.length) tambahRiwayat({ waktu, tahun, tugas: berhasilTugas });
+      if (berhasilTugas.length || berhasilSampah.length) tambahRiwayat({ waktu, tahun, tugas: berhasilTugas, sampah: berhasilSampah });
       try { await Guru.muatDaftarSiswa(); } catch (e) { }
       const peringatUjian = ujianGagal ? ` ${ujianGagal} pengaturan ujian per kelas gagal diperbarui, mohon periksa.` : '';
-      if (!gagalTotal.length) {
-        toast(`${berhasilTugas.length} siswa berhasil diproses.` + peringatUjian, ujianGagal ? 'warning' : 'success');
+      if (!gagalTotal.length && !galatSampah) {
+        toast(`${berhasilTugas.length} siswa berhasil diproses.` + (berhasilSampah.length ? ` ${berhasilSampah.length} akun di Sampah ikut dipindah kelasnya.` : '') + peringatUjian, ujianGagal ? 'warning' : 'success');
         NaikKelas.tutup();
         return;
       }
       // sebagian gagal: segarkan data, matikan tahap yang sudah selesai agar tidak terulang
       selesaiJ.forEach(j => { M.centang[j] = false; });
       await muat(); gambar();
+      if (galatSampah) {
+        await Dialog.info({ judul: 'Akun di Sampah Belum Bisa Diperbarui', tipe: 'warning',
+          pesan: `Kelas akun di **Sampah** gagal diperbarui, sehingga tahap ini dan tahap berikutnya **tidak dijalankan** (akun aktif pada tahap ini belum disentuh). Pastikan fungsi **cbt-api** sudah versi terbaru, lalu tekan Terapkan lagi.\n\nPenyebab: ${galatSampah}`
+        });
+        return;
+      }
       await Dialog.info({
         judul: 'Sebagian Belum Berhasil', tipe: 'warning',
         pesan: `**${gagalTotal.length} siswa** gagal dipindahkan, sehingga tahap berikutnya **tidak dijalankan** agar kelas tidak tercampur. Tahap yang sudah selesai sudah dimatikan di jendela ini dan tercatat untuk **Urungkan…**. Tekan **Terapkan Naik Kelas** lagi untuk mengulang sisanya.` + peringatUjian,
