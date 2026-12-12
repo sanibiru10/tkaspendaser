@@ -114,10 +114,10 @@ const UnduhPembahasan = (() => {
   function gambarKeJpeg_(im) {
     const w0 = im.naturalWidth, h0 = im.naturalHeight;
     if (!w0 || !h0) throw new Error('Gambar kosong.');
-    const k = Math.min(1, 800 / Math.max(w0, h0)); // v43z246: 800 px cukup untuk ukuran tampil di PDF (lebih kecil & cepat)
+    const k = Math.min(1, 1600 / Math.max(w0, h0)); // v43z364: 800 px membuat teks di dalam gambar (infografis, teks bacaan) buram saat tampil lebar; 1600 px
     const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.78);
+    return c.toDataURL('image/jpeg', 0.85);
   }
   function dataUrlDariBlob_(blob) {
     return new Promise((ok, gagal) => {

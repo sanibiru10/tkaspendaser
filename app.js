@@ -1276,18 +1276,16 @@ function barisTabelJadiSoal_(headerIdx, nilai, guruId, kategoriDefault, petaGamb
     // Tiap kolom Opsi berisi satu pasangan "Item kiri = Pasangan kanan"
     // (pemisah boleh = , -> , → atau |). Sisi kanan diacak otomatis, kunci dihitung.
     const pasangan = [];
+    const tidakDasar_ = kumpulDasarTidak_(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map(h => ambil('opsi' + h).replace(/<[^>]*>/g, '').trim()));
+    let jumlahKat_ = 0;
     ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].forEach(h => {
       const teks = ambil('opsi' + h).replace(/<[^>]*>/g, '').trim();
       if (!teks) return;
       // Format KATEGORI (Benar/Salah, Sesuai/Tidak Sesuai, Tepat/Tidak Tepat, Setuju/Tidak Setuju, Ya/Tidak, Fakta/Opini): teks diakhiri kata
       // kategori setelah pemisah, mis. \"x + y = 7 | Benar\" atau \"x - y = 2. Salah\". Pernyataan boleh
       // memuat tanda \"=\" sendiri; yang dipisah hanya kata kategori di ujung.
-      const mKat = teks.match(/^(.*?)\s*(?:\||->|→|=|:|\.|,|;)\s*(tidak\s+sesuai|tidak\s+tepat|tidak\s+setuju|benar|salah|sesuai|tepat|setuju|fakta|opini|ya|tidak)\s*$/i);
-      if (mKat && mKat[1].trim()) {
-        const kata = mKat[2].replace(/\s+/g, ' ').trim().toLowerCase();
-        pasangan.push([mKat[1].trim(), kata.charAt(0).toUpperCase() + kata.slice(1)]);
-        return;
-      }
+      const kat = uraiKategori_(teks, tidakDasar_); // v43z363: kata kategori umum + pola "X"/"Tidak X"
+      if (kat) { jumlahKat_++; pasangan.push(kat); return; }
       // Pasangan biasa \"kiri = kanan\": pemisah | -> → diutamakan; \"=\" dipakai bila tak ada yang lain.
       const m = /\||->|→/.test(teks) ? teks.split(/\s*(?:->|→|\|)\s*/) : teks.split(/\s*=\s*/);
       if (m.length >= 2 && m[0] && m[1]) pasangan.push([m[0].trim(), m.slice(1).join(' ').trim()]);
@@ -1301,8 +1299,8 @@ function barisTabelJadiSoal_(headerIdx, nilai, guruId, kategoriDefault, petaGamb
     const normK = (t) => String(t).trim().toLowerCase();
     let unik = [];
     pasangan.forEach(p => { if (!unik.some(u => normK(u) === normK(p[1]))) unik.push(p[1]); });
-    const positif = /^(benar|sesuai|tepat|ya|setuju|fakta)$/i;
-    if (unik.length === 2 && !positif.test(unik[0].trim()) && positif.test(unik[1].trim())) unik = [unik[1], unik[0]];
+    if (jumlahKat_ > 0 && jumlahKat_ === pasangan.length) unik = lengkapiKolomKategori_(unik); // v43z361: semua kunci sama (mis. Benar semua) -> kolom pasangan (Salah) tetap dibuat
+    if (unik.length === 2 && kolomNegatif_(unik[0]) && !kolomNegatif_(unik[1])) unik = [unik[1], unik[0]]; // kata positif (Benar/Sesuai/Valid...) di kolom pertama
     else if (unik.length > 2 && unik.length === pasangan.length) unik = unik.slice(1).concat(unik.slice(0, 1)); // putar 1 posisi: tidak sejajar dgn kiri
     const kanan = unik;
     const kunci = {};
@@ -1749,7 +1747,8 @@ async function jalankanParalel_(items, batas, tugas) {
 }
 
 // PERF IMPOR: perkecil gambar sebelum diunggah. Foto dari kamera/Word sering 2-6 MB,
-// padahal tampilan soal hanya memakai lebar maks ~1000px (thumbnail?sz=w1000).
+// v43z365: batas sisi terpanjang dinaikkan 1000 -> 1600 px supaya teks di dalam gambar (infografis, teks bacaan) tetap terbaca di PDF;
+// tampilan layar tetap memakai thumbnail w1000.
 // Gambar kecil dibiarkan apa adanya. Gagal memperkecil -> pakai gambar asli.
 async function perkecilGambar_(bagian) {
   try {
@@ -1758,7 +1757,7 @@ async function perkecilGambar_(bagian) {
     const biner = Uint8Array.from(atob(bagian.base64), c => c.charCodeAt(0));
     const blob = new Blob([biner], { type: bagian.mimeType });
     const bmp = await createImageBitmap(blob);
-    const MAKS = 1000;
+    const MAKS = 1600;
     const skala = Math.min(1, MAKS / Math.max(bmp.width, bmp.height));
     const w = Math.max(1, Math.round(bmp.width * skala));
     const h = Math.max(1, Math.round(bmp.height * skala));
@@ -2516,11 +2515,67 @@ function renderMatika(el) {
   }
 }
 
+// v43z361/363: soal KATEGORI (satu kolom jawaban per pernyataan: Benar/Salah, Sesuai/Tidak Sesuai, Tepat/Tidak Tepat,
+// Setuju/Tidak Setuju, Ya/Tidak, Fakta/Opini, Fakta/Hoaks, Pro/Kontra, Positif/Negatif, Benar/Keliru, dan pasangan apa pun
+// berbentuk "X" / "Tidak X", mis. Valid/Tidak Valid, Layak/Tidak Layak).
+// Kolom dibuat dari nilai UNIK kunci; bila semua pernyataan kuncinya sama, hanya 1 kolom terbentuk dan pasangannya hilang.
+// Fungsi ini melengkapi kolom pasangan di BELAKANG (indeks kolom lama tidak bergeser, kunci tetap sah).
+const KATA_KATEGORI_ = ['benar', 'salah', 'keliru', 'sesuai', 'tepat', 'setuju', 'ya', 'tidak', 'fakta', 'opini', 'hoaks', 'pro', 'kontra', 'positif', 'negatif'];
+const KATA_KATEGORI_NEGATIF_ = ['salah', 'keliru', 'opini', 'hoaks', 'kontra', 'negatif', 'tidak'];
+function lengkapiKolomKategori_(kol) {
+  const a = Array.isArray(kol) ? kol.slice() : [];
+  if (a.length !== 1) return a;
+  const asli = String(a[0] == null ? '' : a[0]).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  const n = asli.toLowerCase();
+  if (!n || n.split(' ').length > 3) return a;
+  const kap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const tetap = { benar: 'Salah', salah: 'Benar', keliru: 'Benar', ya: 'Tidak', tidak: 'Ya', fakta: 'Opini', opini: 'Fakta', hoaks: 'Fakta', pro: 'Kontra', kontra: 'Pro', positif: 'Negatif', negatif: 'Positif' };
+  let lain;
+  if (tetap[n]) lain = tetap[n];
+  else if (/^tidak\s+/.test(n)) lain = kap(asli.replace(/^tidak\s+/i, ''));
+  else lain = 'Tidak ' + asli;
+  a.push(lain);
+  return a;
+}
+// kata kategori di UJUNG teks opsi (setelah pemisah | -> → = : . , ;). Mengembalikan { awal, ekor } atau null.
+function ekorKategori_(teks) {
+  const m = String(teks || '').match(/^(.*)(?:\||->|→|=|:|\.|,|;)\s*([^|=:.,;→]+?)\s*$/);
+  if (!m || !m[1].trim()) return null;
+  const ekor = m[2].replace(/\s+/g, ' ').trim();
+  if (!ekor || ekor.split(' ').length > 3) return null;
+  return { awal: m[1].trim(), ekor };
+}
+// dasar "Tidak X" yang muncul di antara opsi (mis. "Valid" bila ada baris "... | Tidak Valid"), supaya baris "... | Valid" ikut dikenali
+function kumpulDasarTidak_(daftarTeks) {
+  const dasar = new Set();
+  (daftarTeks || []).forEach(t => {
+    const e = ekorKategori_(t); if (!e) return;
+    const m = e.ekor.toLowerCase().match(/^tidak\s+(.+)$/); if (m) dasar.add(m[1].trim());
+  });
+  return dasar;
+}
+// Bila teks opsi berformat "pernyataan | kategori", kembalikan [pernyataan, kategori]; selain itu null.
+function uraiKategori_(teks, dasarTidak) {
+  const e = ekorKategori_(teks); if (!e) return null;
+  const n = e.ekor.toLowerCase();
+  const kata = n.split(' ');
+  const dikenal = KATA_KATEGORI_.indexOf(n) !== -1
+    || (kata[0] === 'tidak' && kata.length >= 2 && kata.length <= 3)
+    || (dasarTidak && dasarTidak.has(n));
+  if (!dikenal) return null;
+  return [e.awal, kata.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')]; // "tidak tepat" -> "Tidak Tepat"
+}
+function kolomNegatif_(t) {
+  const n = String(t == null ? '' : t).replace(/\s+/g, ' ').trim().toLowerCase();
+  return /^tidak(\s|$)/.test(n) || KATA_KATEGORI_NEGATIF_.indexOf(n) !== -1;
+}
+window.lengkapiKolomKategori_ = lengkapiKolomKategori_;
+
 // PRATINJAU GURU: soal menjodohkan / benar-salah / setuju-tidak setuju ditampilkan sebagai TABEL
 // (pernyataan x pilihan) dengan sel jawaban yang benar DITANDAI ✔ -- supaya kunci langsung terlihat.
 // Dipakai hanya oleh pratinjau (interaktif:false); layar ujian siswa tidak berubah.
 function tabelKunciJodoh_(soal, kunci) {
-  const kiri = (soal.opsi && soal.opsi.kiri) || [], kol = (soal.opsi && soal.opsi.kanan) || [];
+  const kiri = (soal.opsi && soal.opsi.kiri) || [], kol = lengkapiKolomKategori_((soal.opsi && soal.opsi.kanan) || []);
   const kn = (kunci && typeof kunci === 'object' && !Array.isArray(kunci)) ? kunci : {};
   const idx = (r) => { const v = kn[r]; return (v === undefined || v === null || v === '' || isNaN(Number(v))) ? -1 : Number(v); };
   const legenda = '<div class="pj-legenda"><span class="pj-tanda">✔</span> = jawaban yang benar (kunci)</div>';
@@ -2594,7 +2649,7 @@ function renderKontenSoal(soal, opts) {
         <div class="kiri">${escapeHtml_(teksKiri)}</div>
         <select ${interaktif ? `onchange="ExamEngine.pilihJodoh('${soal.id}', ${i}, this.value)"` : 'disabled'}>
           <option value="">— pilih pasangan —</option>
-          ${(soal.opsi.kanan || []).map((teksKanan, j) => `<option value="${j}" ${String(jwb[i]) === String(j) ? 'selected' : ''}>${escapeHtml_(teksKanan)}</option>`).join('')}
+          ${lengkapiKolomKategori_(soal.opsi.kanan || []).map((teksKanan, j) => `<option value="${j}" ${String(jwb[i]) === String(j) ? 'selected' : ''}>${escapeHtml_(teksKanan)}</option>`).join('')}
         </select>
       </div>`).join('');
   } else { // uraian
@@ -5206,7 +5261,7 @@ const UI = {
       UI.perbaruiCounterOpsi();
     } else if (tipe === 'menjodohkan') {
       const kiri = (opsi && opsi.kiri) || ['', ''];
-      const kanan = (opsi && opsi.kanan) || ['', ''];
+      const kanan = lengkapiKolomKategori_((opsi && opsi.kanan) || ['', '']);
       let html = '<label>Sisi Kiri (soal)</label>';
       kiri.forEach((t, i) => html += `<input type="text" class="mj-kiri" value="${escapeHtml_(t)}" placeholder="Item kiri ${i + 1}" style="margin-bottom:.4rem">`);
       html += '<button type="button" class="secondary small" onclick="UI.tambahBarisJodoh()">+ Tambah Baris</button>';
@@ -6773,7 +6828,7 @@ const Guru = {
     ];
     const items = [
       { text: 'TEMPLATE IMPORT SOAL — CBT Online', heading: true },
-      { text: 'Isi tabel di bawah, SATU BARIS = SATU SOAL (kolom Pembahasan opsional: penjelasan jawaban yang bisa dilihat siswa bila guru mengaktifkannya di pengaturan ujian). Kolom Tipe: PG (pilihan ganda), PGK (pilihan ganda kompleks/kunci boleh lebih dari 1), BS (benar/salah), Kategori (Benar/Salah per pernyataan, PGK Kategori), Jodohkan, Essay. Untuk Kategori, tiap Opsi ditulis "pernyataan | Benar" atau "pernyataan | Salah" (juga boleh Sesuai/Tidak Sesuai, Tepat/Tidak Tepat, Setuju/Tidak Setuju, Ya/Tidak, Fakta/Opini); kolom Kunci dikosongkan. Pernyataan boleh memuat tanda =, mis. "x - y = 2 | Salah". Kolom Kunci cukup diisi HURUF opsi yang benar (mis. "C"), untuk PGK pisah dgn koma (mis. "A,C"), untuk BS isi "Benar"/"Salah", untuk Essay isi kata kunci penilaian dipisah koma. Kolom Gambar: boleh dikosongkan, boleh diisi link gambar publik, ATAU cukup TEMPEL/SISIPKAN gambarnya langsung di dalam sel itu (Insert > Pictures di Word) -- saat diimpor gambar tersebut otomatis terdeteksi & terunggah sendiri, tanpa perlu file gambar terpisah. Gambar juga boleh ditempel langsung di tengah sel Pertanyaan/Opsi kalau perlu. Kolom yang tidak dipakai (mis. Opsi E utk soal 4 opsi) boleh dikosongkan. Tipe Jodohkan sebaiknya dibuat lewat "Tambah Soal Manual" karena pasangannya lebih mudah diatur lewat formulir. RUMUS: tulis lewat Insert > Equation di Word (pecahan, pangkat, akar, tanda coret, dst) -- otomatis ikut terbaca & tampil sama di aplikasi. Kolom Pembahasan juga mempertahankan baris baru, huruf tebal, pangkat/indeks, dan gambar.' },
+      { text: 'Isi tabel di bawah, SATU BARIS = SATU SOAL (kolom Pembahasan opsional: penjelasan jawaban yang bisa dilihat siswa bila guru mengaktifkannya di pengaturan ujian). Kolom Tipe: PG (pilihan ganda), PGK (pilihan ganda kompleks/kunci boleh lebih dari 1), BS (benar/salah), Kategori (Benar/Salah per pernyataan, PGK Kategori), Jodohkan, Essay. Untuk Kategori, tiap Opsi ditulis "pernyataan | Benar" atau "pernyataan | Salah" (juga boleh Sesuai/Tidak Sesuai, Tepat/Tidak Tepat, Setuju/Tidak Setuju, Ya/Tidak, Fakta/Opini, Fakta/Hoaks, Pro/Kontra, Positif/Negatif, Benar/Keliru, atau pasangan apa pun berbentuk \"X\" dan \"Tidak X\", mis. Valid/Tidak Valid, Layak/Tidak Layak; bila semua pernyataan jawabannya sama, kolom pasangannya otomatis ditambahkan); kolom Kunci dikosongkan. Pernyataan boleh memuat tanda =, mis. "x - y = 2 | Salah". Kolom Kunci cukup diisi HURUF opsi yang benar (mis. "C"), untuk PGK pisah dgn koma (mis. "A,C"), untuk BS isi "Benar"/"Salah", untuk Essay isi kata kunci penilaian dipisah koma. Kolom Gambar: boleh dikosongkan, boleh diisi link gambar publik, ATAU cukup TEMPEL/SISIPKAN gambarnya langsung di dalam sel itu (Insert > Pictures di Word) -- saat diimpor gambar tersebut otomatis terdeteksi & terunggah sendiri, tanpa perlu file gambar terpisah. Gambar juga boleh ditempel langsung di tengah sel Pertanyaan/Opsi kalau perlu. Kolom yang tidak dipakai (mis. Opsi E utk soal 4 opsi) boleh dikosongkan. Tipe Jodohkan sebaiknya dibuat lewat "Tambah Soal Manual" karena pasangannya lebih mudah diatur lewat formulir. RUMUS: tulis lewat Insert > Equation di Word (pecahan, pangkat, akar, tanda coret, dst) -- otomatis ikut terbaca & tampil sama di aplikasi. Kolom Pembahasan juga mempertahankan baris baru, huruf tebal, pangkat/indeks, dan gambar.' },
       { table: { headers, rows } }
     ];
     unduhDocx_('Template_Import_Soal_CBT.docx', items);
@@ -7512,7 +7567,7 @@ const Guru = {
     const jawabanTeks = (it) => {
       if (it.jawaban === null || it.jawaban === undefined) return '(tidak dijawab)';
       if (it.tipe === 'menjodohkan') {
-        const kiri = (it.opsi && it.opsi.kiri) || [], kanan = (it.opsi && it.opsi.kanan) || [];
+        const kiri = (it.opsi && it.opsi.kiri) || [], kanan = lengkapiKolomKategori_((it.opsi && it.opsi.kanan) || []);
         const j = (it.jawaban && typeof it.jawaban === 'object') ? it.jawaban : {};
         return kiri.map((k, i) => teksPolos(k) + ' → ' + ((j[i] !== undefined && j[i] !== null && j[i] !== '') ? teksPolos(kanan[j[i]]) : '(kosong)')).join('; ');
       }
@@ -7522,7 +7577,7 @@ const Guru = {
     };
     const kunciTeks = (it) => {
       if (it.tipe === 'menjodohkan') {
-        const kiri = (it.opsi && it.opsi.kiri) || [], kanan = (it.opsi && it.opsi.kanan) || [], k = it.kunciTampil || {};
+        const kiri = (it.opsi && it.opsi.kiri) || [], kanan = lengkapiKolomKategori_((it.opsi && it.opsi.kanan) || []), k = it.kunciTampil || {};
         const baris = kiri.map((tk, i) => teksPolos(tk) + ' → ' + (k[i] !== undefined ? teksPolos(kanan[k[i]]) : '(belum diatur)'));
         return baris.length ? baris.join('; ') : '(belum diatur)';
       }
@@ -11119,7 +11174,7 @@ const ExamEngine = {
       }).join('') + '</div>';
       if (kunci.length === 0) isi += G ? '<p class="dj-catatan">Kunci jawaban soal ini belum diatur / tidak ditemukan. Periksa soal ini di Bank Soal.</p>' : '<p class="dj-catatan">Kunci jawaban soal ini belum diatur / tidak ditemukan. Mohon laporkan ke guru.</p>';
     } else if (it.tipe === 'menjodohkan') {
-      const kiri = (it.opsi && it.opsi.kiri) || [], kanan = (it.opsi && it.opsi.kanan) || [];
+      const kiri = (it.opsi && it.opsi.kiri) || [], kanan = lengkapiKolomKategori_((it.opsi && it.opsi.kanan) || []);
       const jwb = (it.jawaban && typeof it.jawaban === 'object') ? it.jawaban : {};
       const kunci = it.kunciTampil || {};
       isi += '<div class="dj-jodoh">' + kiri.map((tk, i) => {

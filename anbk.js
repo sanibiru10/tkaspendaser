@@ -234,7 +234,7 @@ const Anbk = (function () {
       kanan += '<div class="anbk-opsi-list">' + (soal.opsi || []).map((o, i) =>
         `<label class="anbk-opsi${dip.includes(i) ? ' selected' : ''}" data-opsi="${i}" onclick="ExamEngine.toggleJawabanGanda('${id}', ${i})"><span class="anbk-cb"></span><span class="anbk-opsi-t">${isiOpsi(opsiObj(o))}</span></label>`).join('') + '</div>';
     } else if (soal.tipe === 'menjodohkan') {
-      const j = jwb[soal.id] || {}; const kol = (soal.opsi && soal.opsi.kanan) || [];
+      const j = jwb[soal.id] || {}; const kol = (typeof lengkapiKolomKategori_ === 'function' ? lengkapiKolomKategori_ : (x) => x)((soal.opsi && soal.opsi.kanan) || []);
       const bs = kol.length === 2 && /^benar$/i.test(String(kol[0]).trim()) && /^salah$/i.test(String(kol[1]).trim());
       kanan += '<div style="overflow-x:auto"><table class="anbk-tbl"><thead><tr><th>Pernyataan</th>' +
         kol.map((k, c) => `<th class="kol-opsi">${esc(k)}${bs ? ' (' + (c + 1) + ')' : ''}</th>`).join('') + '</tr></thead><tbody>' +

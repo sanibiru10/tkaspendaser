@@ -1781,8 +1781,8 @@ details.tm-det > summary { cursor: pointer; font-weight: 700; font-size: .88rem;
   #cetak-area .dj-badge-salah, #cetak-area .dj-badge-kosong { color: #b91c1c !important; }
   #cetak-area .dj-badge-sebagian, #cetak-area .dj-badge-manual { color: #8a5a00 !important; }
   #cetak-area .pertanyaan { margin: 0 0 3px; line-height: 1.4; color: #111; font-size: 9.5pt; }
-  #cetak-area .dj-card img { display: inline-block; vertical-align: top; width: auto; height: auto; max-width: 62%; max-height: 48mm; margin: 3px 0; padding: 0; object-fit: contain; background: #fff; border: .5px solid #bbb; border-radius: 0; box-shadow: none; outline: 0; }
-  #cetak-area .dj-card .opsi-konten img { max-height: 24mm; max-width: 100%; margin: 2px 6px 0 0; }
+  #cetak-area .dj-card img { display: inline-block; vertical-align: top; width: auto; height: auto; max-width: 100%; max-height: 170mm; margin: 3px 0; padding: 0; object-fit: contain; background: #fff; border: .5px solid #bbb; border-radius: 0; box-shadow: none; outline: 0; }
+  #cetak-area .dj-card .opsi-konten img { max-height: 55mm; max-width: 100%; margin: 2px 6px 0 0; }
   #cetak-area .dj-zoom-hint { display: none !important; }
 
   /* opsi jawaban */

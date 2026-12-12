@@ -115,10 +115,10 @@ const PdfGuruRapi = (() => {
     try {
       const im = await new Promise((ok, gagal) => { const g = new Image(); g.onload = () => ok(g); g.onerror = () => gagal(new Error('Gambar rusak.')); g.src = url; });
       const sisi = Math.max(im.naturalWidth, im.naturalHeight); if (!sisi) throw new Error('Ukuran gambar nol.');
-      const f = Math.min(1, 1000 / sisi), c = document.createElement('canvas');
+      const f = Math.min(1, 1600 / sisi), c = document.createElement('canvas'); // v43z364: 1000 -> 1600 px agar teks di dalam gambar terbaca
       c.width = Math.max(1, Math.round(im.naturalWidth * f)); c.height = Math.max(1, Math.round(im.naturalHeight * f));
       const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
-      return c.toDataURL('image/jpeg', 0.8);
+      return c.toDataURL('image/jpeg', 0.85);
     } finally { URL.revokeObjectURL(url); }
   }
   async function ambilGambar_(url) {
@@ -145,8 +145,12 @@ const PdfGuruRapi = (() => {
         const im = daftar[i++];
         const kandidat = [im.getAttribute('src')], id = im.getAttribute('data-drive-id');
         if (id && typeof kandidatUrlDrive_ === 'function') { try { kandidatUrlDrive_(id).forEach((u) => { if (kandidat.indexOf(u) === -1) kandidat.push(u); }); } catch (e) { /* abaikan */ } }
+        // v43z365: minta versi Drive yang lebih besar (w1600) lebih dulu supaya teks di dalam gambar terbaca; bila gagal, pakai alamat semula
+        const naik = (u) => String(u).replace(/=w1000(?![0-9])/, '=w1600').replace(/sz=w1000(?![0-9])/, 'sz=w1600');
+        const urut = []; kandidat.forEach((u) => { const b = naik(u); if (b !== u && urut.indexOf(b) === -1) urut.push(b); });
+        kandidat.forEach((u) => { if (urut.indexOf(u) === -1) urut.push(u); });
         let hasil = '';
-        for (const u of kandidat.slice(0, 2)) { try { hasil = await ambilGambar_(u); } catch (e) { hasil = ''; } if (hasil) break; }
+        for (const u of urut.slice(0, 3)) { try { hasil = await ambilGambar_(u); } catch (e) { hasil = ''; } if (hasil) break; }
         if (hasil) { im.removeAttribute('data-drive-id'); im.removeAttribute('data-drive-tahap'); im.src = hasil; diganti.push(im); }
       }
     };
