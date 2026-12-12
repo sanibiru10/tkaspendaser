@@ -95,6 +95,7 @@
 <link rel="stylesheet" href="sertifikat.css?v=9">
 <link rel="stylesheet" href="sertifikat-mewah.css?v=5">
 <link rel="stylesheet" href="mulai-simulasi.css?v=1">
+<link rel="stylesheet" href="bank-soal-mewah.css?v=2">
 <!-- Font Awesome: ikon sidebar & tombol (gaya dashboard modern) -->
 <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'">
 <!-- KaTeX: render persamaan matematika (LaTeX) di dalam soal -->
@@ -643,7 +644,7 @@
               <div class="aksi-card-aksi-row">
                 <button type="button" class="secondary small" onclick="event.stopPropagation();Guru.unduhTemplateSoal()">⬇ Unduh Template</button>
                 <label class="secondary small aksi-card-pilih-gambar" onclick="event.stopPropagation()">
-                  🖼 Gambar Pendukung <span id="label-jumlah-gambar-xlsx"></span>
+                  <i class="fa-solid fa-image" aria-hidden="true"></i> Gambar Pendukung <span id="label-jumlah-gambar-xlsx"></span>
                   <input type="file" id="input-import-soal-gambar" accept="image/*" multiple class="hidden" onchange="UI.perbaruiLabelJumlahGambar('input-import-soal-gambar','label-jumlah-gambar-xlsx')">
                 </label>
               </div>
@@ -656,7 +657,7 @@
               <div class="aksi-card-aksi-row">
                 <button type="button" class="secondary small" onclick="event.stopPropagation();Guru.unduhTemplateSoalDocx()">⬇ Unduh Template</button>
                 <label class="secondary small aksi-card-pilih-gambar" onclick="event.stopPropagation()">
-                  🖼 Gambar Pendukung (opsional) <span id="label-jumlah-gambar-docx"></span>
+                  <i class="fa-solid fa-image" aria-hidden="true"></i> Gambar Pendukung (opsional) <span id="label-jumlah-gambar-docx"></span>
                   <input type="file" id="input-import-soal-docx-gambar" accept="image/*" multiple class="hidden" onchange="UI.perbaruiLabelJumlahGambar('input-import-soal-docx-gambar','label-jumlah-gambar-docx')">
                 </label>
               </div>

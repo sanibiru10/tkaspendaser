@@ -1,0 +1,265 @@
+/* ============================================================================
+   v43z359 — BANK SOAL & KELOLA SOAL: kartu mewah, ikon timbul berwarna, tombol menarik
+   Hanya tampilan (CSS). Dimuat PALING AKHIR; tidak mengubah teks, onclick, id, atau fungsi.
+   Ikon utama (permata kartu, medali, mata, lencana) memakai SVG tertanam: tidak bergantung CDN.
+   Rollback: hapus <link> bank-soal-mewah.css dari index.html.
+   ============================================================================ */
+
+/* ---------------------------------------------------------------------------
+   A. GRID BANK SOAL — kartu mapel
+   --------------------------------------------------------------------------- */
+#guru-portal #grid-mapel-list .mapel-card:not(.mapel-card-add):not(#_):not(#__) {
+  --g: var(--mapel-warna, #2f6fb3);
+  padding: 1.3rem 1.25rem 1.2rem; gap: .6rem; border-radius: 22px;
+  border: 1px solid rgba(217,168,60,.45);
+  background:
+    radial-gradient(120% 62% at 100% 0%, color-mix(in srgb, var(--g) 15%, transparent), transparent 62%),
+    linear-gradient(180deg, #fffefb 0%, #fbf6e9 100%);
+  box-shadow: 0 14px 20px -16px rgba(18,42,82,.6), 0 2px 0 rgba(255,255,255,.95) inset, 0 -4px 0 rgba(217,168,60,.2) inset;
+}
+#guru-portal #grid-mapel-list .mapel-card:not(.mapel-card-add):hover:not(#_):not(#__) {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 26px -16px rgba(18,42,82,.68), 0 0 0 3px rgba(242,195,91,.28), 0 2px 0 rgba(255,255,255,.95) inset, 0 -4px 0 rgba(217,168,60,.26) inset;
+}
+
+/* ikon utama: permata timbul berwarna (warna mengikuti warna tiap mapel) */
+#guru-portal #grid-mapel-list .mapel-card .mapel-card-ico:not(#_):not(#__) {
+  position: relative; flex: none; width: 3.6rem; height: 3.6rem; margin: 0 0 .25rem; border-radius: 19px;
+  display: flex; align-items: center; justify-content: center; font-size: 0; line-height: 0; color: transparent;
+  background: var(--g);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--g) 50%, #fff) 0%, var(--g) 46%, color-mix(in srgb, var(--g) 70%, #000) 100%);
+  border: 1.5px solid color-mix(in srgb, var(--g) 38%, #fff);
+  box-shadow:
+    0 5px 0 color-mix(in srgb, var(--g) 55%, #000),
+    0 16px 20px -9px color-mix(in srgb, var(--g) 85%, transparent),
+    inset 0 2px 1px rgba(255,255,255,.8),
+    inset 0 -5px 7px rgba(0,0,0,.2);
+  filter: none; transition: transform .25s ease, box-shadow .25s ease;
+}
+#guru-portal #grid-mapel-list .mapel-card .mapel-card-ico:not(#_):not(#__)::before {
+  content: ""; width: 1.75rem; height: 1.75rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M11 6.6C9.5 5.5 7.4 5 4 5v12c3.4 0 5.5.5 7 1.6z'/%3E%3Cpath d='M13 6.6C14.5 5.5 16.6 5 20 5v12c-3.4 0-5.5.5-7 1.6z'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); position: relative; z-index: 1;
+}
+#guru-portal #grid-mapel-list .mapel-card .mapel-card-ico:not(#_):not(#__)::after {
+  content: ""; position: absolute; top: 3px; left: 5px; right: 5px; height: 42%; border-radius: 16px 16px 26px 26px / 16px 16px 14px 14px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,0));
+}
+#guru-portal #grid-mapel-list .mapel-card:hover .mapel-card-ico:not(#_):not(#__) { transform: translateY(-2px) rotate(-3deg); }
+#guru-portal #grid-mapel-list .mapel-card.mc-selesai .mapel-card-ico:not(#_):not(#__) { filter: grayscale(.4) saturate(.85); }
+
+/* judul & jumlah soal */
+#guru-portal #grid-mapel-list .mapel-card-judul:not(#_):not(#__) { color: #14284a; font-size: 1.12rem; line-height: 1.22; letter-spacing: .005em; margin-top: .1rem; }
+#guru-portal #grid-mapel-list .mapel-card-jumlah:not(#_):not(#__) {
+  align-self: flex-start; display: inline-flex; align-items: baseline; gap: .35rem; padding: .22rem .75rem; border-radius: 999px;
+  font-size: .78rem; font-weight: 600; color: #5b6578; background: rgba(20,40,74,.06); border: 1px solid rgba(20,40,74,.1);
+}
+#guru-portal #grid-mapel-list .mapel-card-jumlah strong:not(#_) { color: #14284a; font-size: .98rem; font-weight: 900; }
+
+/* tombol pensil & sampah (pojok kanan atas): bulat timbul */
+#guru-portal #grid-mapel-list .mapel-card .mapel-card-hapus:not(#_):not(#__) {
+  top: .85rem !important; right: .85rem !important; width: 2.15rem; height: 2.15rem; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0; font-size: .82rem;
+  color: #c9352f; background: linear-gradient(180deg, #ffffff, #f6eee0); border: 1.5px solid #e3c377;
+  box-shadow: 0 3px 0 #d3ad5c, 0 9px 12px -6px rgba(122,82,0,.6), inset 0 1px 0 #fff;
+  transition: transform .16s ease, box-shadow .16s ease, background .16s ease, color .16s ease;
+}
+#guru-portal #grid-mapel-list .mapel-card .mapel-card-hapus.mapel-card-ubah:not(#_):not(#__) { right: 3.3rem !important; color: #2f6fb3 !important; }
+#guru-portal #grid-mapel-list .mapel-card .mapel-card-hapus:hover:not(#_):not(#__) {
+  transform: translateY(-2px); color: #fff !important; border-color: #9c1730;
+  background: linear-gradient(180deg, #f2778b, #bd2640) !important; box-shadow: 0 5px 0 #8f1429, 0 12px 14px -6px rgba(156,23,48,.7), inset 0 1px 0 rgba(255,255,255,.45);
+}
+#guru-portal #grid-mapel-list .mapel-card .mapel-card-hapus.mapel-card-ubah:hover:not(#_):not(#__) {
+  border-color: #1c56a0; background: linear-gradient(180deg, #5fa0ec, #1f5fa8) !important; box-shadow: 0 5px 0 #14407a, 0 12px 14px -6px rgba(31,95,168,.7), inset 0 1px 0 rgba(255,255,255,.45);
+}
+#guru-portal #grid-mapel-list .mapel-card .mapel-card-hapus:active:not(#_):not(#__) { transform: translateY(2px); box-shadow: 0 1px 0 #d3ad5c, inset 0 2px 4px rgba(0,0,0,.18); }
+
+/* pensil & sampah: SVG tertanam (tombol aslinya berisi ikon Font Awesome, disembunyikan) */
+#guru-portal #grid-mapel-list .mapel-card .mapel-card-hapus > i:not(#_):not(#__) { display: none; }
+#guru-portal #grid-mapel-list .mapel-card .mapel-card-hapus:not(#_):not(#__)::before { content: ""; width: 1rem; height: 1rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23c9352f'%3E%3Cpath fill-rule='evenodd' d='M9 3h6l1 2h4v2H4V5h4z M6 9h12l-1 12H7z M9.8 11h1.5v8H9.8z M12.7 11h1.5v8h-1.5z'/%3E%3C/svg%3E") center / contain no-repeat; }
+#guru-portal #grid-mapel-list .mapel-card .mapel-card-hapus.mapel-card-ubah:not(#_):not(#__)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%232f6fb3'%3E%3Cpath d='M16.8 3.3a2 2 0 0 1 2.9 0l1 1a2 2 0 0 1 0 2.9L8.5 19.4 3 21l1.6-5.5z'/%3E%3C/svg%3E"); }
+#guru-portal #grid-mapel-list .mapel-card .mapel-card-hapus:hover:not(#_):not(#__)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath fill-rule='evenodd' d='M9 3h6l1 2h4v2H4V5h4z M6 9h12l-1 12H7z M9.8 11h1.5v8H9.8z M12.7 11h1.5v8h-1.5z'/%3E%3C/svg%3E"); }
+#guru-portal #grid-mapel-list .mapel-card .mapel-card-hapus.mapel-card-ubah:hover:not(#_):not(#__)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M16.8 3.3a2 2 0 0 1 2.9 0l1 1a2 2 0 0 1 0 2.9L8.5 19.4 3 21l1.6-5.5z'/%3E%3C/svg%3E"); }
+
+/* baris tombol aksi: sejajar di dasar kartu, tinggi sama */
+#guru-portal #grid-mapel-list .mapel-card-aksi:not(#_):not(#__) {
+  margin-top: auto; padding-top: .85rem; gap: .65rem; align-items: stretch;
+  border-top: 1px dashed rgba(217,168,60,.55);
+}
+#guru-portal #grid-mapel-list .mapel-card-aksi > button.tm:not(#_):not(#__):not(#___) { min-height: 48px; border-radius: 15px; }
+
+/* Kelola Soal: emas timbul + medali navy di kiri */
+#guru-portal #grid-mapel-list .mapel-card-aksi > button.tm-v-accent:not(#_):not(#__):not(#___) {
+  flex: 1 1 auto; gap: .6rem; padding: 0 1.1rem 0 .55rem; font-size: .93rem; font-weight: 800; letter-spacing: .01em; color: #2b1d00;
+  background: linear-gradient(180deg, #fff0bd 0%, #f7d374 52%, #e5b13a 100%); border: 1.5px solid #c9962b;
+  box-shadow: 0 4px 0 #a97a14, 0 16px 20px -12px rgba(150,100,0,.85), inset 0 1px 0 rgba(255,255,255,.85);
+}
+#guru-portal #grid-mapel-list .mapel-card-aksi > button.tm-v-accent:hover:not(:disabled):not(#_):not(#__):not(#___) {
+  transform: translateY(-2px); box-shadow: 0 6px 0 #a97a14, 0 20px 24px -12px rgba(150,100,0,.9), 0 0 0 3px rgba(242,195,91,.4), inset 0 1px 0 rgba(255,255,255,.85);
+}
+#guru-portal #grid-mapel-list .mapel-card-aksi > button.tm-v-accent:active:not(:disabled):not(#_):not(#__):not(#___) { transform: translateY(3px); box-shadow: 0 1px 0 #a97a14, inset 0 3px 6px rgba(0,0,0,.2); }
+#guru-portal #grid-mapel-list .mapel-card-aksi > button.tm-v-accent:not(#_):not(#__):not(#___)::before {
+  content: ""; flex: none; width: 32px; height: 32px; border-radius: 11px; border: 1px solid rgba(255,255,255,.55);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M12 3 2.5 8 12 13 21.5 8z'/%3E%3Cpath d='M4.2 11.6 2.5 12.5 12 17.5 21.5 12.5 19.8 11.6 12 15.7z'/%3E%3Cpath d='M4.2 15.6 2.5 16.5 12 21.5 21.5 16.5 19.8 15.6 12 19.7z'/%3E%3C/svg%3E") center / 56% no-repeat, linear-gradient(145deg, #3a5aa8, #0f1d44); box-shadow: 0 7px 12px -6px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 3px rgba(0,0,0,.25);
+}
+
+/* Pratinjau (ikon mata): kotak navy timbul, tinggi & lebar sama dengan tombol utama */
+#guru-portal #grid-mapel-list .mapel-card-aksi > button.tm-saja:not(#_):not(#__):not(#___) {
+  flex: none; width: 48px; min-width: 48px; height: 48px; padding: 0; border-radius: 15px; border: 1.5px solid #f2c35b;
+  background: linear-gradient(160deg, #4468bd 0%, #1f3a78 50%, #12254d 100%);
+  box-shadow: 0 4px 0 #0a1636, 0 16px 20px -12px rgba(18,37,77,.9), inset 0 1px 0 rgba(255,255,255,.4), inset 0 -3px 5px rgba(0,0,0,.25);
+}
+#guru-portal #grid-mapel-list .mapel-card-aksi > button.tm-saja > i:first-child:not(#_):not(#__):not(#___) { display: none; }
+#guru-portal #grid-mapel-list .mapel-card-aksi > button.tm-saja:not(#_):not(#__):not(#___)::before {
+  content: ""; width: 26px; height: 26px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffe08a'%3E%3Cpath fill-rule='evenodd' d='M12 5C6.5 5 2.7 9.3 1.5 12c1.2 2.7 5 7 10.5 7s9.3-4.3 10.5-7C21.3 9.3 17.5 5 12 5z M12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45));
+}
+#guru-portal #grid-mapel-list .mapel-card-aksi > button.tm-saja:hover:not(:disabled):not(#_):not(#__):not(#___) {
+  transform: translateY(-2px); filter: brightness(1.12);
+  box-shadow: 0 6px 0 #0a1636, 0 20px 24px -12px rgba(18,37,77,.95), 0 0 0 3px rgba(242,195,91,.45), inset 0 1px 0 rgba(255,255,255,.4), inset 0 -3px 5px rgba(0,0,0,.25);
+}
+#guru-portal #grid-mapel-list .mapel-card-aksi > button.tm-saja:active:not(:disabled):not(#_):not(#__):not(#___) { transform: translateY(3px); box-shadow: 0 1px 0 #0a1636, inset 0 3px 6px rgba(0,0,0,.35); }
+
+/* kartu "Tambah Mapel Baru" */
+#guru-portal #grid-mapel-list .mapel-card.mapel-card-add:not(#_):not(#__) {
+  gap: .8rem; border: 2px dashed #d9a83c; border-radius: 22px; color: #14284a;
+  background: repeating-linear-gradient(135deg, rgba(242,195,91,.07) 0 14px, transparent 14px 28px), linear-gradient(180deg, #fffefb, #fbf6e9);
+  box-shadow: 0 12px 18px -16px rgba(18,42,82,.55), inset 0 2px 0 rgba(255,255,255,.95);
+}
+#guru-portal #grid-mapel-list .mapel-card.mapel-card-add:hover:not(#_):not(#__) {
+  transform: translateY(-4px); border-color: #c9962b; background: linear-gradient(180deg, #fffdf2, #fbf0cf);
+  box-shadow: 0 18px 26px -16px rgba(150,100,0,.65), 0 0 0 3px rgba(242,195,91,.3), inset 0 2px 0 rgba(255,255,255,.95);
+}
+#guru-portal #grid-mapel-list .mapel-card-add-ico:not(#_):not(#__) {
+  position: relative; width: 3.6rem; height: 3.6rem; border-radius: 19px; display: flex; align-items: center; justify-content: center;
+  font-size: 2rem; font-weight: 800; line-height: 1; color: #2b1d00; padding-bottom: .12rem;
+  background: linear-gradient(150deg, #fff0bd, #f7d374 48%, #e0a41f); border: 1.5px solid #fff1c4;
+  box-shadow: 0 5px 0 #a97a14, 0 16px 20px -9px rgba(150,100,0,.8), inset 0 2px 1px rgba(255,255,255,.85), inset 0 -5px 7px rgba(150,100,0,.25);
+  transition: transform .25s ease;
+}
+#guru-portal #grid-mapel-list .mapel-card-add:hover .mapel-card-add-ico:not(#_):not(#__) { transform: translateY(-2px) rotate(90deg); }
+#guru-portal #grid-mapel-list .mapel-card-add-label:not(#_):not(#__) { color: #14284a; font-size: .92rem; font-weight: 800; }
+
+/* ---------------------------------------------------------------------------
+   B. HALAMAN KELOLA SOAL
+   --------------------------------------------------------------------------- */
+/* tab tipe soal: bilah cekung berisi tombol timbul */
+#guru-portal #kelola-soal-view .tipe-tabs:not(#_):not(#__) {
+  gap: .6rem; padding: .5rem; border-radius: 22px; margin-bottom: 1.1rem; flex-wrap: wrap;
+  background: linear-gradient(180deg, #f1e8d1, #faf4e4); border: 1px solid rgba(217,168,60,.4);
+  box-shadow: inset 0 3px 6px rgba(122,82,0,.14), 0 1px 0 rgba(255,255,255,.9);
+}
+#guru-portal #kelola-soal-view .tipe-tab-btn:not(#_):not(#__) {
+  flex: 1 1 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; min-height: 54px; padding: .5rem .8rem;
+  border-radius: 16px; border: 1.5px solid #e3c377; cursor: pointer; color: #14284a;
+  background: linear-gradient(180deg, #ffffff, #fbf3dc);
+  box-shadow: 0 4px 0 #d3ad5c, 0 12px 16px -12px rgba(122,82,0,.7), inset 0 1px 0 #fff;
+  transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+#guru-portal #kelola-soal-view .tipe-tab-btn .tipe-tab-label:not(#_) { font-weight: 800; font-size: .9rem; }
+#guru-portal #kelola-soal-view .tipe-tab-btn .tipe-tab-sub:not(#_) { font-size: .62rem; font-weight: 700; letter-spacing: .08em; color: #8a7436; }
+#guru-portal #kelola-soal-view .tipe-tab-btn:hover:not(.active):not(#_):not(#__) { transform: translateY(-2px); box-shadow: 0 6px 0 #d3ad5c, 0 16px 20px -12px rgba(122,82,0,.8), 0 0 0 3px rgba(242,195,91,.3), inset 0 1px 0 #fff; }
+#guru-portal #kelola-soal-view .tipe-tab-btn:active:not(#_):not(#__) { transform: translateY(3px); box-shadow: 0 1px 0 #d3ad5c, inset 0 3px 6px rgba(0,0,0,.14); }
+#guru-portal #kelola-soal-view .tipe-tab-btn.active:not(#_):not(#__) {
+  color: #fff; border-color: #f2c35b; transform: translateY(2px);
+  background: linear-gradient(160deg, #3a4fb0 0%, #24317a 55%, #161f52 100%);
+  box-shadow: 0 2px 0 #0b1236, 0 12px 18px -10px rgba(22,31,82,.85), 0 0 0 3px rgba(242,195,91,.35), inset 0 1px 0 rgba(255,255,255,.28);
+}
+#guru-portal #kelola-soal-view .tipe-tab-btn.active .tipe-tab-label:not(#_) { color: #fff; }
+#guru-portal #kelola-soal-view .tipe-tab-btn.active .tipe-tab-sub:not(#_) { color: #f7d27a; }
+#guru-portal #kelola-soal-view .tipe-tab-btn:focus-visible:not(#_):not(#__) { outline: 3px solid rgba(59,130,246,.55); outline-offset: 2px; }
+
+/* kartu aksi: permata ikon berwarna + lencana "klik" di pojok */
+#guru-portal #kelola-soal-view .aksi-card:not(#_):not(#__) {
+  --g: #2f6fb3; --gl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2314284a'%3E%3Cpath d='M12 3l5.5 5.5H14V15h-4V8.5H6.5z M5 17h14v3H5z'/%3E%3C/svg%3E");
+  padding: 1.3rem 1.2rem 1.2rem; gap: .2rem; border-radius: 22px; cursor: pointer;
+  border: 1px solid rgba(217,168,60,.45);
+  background:
+    radial-gradient(120% 60% at 100% 0%, color-mix(in srgb, var(--g) 13%, transparent), transparent 62%),
+    linear-gradient(180deg, #fffefb 0%, #fbf6e9 100%);
+  box-shadow: 0 14px 20px -16px rgba(18,42,82,.6), 0 2px 0 rgba(255,255,255,.95) inset, 0 -4px 0 rgba(217,168,60,.2) inset;
+}
+#guru-portal #kelola-soal-view .aksi-card:hover:not(#_):not(#__) {
+  transform: translateY(-4px); border-color: rgba(201,150,43,.8);
+  box-shadow: 0 18px 26px -16px rgba(18,42,82,.68), 0 0 0 3px rgba(242,195,91,.28), 0 2px 0 rgba(255,255,255,.95) inset, 0 -4px 0 rgba(217,168,60,.26) inset;
+}
+#guru-portal #kelola-soal-view .aksi-card-utama:not(#_):not(#__) { --g: #e3a21a; --gl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2314284a'%3E%3Cpath d='M10.5 5h3v5.5H19v3h-5.5V19h-3v-5.5H5v-3h5.5z'/%3E%3C/svg%3E"); background: radial-gradient(120% 70% at 100% 0%, rgba(242,195,91,.34), transparent 62%), linear-gradient(180deg, #fffdf3 0%, #fbefcb 100%); border-color: #d9a83c; }
+#guru-portal #kelola-soal-view .aksi-cards-grid > .aksi-card:nth-child(2):not(#_):not(#__) { --g: #1f9d63; }
+#guru-portal #kelola-soal-view .aksi-cards-grid > .aksi-card:nth-child(3):not(#_):not(#__) { --g: #2f6fd0; }
+#guru-portal #kelola-soal-view #paket-survei-cards > .aksi-card:nth-child(1):not(#_):not(#__) { --g: #f08a24; }
+#guru-portal #kelola-soal-view #paket-survei-cards > .aksi-card:nth-child(2):not(#_):not(#__) { --g: #7a56d6; }
+
+#guru-portal #kelola-soal-view .aksi-card .aksi-card-ico:not(#_):not(#__) {
+  position: relative; flex: none; width: 3.3rem; height: 3.3rem; margin: 0 0 .7rem; border-radius: 18px;
+  display: flex; align-items: center; justify-content: center; font-size: 0; line-height: 0; color: transparent;
+  background: var(--g);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--g) 50%, #fff) 0%, var(--g) 46%, color-mix(in srgb, var(--g) 70%, #000) 100%);
+  border: 1.5px solid color-mix(in srgb, var(--g) 38%, #fff);
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--g) 55%, #000), 0 16px 20px -9px color-mix(in srgb, var(--g) 85%, transparent), inset 0 2px 1px rgba(255,255,255,.8), inset 0 -5px 7px rgba(0,0,0,.2);
+  transition: transform .25s ease;
+}
+#guru-portal #kelola-soal-view .aksi-card .aksi-card-ico:not(#_):not(#__)::before {
+  content: ""; width: 1.6rem; height: 1.6rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M16.8 3.3a2 2 0 0 1 2.9 0l1 1a2 2 0 0 1 0 2.9L8.5 19.4 3 21l1.6-5.5z'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); position: relative; z-index: 1;
+}
+#guru-portal #kelola-soal-view .aksi-cards-grid > .aksi-card:nth-child(2) .aksi-card-ico:not(#_):not(#__)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath fill-rule='evenodd' d='M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M7 11h4v2H7z M13 11h4v2h-4z M7 15h4v2H7z M13 15h4v2h-4z'/%3E%3C/svg%3E"); }
+#guru-portal #kelola-soal-view .aksi-cards-grid > .aksi-card:nth-child(3) .aksi-card-ico:not(#_):not(#__)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath fill-rule='evenodd' d='M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M7 11h10v1.6H7z M7 14.5h10v1.6H7z M7 18h6v1.6H7z'/%3E%3C/svg%3E"); }
+#guru-portal #kelola-soal-view #paket-survei-cards > .aksi-card:nth-child(1) .aksi-card-ico:not(#_):not(#__)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Ccircle cx='12' cy='12' r='4.2'/%3E%3Cg stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8'/%3E%3C/g%3E%3C/svg%3E"); }
+#guru-portal #kelola-soal-view #paket-survei-cards > .aksi-card:nth-child(2) .aksi-card-ico:not(#_):not(#__)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath fill-rule='evenodd' d='M12 2.5 2.5 8h19z M4.5 9.5h15V20H15v-5H9v5H4.5z'/%3E%3C/svg%3E"); }
+#guru-portal #kelola-soal-view .aksi-card .aksi-card-ico:not(#_):not(#__)::after {
+  content: ""; position: absolute; top: 3px; left: 5px; right: 5px; height: 42%; border-radius: 15px 15px 24px 24px / 15px 15px 13px 13px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,0));
+}
+#guru-portal #kelola-soal-view .aksi-card:hover .aksi-card-ico:not(#_):not(#__) { transform: translateY(-2px) rotate(-3deg); }
+
+/* lencana pojok: tanda bahwa kartu bisa diklik (tambah / unggah) */
+#guru-portal #kelola-soal-view .aksi-card:not(#_):not(#__)::after {
+  content: ""; position: absolute; top: 1rem; right: 1rem; z-index: 2; width: 2.1rem; height: 2.1rem; border-radius: 50%; pointer-events: none;
+  background: var(--gl) center / 52% no-repeat, linear-gradient(180deg, #fff0bd, #f2c35b); border: 1.5px solid #c9962b;
+  box-shadow: 0 3px 0 #a97a14, 0 9px 12px -6px rgba(150,100,0,.7), inset 0 1px 0 rgba(255,255,255,.85);
+  transition: transform .2s ease;
+}
+#guru-portal #kelola-soal-view .aksi-card:hover:not(#_):not(#__)::after { transform: translateY(-2px) scale(1.06); }
+
+#guru-portal #kelola-soal-view .aksi-card .aksi-card-judul:not(#_):not(#__) { color: #14284a; font-size: 1rem; }
+#guru-portal #kelola-soal-view .aksi-card .aksi-card-desc:not(#_):not(#__) { color: #5b6578; }
+
+/* baris tombol di dalam kartu: lebar penuh, tinggi seragam */
+#guru-portal #kelola-soal-view .aksi-card-aksi-row:not(#_):not(#__) { gap: .55rem; padding-top: .95rem; }
+#guru-portal #kelola-soal-view .aksi-card-aksi-row > button:not(#_):not(#__):not(#___) { min-height: 44px; border-radius: 14px; }
+
+/* Gambar Pendukung: tombol zamrud timbul berwarna */
+#guru-portal #kelola-soal-view label.aksi-card-pilih-gambar:not(#_):not(#__):not(#___) {
+  position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; padding: .3rem .7rem .3rem .4rem;
+  border-radius: 14px; border: 1.5px solid #0e7a52; cursor: pointer; font-size: .78rem; font-weight: 800; letter-spacing: .005em; line-height: 1.2; text-align: left;
+  color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.35);
+  background: linear-gradient(180deg, #62e2a8 0%, #27b974 54%, #138a55 100%);
+  box-shadow: 0 4px 0 #0b6944, 0 16px 20px -12px rgba(14,122,82,.9), inset 0 1px 0 rgba(255,255,255,.65);
+  transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+#guru-portal #kelola-soal-view label.aksi-card-pilih-gambar:not(#_):not(#__):not(#___)::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; transform: skewX(-20deg); pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); transition: left .55s ease;
+}
+#guru-portal #kelola-soal-view label.aksi-card-pilih-gambar:hover:not(#_):not(#__):not(#___) {
+  transform: translateY(-2px); filter: brightness(1.05); color: #fff; border-color: #0e7a52;
+  background: linear-gradient(180deg, #62e2a8 0%, #27b974 54%, #138a55 100%);
+  box-shadow: 0 6px 0 #0b6944, 0 20px 24px -12px rgba(14,122,82,.95), 0 0 0 3px rgba(39,185,116,.35), inset 0 1px 0 rgba(255,255,255,.65);
+}
+#guru-portal #kelola-soal-view label.aksi-card-pilih-gambar:hover:not(#_):not(#__):not(#___)::after { left: 120%; }
+#guru-portal #kelola-soal-view label.aksi-card-pilih-gambar:active:not(#_):not(#__):not(#___) { transform: translateY(3px); box-shadow: 0 1px 0 #0b6944, inset 0 3px 6px rgba(0,0,0,.25); }
+#guru-portal #kelola-soal-view label.aksi-card-pilih-gambar:focus-within:not(#_):not(#__):not(#___) { outline: 3px solid rgba(39,185,116,.55); outline-offset: 2px; }
+#guru-portal #kelola-soal-view label.aksi-card-pilih-gambar > i:first-child:not(#_):not(#__) {
+  flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 9px; font-size: .75rem; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.4);
+  background: linear-gradient(145deg, #1f9d63, #0a5a38); border: 1px solid rgba(255,255,255,.6);
+  box-shadow: 0 6px 10px -5px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 3px rgba(0,0,0,.25);
+}
+#guru-portal #kelola-soal-view label.aksi-card-pilih-gambar span:not(#_):not(#__) {
+  color: #0b6944; font-weight: 900; font-size: .74rem; padding: .08rem .5rem; border-radius: 999px; background: #fff; text-shadow: none;
+}
+#guru-portal #kelola-soal-view label.aksi-card-pilih-gambar span:empty:not(#_):not(#__) { display: none; }
+
+@media (max-width: 640px) {
+  #guru-portal #grid-mapel-list .mapel-card .mapel-card-ico:not(#_):not(#__), #guru-portal #grid-mapel-list .mapel-card-add-ico:not(#_):not(#__) { width: 3.2rem; height: 3.2rem; }
+  #guru-portal #kelola-soal-view .tipe-tab-btn:not(#_):not(#__) { flex: 1 1 calc(50% - .6rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #guru-portal #grid-mapel-list .mapel-card, #guru-portal #grid-mapel-list .mapel-card *, #guru-portal #kelola-soal-view .aksi-card, #guru-portal #kelola-soal-view .aksi-card *,
+  #guru-portal #kelola-soal-view .tipe-tab-btn, #guru-portal #kelola-soal-view label.aksi-card-pilih-gambar { transition: none !important; }
+}
