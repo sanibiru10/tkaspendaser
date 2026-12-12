@@ -421,10 +421,10 @@ const PortalSiswa = (function () {
         ${kpi('fa-ranking-star', '#d6455d', 'Peringkat Kelas', rk.saya ? '#' + rk.saya.rank : '–', rk.saya ? `dari ${rk.total} siswa` : 'Belum ada peringkat')}
       </div>
       <div class="sw-grid2">
-        <div class="sw-card sw-panel"><div class="sw-ph"><h3>Perkembangan Skor <small>nilai tiap tes</small></h3><button type="button" class="sw-btn mini" onclick="PortalSiswa.buka('grafik')">Selengkapnya</button></div><div id="sw-d-grafik"></div></div>
-        <div class="sw-card sw-panel"><div class="sw-ph"><h3>Materi yang Perlu Diperkuat</h3><button type="button" class="sw-btn mini" onclick="PortalSiswa.buka('analisis')">Analisis</button></div>${htmlRingkasMateri(am)}</div>
+        <div class="sw-card sw-panel"><div class="sw-ph"><h3>Perkembangan Skor <small>nilai tiap tes</small></h3><button type="button" class="sw-btn mini ak-grafik" onclick="PortalSiswa.buka('grafik')">Selengkapnya</button></div><div id="sw-d-grafik"></div></div>
+        <div class="sw-card sw-panel"><div class="sw-ph"><h3>Materi yang Perlu Diperkuat</h3><button type="button" class="sw-btn mini ak-analisis" onclick="PortalSiswa.buka('analisis')">Analisis</button></div>${htmlRingkasMateri(am)}</div>
       </div>
-      <div class="sw-card sw-panel"><div class="sw-ph"><h3>Simulasi Terbaru</h3><button type="button" class="sw-btn mini" onclick="PortalSiswa.buka('riwayat')">Semua riwayat</button></div>
+      <div class="sw-card sw-panel"><div class="sw-ph"><h3>Simulasi Terbaru</h3><button type="button" class="sw-btn mini ak-riwayat" onclick="PortalSiswa.buka('riwayat')">Semua riwayat</button></div>
         ${terbaru.length ? `<div class="sw-list">${terbaru.map(r => barisSimulasi(r)).join('')}</div>` : `<div class="sw-kosong"><i class="fa-solid fa-clipboard-list"></i>Belum ada simulasi yang diselesaikan.</div>`}</div></div>`;
     mulaiSapa(isi);
     if (PS.ada) PG.pasang($('sw-d-grafik'), (lebar, anim) => PG.grafikTes(PS.td, { lebar, anim, kelas: true, tinggi: lebar < 480 ? 230 : 270, judul: 'Perkembangan nilai tiap tes' }));

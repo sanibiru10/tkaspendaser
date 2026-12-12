@@ -40,6 +40,7 @@ const UnduhPembahasanPortal = (() => {
   const SVG_UNDUH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const SVG_MATA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.6" fill="currentColor"/><circle cx="13.3" cy="10.7" r="1.1" fill="#fff" opacity=".85"/></svg>';
   const SVG_PANAH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0l-6-6m6 6l-6 6" stroke="currentColor" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const SVG_GRAFIK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6" stroke="currentColor" fill="none" stroke-width="2.6" stroke-linecap="round"/></svg>';
 
   // ---------- data ----------
   const PS = () => { try { return (typeof PortalSiswa !== 'undefined' && PortalSiswa._PS) || null; } catch (e) { return null; } };
@@ -94,7 +95,7 @@ const UnduhPembahasanPortal = (() => {
     else isi = `<div class="upp-list">${daftarTampil.map((r, i) => htmlBaris(r, i, tempat)).join('')}</div>`;
     const kaki = (tempat === 'beranda' && total > daftarTampil.length)
       ? `<div class="upp-kaki"><button type="button" class="upp-lihat" data-upp-lihat="1">Lihat semua simulasi (${total})${SVG_PANAH}</button></div>`
-      : (tempat === 'beranda' && daftarTampil.length ? '<div class="upp-kaki"><button type="button" class="upp-lihat" data-upp-lihat="1">Buka menu Analisis' + SVG_PANAH + '</button></div>' : '');
+      : (tempat === 'beranda' && daftarTampil.length ? '<div class="upp-kaki"><button type="button" class="upp-lihat upp-analisis" data-upp-lihat="1"><span class="upp-an-ik" aria-hidden="true">' + SVG_GRAFIK + '</span><span class="upp-an-tx"><b>Buka menu Analisis</b><i>Lihat nilai &amp; pembahasan lengkap</i></span><span class="upp-an-pn" aria-hidden="true">' + SVG_PANAH + '</span>' + '</button></div>' : '');
     const cat = daftarTampil.length ? '<p class="upp-ket">Isi PDF dan soal yang tampil di Lihat Detail mengikuti pilihan di atas. Jika guru mematikan unduhan untuk sebuah simulasi, hanya tombol Unduh PDF yang tidak aktif.</p>' : '';
     el.innerHTML = `<div class="upp-head"><div class="upp-head-t"><h3>${SVG_PDF} Unduh Detail Jawaban &amp; Pembahasan</h3><p>${sub}</p></div>${daftarTampil.length ? htmlSeg() : ''}</div>${isi}${kaki}${tempat === 'analisis' ? cat : ''}`;
     return el;

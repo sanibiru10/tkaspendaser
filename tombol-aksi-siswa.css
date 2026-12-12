@@ -1,0 +1,126 @@
+/* ============================================================================
+   v43z381 — Tombol aksi kecil Portal Siswa dibuat mewah & elegan, senada tombol "Buka menu Analisis" (v43z380).
+   Yang berubah (HANYA tampilan, tanpa mengubah HTML/JS/logika):
+     - Beranda: "Selengkapnya" (Perkembangan Skor), "Analisis" (Materi yang Perlu Diperkuat), "Semua riwayat" (Simulasi Terbaru)
+     - Riwayat: "Detail Jawaban" di tiap baris, dan penyaring Semua / Literasi / Numerasi
+     - menu Analisis: "Lihat semua simulasi"
+   Tiap tombol berwarna & bergerak berbeda (tanpa gerak jeli): warna berganti pelan + kilau diagonal + satu gerak khas
+   (goyang, melayang, mengayun, ikon mencari) + cahaya berdenyut. Mode "kurangi gerakan": diam, warna tetap.
+   Tidak menyentuh: tombol Mulai Simulasi, Segarkan, Unduh PDF, Lihat Detail (kartu), kotak Semua Soal/Yang Salah, grafik, Portal Guru.
+   v43z383: panah ikon di tombol Beranda; tombol dipilih lewat kelas (ak-grafik/ak-analisis/ak-riwayat) bukan atribut onclick; Segarkan, chip grafik, kotak Semua Soal/Yang Salah ikut bergaya.
+   v43z382: (a) cincin cahaya & napas kini memakai lapisan ::before (transform+opacity, ringan) bukan animasi box-shadow; (b) animasi dijeda otomatis
+   untuk tombol di luar layar lewat kelas .ak-jeda (diatur tombol-aksi-siswa.js); (c) tinggi tombol 42 px agar nyaman disentuh jari.
+   Kembali ke v43z380: hapus <link> berkas ini di index.html dan berkasnya di sw.js.
+   ============================================================================ */
+#sw-screen.am-scope .sw-ph .sw-btn.mini:not(#_):not(#_),
+#sw-screen.am-scope td .sw-btn.mini:not(#_):not(#_),
+#sw-screen.am-scope .sw-chip.on:not([data-k]):not(#_):not(#_),
+.upp-lihat:not(.upp-analisis):not(#_):not(#_):not(#_) {
+  --ak-c: #134e8a; --ak-w: 0s;
+  position: relative; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 42px; padding: .45rem .6rem .45rem 1.1rem;
+  border-radius: 999px; font: 700 12px/1.1 'Poppins', sans-serif; letter-spacing: .01em; color: #fff; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,.35);
+  border: 1.5px solid #e9c46a; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  background-color: var(--ak-c);
+  background-image: linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,.34) 50%, rgba(255,255,255,0) 62%), linear-gradient(180deg, rgba(255,255,255,.16), rgba(0,0,0,.18));
+  background-size: 260% 100%, 100% 100%; background-repeat: no-repeat; background-position: 160% 0, 0 0;
+  box-shadow: 0 10px 16px -10px rgba(8,20,60,.85), 0 0 0 0 rgba(233,196,106,.55), inset 0 1px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(0,0,0,.25);
+  animation: ak-warna 20s linear infinite var(--ak-w), ak-kilau 4.8s ease-in-out infinite var(--ak-w);
+  transition: filter .2s, scale .15s;
+}
+#sw-screen.am-scope .sw-chip:not([data-k]):not(.on):not(#_):not(#_) { border-radius: 999px; min-height: 42px; padding: .45rem 1.1rem; font-weight: 700; color: #0b2f5f; border: 1.5px solid #e9c46a; background: linear-gradient(180deg, #fff, #fff4d6); box-shadow: 0 6px 12px -9px rgba(122,82,0,.8), inset 0 1px 0 #fff; }
+#sw-screen.am-scope .sw-chip:not([data-k]):not(.on):hover:not(#_):not(#_) { transform: translateY(-2px); background: linear-gradient(180deg, #fffdf5, #ffe9a8); box-shadow: 0 12px 16px -10px rgba(122,82,0,.9); }
+/* tombol berpanah (3 tombol Beranda): bulatan emas berisi panah (ikon, bukan huruf) */
+#sw-screen.am-scope .sw-ph .sw-btn.mini::after {
+  content: ""; flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(0,0,0,.22) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12h14m0 0l-6-6m6 6l-6 6' fill='none' stroke='%23fff3c4' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px 12px no-repeat;
+  box-shadow: inset 0 0 0 1.5px rgba(233,196,106,.85); animation: ak-dorong 1.8s cubic-bezier(.5,0,.3,1) infinite;
+}
+.upp-lihat:not(.upp-analisis) svg { color: #fff3c4; padding: 3px; box-sizing: content-box; width: 14px; height: 14px; border-radius: 50%; background: rgba(0,0,0,.22); box-shadow: inset 0 0 0 1.5px rgba(233,196,106,.85); }
+#sw-screen.am-scope .sw-btn.mini > i { color: #ffe08a; animation: none; }
+/* hover & tekan */
+#sw-screen.am-scope .sw-ph .sw-btn.mini:hover:not(#_):not(#_), #sw-screen.am-scope td .sw-btn.mini:hover:not(#_):not(#_), .upp-lihat:not(.upp-analisis):hover:not(#_):not(#_):not(#_) { filter: brightness(1.1) saturate(1.1); transform: none; background-color: var(--ak-c); }
+#sw-screen.am-scope .sw-ph .sw-btn.mini:active:not(#_):not(#_), #sw-screen.am-scope td .sw-btn.mini:active:not(#_):not(#_), .upp-lihat:not(.upp-analisis):active:not(#_):not(#_):not(#_) { scale: .95; filter: brightness(.92); }
+#sw-screen.am-scope .sw-btn.mini:focus-visible, #sw-screen.am-scope .sw-chip:focus-visible, .upp-lihat:focus-visible { outline: 3px solid #fff1bd; outline-offset: 3px; }
+
+/* gerak khas + warna awal tiap tombol (warna & fase berbeda) */
+#sw-screen.am-scope .sw-ph .sw-btn.mini.ak-grafik:not(#_):not(#_) { --ak-c: #134e8a; --ak-w: -3s; --ak-rd: 3.4s; animation-name: ak-warna, ak-kilau, ak-goyang; animation-duration: 20s, 4.8s, 4.4s; animation-timing-function: linear, ease-in-out, ease-in-out; animation-iteration-count: infinite; }
+#sw-screen.am-scope .sw-ph .sw-btn.mini.ak-analisis:not(#_):not(#_) { --ak-c: #8a1f5c; --ak-w: -8s; --ak-rd: 2.6s; animation-name: ak-warna, ak-kilau, ak-melayang; animation-duration: 20s, 5.2s, 3.4s; animation-timing-function: linear, ease-in-out, ease-in-out; animation-iteration-count: infinite; }
+#sw-screen.am-scope .sw-ph .sw-btn.mini.ak-riwayat:not(#_):not(#_) { --ak-c: #0f6b4f; --ak-w: -13s; --ak-rd: 3.8s; animation-name: ak-warna, ak-kilau, ak-ayun; animation-duration: 20s, 4.4s, 4s; animation-timing-function: linear, ease-in-out, ease-in-out; animation-iteration-count: infinite; }
+#sw-screen.am-scope td .sw-btn.mini:not(#_):not(#_) { --ak-c: #9a3a12; --ak-w: -16s; padding: .45rem 1.1rem .45rem .9rem; --ak-rd: 2.8s; animation-name: ak-warna, ak-kilau; animation-duration: 20s, 4.6s; animation-timing-function: linear, ease-in-out; animation-iteration-count: infinite; }
+#sw-screen.am-scope td .sw-btn.mini > i { animation: ak-cari 3.4s ease-in-out infinite; }
+.upp-lihat:not(.upp-analisis):not(#_):not(#_):not(#_) { --ak-c: #3b2a8c; --ak-w: -5s; --ak-rd: 3s; animation-name: ak-warna, ak-kilau, ak-goyang; animation-duration: 20s, 4.8s, 4.6s; animation-timing-function: linear, ease-in-out, ease-in-out; animation-iteration-count: infinite; }
+/* penyaring Riwayat aktif: tiap chip beda fase warna */
+#sw-screen.am-scope .sw-chip.on:not([data-k]):not(#_):not(#_) { --ak-c: #0b4f6c; padding: .45rem 1.1rem; transform: none; --ak-rd: 3.2s; animation-name: ak-warna, ak-kilau; animation-duration: 20s, 4.4s; animation-timing-function: linear, ease-in-out; animation-iteration-count: infinite; border-color: #e9c46a; }
+#sw-screen.am-scope .sw-chips .sw-chip.on:not([data-k]):nth-child(2):not(#_):not(#_) { --ak-w: -7s; }
+#sw-screen.am-scope .sw-chips .sw-chip.on:not([data-k]):nth-child(3):not(#_):not(#_) { --ak-w: -14s; }
+#sw-screen.am-scope .sw-chips .sw-chip.on:not([data-k]):nth-child(4):not(#_):not(#_) { --ak-w: -19s; }
+
+/* cincin cahaya ringan (transform + opacity): menggantikan animasi box-shadow */
+#sw-screen.am-scope .sw-ph .sw-btn.mini::before, #sw-screen.am-scope td .sw-btn.mini::before, #sw-screen.am-scope .sw-chip.on:not([data-k])::before, .upp-lihat:not(.upp-analisis)::before {
+  content: ""; position: absolute; inset: -1.5px; border-radius: inherit; border: 2px solid rgba(233,196,106,.85); pointer-events: none; opacity: 0;
+  animation: ak-cincin var(--ak-rd, 2.8s) ease-out infinite var(--ak-w);
+}
+/* di luar layar / tab tersembunyi: semua animasi dijeda (kelas diatur tombol-aksi-siswa.js) */
+.ak-jeda:not(#_):not(#_):not(#_):not(#_), .ak-jeda:not(#_):not(#_):not(#_):not(#_)::before, .ak-jeda:not(#_):not(#_):not(#_):not(#_)::after, .ak-jeda:not(#_):not(#_):not(#_):not(#_) > i, .ak-jeda:not(#_):not(#_):not(#_):not(#_) > svg { animation-play-state: paused; }
+@keyframes ak-cincin { 0% { transform: scale(1); opacity: .85; } 70%, 100% { transform: scale(1.16, 1.5); opacity: 0; } }
+@keyframes ak-warna {
+  0%, 100% { background-color: #0b4f6c; } 12% { background-color: #0f6b4f; } 25% { background-color: #134e8a; } 37% { background-color: #3b2a8c; }
+  50% { background-color: #6a2290; } 62% { background-color: #8a1f5c; } 75% { background-color: #9a3a12; } 87% { background-color: #0b5e63; }
+}
+@keyframes ak-kilau { 0%, 35% { background-position: 160% 0, 0 0; } 75%, 100% { background-position: -60% 0, 0 0; } }
+@keyframes ak-napas {
+  0%, 100% { box-shadow: 0 10px 16px -10px rgba(8,20,60,.85), 0 0 0 0 rgba(233,196,106,0), inset 0 1px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(0,0,0,.25); }
+  50% { box-shadow: 0 12px 18px -10px rgba(8,20,60,.9), 0 0 0 4px rgba(233,196,106,.38), inset 0 1px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(0,0,0,.25); }
+}
+@keyframes ak-halo {
+  0% { box-shadow: 0 10px 16px -10px rgba(8,20,60,.85), 0 0 0 0 rgba(233,196,106,.6), inset 0 1px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(0,0,0,.25); }
+  70%, 100% { box-shadow: 0 10px 16px -10px rgba(8,20,60,.85), 0 0 0 11px rgba(233,196,106,0), inset 0 1px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(0,0,0,.25); }
+}
+@keyframes ak-goyang { 0%, 70%, 100% { transform: translateX(0); } 76% { transform: translateX(-3px); } 82% { transform: translateX(3px); } 88% { transform: translateX(-2px); } 94% { transform: translateX(1px); } }
+@keyframes ak-melayang { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes ak-ayun { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+@keyframes ak-dorong { 0%, 100% { transform: translateX(0); } 40% { transform: translateX(4px); } 60% { transform: translateX(1px); } }
+@keyframes ak-cari { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(2px, -2px) rotate(12deg); } 50% { transform: translate(0, -3px) rotate(0); } 75% { transform: translate(-2px, -1px) rotate(-12deg); } }
+@media (prefers-reduced-motion: reduce) {
+  #sw-screen.am-scope .sw-ph .sw-btn.mini:not(#_):not(#_), #sw-screen.am-scope td .sw-btn.mini:not(#_):not(#_), #sw-screen.am-scope .sw-chip.on:not([data-k]):not(#_):not(#_),
+  .upp-lihat:not(.upp-analisis):not(#_):not(#_):not(#_), #sw-screen.am-scope .sw-ph .sw-btn.mini::after, #sw-screen.am-scope td .sw-btn.mini > i,
+  #sw-screen.am-scope .sw-ph .sw-btn.mini::before, #sw-screen.am-scope td .sw-btn.mini::before, #sw-screen.am-scope .sw-chip.on:not([data-k])::before, .upp-lihat:not(.upp-analisis)::before { animation: none; }
+}
+
+/* ---- v43z383: tombol Portal Siswa lainnya ---- */
+/* Segarkan: pil teal, ikon berputar sesekali (terus berputar saat memuat) */
+#sw-screen.am-scope #sw-segarkan:not(#_):not(#_) {
+  --ak-c: #0b5e63; --ak-w: -2s; position: relative; min-height: 42px; min-width: 42px; border-radius: 999px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35);
+  border: 1.5px solid #e9c46a; background-color: var(--ak-c);
+  background-image: linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,.34) 50%, rgba(255,255,255,0) 62%), linear-gradient(180deg, rgba(255,255,255,.16), rgba(0,0,0,.18));
+  background-size: 260% 100%, 100% 100%; background-repeat: no-repeat; background-position: 160% 0, 0 0;
+  box-shadow: 0 10px 16px -10px rgba(8,20,60,.85), inset 0 1px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(0,0,0,.25);
+  animation: ak-warna 20s linear infinite var(--ak-w), ak-kilau 5s ease-in-out infinite var(--ak-w);
+}
+#sw-screen.am-scope #sw-segarkan:hover:not(#_):not(#_):not([disabled]) { filter: brightness(1.1) saturate(1.1); transform: none; background-color: var(--ak-c); }
+#sw-screen.am-scope #sw-segarkan:active:not(#_):not(#_) { scale: .95; }
+#sw-screen.am-scope #sw-segarkan > i { color: #ffe08a; animation: ak-putar-sesekali 5s ease-in-out infinite; }
+#sw-screen.am-scope #sw-segarkan[disabled] > i { animation: ak-putar 1s linear infinite; }
+#sw-screen.am-scope #sw-segarkan[disabled] { animation: none; filter: saturate(.7) brightness(.9); }
+/* chip grafik: tinggi 42 px; yang aktif berkilau, titik warna seri berdenyut */
+#sw-screen.am-scope .sw-chip[data-k]:not(#_):not(#_) { min-height: 42px; padding: .45rem 1.1rem; border-radius: 999px; font-weight: 700; }
+#sw-screen.am-scope .sw-chip[data-k].on:not(#_):not(#_) {
+  background-image: linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,.34) 50%, rgba(255,255,255,0) 62%), linear-gradient(145deg, #0b2f5f, #1b5fb0);
+  background-size: 260% 100%, 100% 100%; background-repeat: no-repeat; background-position: 160% 0, 0 0; animation: ak-kilau 5s ease-in-out infinite;
+}
+#sw-screen.am-scope .sw-chip[data-k].on .sw-dot { animation: ak-titik 2.4s ease-in-out infinite; }
+/* kotak Semua Soal / Yang Salah: pilihan aktif berwarna berganti + kilau; tinggi nyaman */
+.upp-seg button:not(#_):not(#_):not(#_) { padding: .55rem .95rem; min-height: 38px; display: inline-flex; align-items: center; justify-content: center; }
+.upp-seg button.on:not(#_):not(#_):not(#_) {
+  --ak-c: #7a1535; --ak-w: -9s; background-color: var(--ak-c); color: #fff;
+  background-image: linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,.34) 50%, rgba(255,255,255,0) 62%), linear-gradient(180deg, rgba(255,255,255,.16), rgba(0,0,0,.18));
+  background-size: 260% 100%, 100% 100%; background-repeat: no-repeat; background-position: 160% 0, 0 0;
+  animation: ak-warna 20s linear infinite var(--ak-w), ak-kilau 5s ease-in-out infinite var(--ak-w);
+}
+@keyframes ak-putar { to { transform: rotate(360deg); } }
+@keyframes ak-putar-sesekali { 0%, 70% { transform: rotate(0); } 90%, 100% { transform: rotate(360deg); } }
+@keyframes ak-titik { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.35); } }
+@media (prefers-reduced-motion: reduce) {
+  #sw-screen.am-scope #sw-segarkan:not(#_):not(#_), #sw-screen.am-scope #sw-segarkan > i, #sw-screen.am-scope .sw-chip[data-k].on:not(#_):not(#_), #sw-screen.am-scope .sw-chip[data-k].on .sw-dot, .upp-seg button.on:not(#_):not(#_):not(#_) { animation: none; }
+  #sw-screen.am-scope #sw-segarkan[disabled] > i { animation: ak-putar 2s linear infinite; }
+}

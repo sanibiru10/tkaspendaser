@@ -230,3 +230,71 @@
 /* v43z378 — Kontras tulisan: tiga warna putaran yang terlalu terang digelapkan sedikit pada @keyframes upp-warna (kontras teks krem 3,0-3,4:1 menjadi >= 5,2:1,
    teks kecil >= 4,6:1): biru terang #0a84ff -> #0065cc, emas #b8860b -> #856108, jingga #e4572e -> #b83c18. Warna lain dan urutan putaran tidak berubah.
    Kembali ke v43z377: kembalikan tiga warna itu di @keyframes upp-warna. */
+
+/* ============================================================================
+   v43z380 — Tombol "Buka menu Analisis" (Beranda siswa) tampil mewah & mencolok. Sebelumnya kecil, krem, rata kanan, sehingga sering tidak terlihat.
+   Sekarang: tombol lebar di tengah, warna berganti pelan (palet biru-hijau-ungu-magenta, beda dari tombol Unduh PDF), bingkai emas berputar,
+   melayang naik-turun sambil mengayun, cincin cahaya berdenyut, kilau diagonal, ikon grafik mengayun, panah mengejar, kerlip bintang.
+   TIDAK memakai gerak jeli. Hanya berlaku untuk tombol di Beranda (kelas .upp-analisis); "Lihat semua simulasi" di menu Analisis tidak berubah.
+   Mode "kurangi gerak": semua animasi mati, warna tetap. Kembali ke v43z379: hapus blok v43z380 ini, kelas upp-analisis di .js, dan 3 baris SVG/markup di .js.
+   ============================================================================ */
+@property --upp-sdt { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.upp-kaki:has(.upp-analisis) { justify-content: center; padding-left: 0; margin-top: 1rem; }
+.upp-lihat.upp-analisis:not(#_):not(#_):not(#_) {
+  all: unset; box-sizing: border-box; position: relative; isolation: isolate; cursor: pointer;
+  display: flex; align-items: center; gap: .75rem; width: min(100%, 340px); margin: 8px auto 10px; padding: .7rem .85rem .7rem .8rem;
+  border-radius: 20px; color: #fff; text-align: left; -webkit-tap-highlight-color: transparent;
+  background-color: #0b4f6c;
+  background-image: linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,.34) 50%, rgba(255,255,255,0) 62%), linear-gradient(180deg, rgba(255,255,255,.16), rgba(0,0,0,.18));
+  background-size: 260% 100%, 100% 100%; background-repeat: no-repeat; background-position: 160% 0, 0 0;
+  box-shadow: 0 14px 24px -12px rgba(8, 20, 60, .85), 0 0 0 0 rgba(233,196,106,.55), inset 0 1px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(0,0,0,.28);
+  animation: upp-an-warna 22s linear infinite, upp-an-melayang 3.8s ease-in-out infinite, upp-an-halo 2.6s ease-out infinite, upp-an-kilau 4.4s ease-in-out infinite;
+  transition: filter .2s, scale .15s;
+}
+.upp-lihat.upp-analisis::before {
+  content: ""; position: absolute; inset: -2.5px; z-index: -1; border-radius: 22px;
+  background: conic-gradient(from var(--upp-sdt), #fff1bd, #d4a63a 18%, rgba(233,196,106,.35) 36%, #f6e3a1 55%, rgba(233,196,106,.35) 72%, #fff1bd);
+  padding: 2.5px; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: upp-an-sudut 5s linear infinite;
+}
+.upp-lihat.upp-analisis::after {
+  content: ""; position: absolute; top: -9px; right: 22px; width: 15px; height: 15px; background: #fff3c4; pointer-events: none;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  filter: drop-shadow(0 0 4px rgba(255,224,138,.95)); animation: upp-an-kerlip 2.8s ease-in-out infinite;
+}
+.upp-lihat.upp-analisis:hover { filter: brightness(1.08) saturate(1.1); }
+.upp-lihat.upp-analisis:active { scale: .965; filter: brightness(.92); animation-play-state: running, paused, running, running; }
+.upp-lihat.upp-analisis:focus-visible { outline: 3px solid #fff1bd; outline-offset: 4px; }
+.upp-lihat.upp-analisis .upp-an-ik {
+  flex: 0 0 auto; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px; color: #3a1d00;
+  background: linear-gradient(145deg, #fff3c4, #e3b94f 60%, #c89527); box-shadow: 0 4px 8px -3px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.7);
+  animation: upp-an-ayun 3.2s ease-in-out infinite;
+}
+.upp-lihat.upp-analisis .upp-an-ik svg { width: 21px; height: 21px; animation: none; }
+.upp-lihat.upp-analisis .upp-an-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .22rem; font-family: 'Poppins', sans-serif; }
+.upp-lihat.upp-analisis .upp-an-tx b { font-weight: 700; font-size: .95rem; line-height: 1.15; letter-spacing: .01em; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.upp-lihat.upp-analisis .upp-an-tx i { font-style: normal; font-weight: 500; font-size: .68rem; line-height: 1.25; color: rgba(255,255,255,.88); }
+.upp-lihat.upp-analisis .upp-an-pn {
+  flex: 0 0 auto; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: #fff3c4;
+  background: rgba(0,0,0,.22); box-shadow: inset 0 0 0 1.5px rgba(233,196,106,.8);
+}
+.upp-lihat.upp-analisis .upp-an-pn svg { width: 15px; height: 15px; animation: upp-an-kejar 1.6s cubic-bezier(.5,0,.3,1) infinite; }
+@keyframes upp-an-warna {
+  0%, 100% { background-color: #0b4f6c; } 12% { background-color: #0f6b4f; } 25% { background-color: #134e8a; } 37% { background-color: #3b2a8c; }
+  50% { background-color: #6a2290; } 62% { background-color: #8a1f5c; } 75% { background-color: #9a3a12; } 87% { background-color: #0b5e63; }
+}
+@keyframes upp-an-melayang { 0%, 100% { transform: translateY(0) rotate(-.6deg); } 50% { transform: translateY(-4px) rotate(.6deg); } }
+@keyframes upp-an-halo {
+  0% { box-shadow: 0 14px 24px -12px rgba(8,20,60,.85), 0 0 0 0 rgba(233,196,106,.6), inset 0 1px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(0,0,0,.28); }
+  70%, 100% { box-shadow: 0 14px 24px -12px rgba(8,20,60,.85), 0 0 0 14px rgba(233,196,106,0), inset 0 1px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(0,0,0,.28); }
+}
+@keyframes upp-an-kilau { 0%, 35% { background-position: 160% 0, 0 0; } 75%, 100% { background-position: -60% 0, 0 0; } }
+@keyframes upp-an-sudut { to { --upp-sdt: 360deg; } }
+@keyframes upp-an-ayun { 0%, 100% { transform: rotate(-7deg) scale(1); } 50% { transform: rotate(7deg) scale(1.08); } }
+@keyframes upp-an-kejar { 0%, 100% { transform: translateX(0); opacity: 1; } 45% { transform: translateX(7px); opacity: 0; } 46% { transform: translateX(-7px); opacity: 0; } 80% { transform: translateX(0); opacity: 1; } }
+@keyframes upp-an-kerlip { 0%, 100% { transform: scale(.4) rotate(0); opacity: .3; } 50% { transform: scale(1.1) rotate(45deg); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .upp-lihat.upp-analisis:not(#_):not(#_):not(#_), .upp-lihat.upp-analisis::before, .upp-lihat.upp-analisis::after,
+  .upp-lihat.upp-analisis .upp-an-ik, .upp-lihat.upp-analisis .upp-an-pn svg { animation: none; }
+  .upp-lihat.upp-analisis::before { background: linear-gradient(135deg, #fff1bd, #d4a63a); }
+}
