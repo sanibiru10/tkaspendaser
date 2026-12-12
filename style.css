@@ -1837,6 +1837,14 @@ details.tm-det > summary { cursor: pointer; font-weight: 700; font-size: .88rem;
   #cetak-area .dj-card img { break-inside: avoid; }
 }
 @media print { #cetak-area .dj-card.cp-panjang { break-inside: auto !important; page-break-inside: auto !important; } }
+/* v43z367: kartu soal boleh bersambung agar halaman terisi; nomor soal tetap bersama awal pertanyaan; gambar & pilihan tidak terbelah */
+@media print {
+  #cetak-area .dj-card { break-inside: auto !important; page-break-inside: auto !important; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  #cetak-area .dj-head { break-inside: avoid; break-after: avoid; }
+  #cetak-area .dj-label { break-after: avoid; }
+  #cetak-area .pertanyaan, #cetak-area .pertanyaan p { orphans: 3; widows: 3; }
+  #cetak-area .dj-card img { break-inside: avoid; }
+}
 
 
 /* Token per kelas (modal di Kelola Ujian) */

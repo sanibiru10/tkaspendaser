@@ -7,6 +7,7 @@
    blok juga dirapikan agar garis bingkai kartu tidak terpotong. */
 window.PdfSusun = (() => {
   'use strict';
+  const AWAL_MM = 34; // v43z366: potongan pertama kartu (nomor soal + judul + beberapa baris) minimal setinggi ini; bila sisa halaman kurang, kartu pindah utuh
   const BOROS = 0.1; // kartu dipindah utuh hanya bila ruang yang ditinggalkan <= 10% halaman
 
   // Titik potong aman di dalam kartu, dalam px CSS relatif terhadap top0.
@@ -183,7 +184,7 @@ window.PdfSusun = (() => {
         if (y && !lanjut && sisa <= TH && ruang <= TH * BOROS) { tutup(); baru(); continue; }
         const foto = (g.gambar || []).map((r) => ({ a: sa0 + r.a, b: sa0 + r.b }));
         // v43z254: titik potong dari ukuran layar hanya dipakai bila (setelah digeser ke celah) benar-benar jatuh di baris putih
-        const lo = mulai + Math.round(8 * mm), hi = Math.min(sb - Math.round(6 * mm), mulai + ruang - pad), geser = Math.round(6 * mm), jarak = Math.round(0.8 * mm);
+        const lo = mulai + Math.round((lanjut ? 8 : AWAL_MM) * mm), hi = Math.min(sb - Math.round(6 * mm), mulai + ruang - pad), geser = Math.round(6 * mm), jarak = Math.round(0.8 * mm);
         let cut = 0, pt = null, pb = null;
         try { pt = petaPutih(src, 252); pb = petaPutih(src, 235); } catch (e) { pt = null; }
         if (pt) {
@@ -244,10 +245,41 @@ window.PdfSusun = (() => {
     for (let t = jalan.nextNode(); t; t = jalan.nextNode()) { if (!t.nodeValue.trim()) continue; rg.selectNodeContents(t); Array.from(rg.getClientRects()).forEach((r) => tambah(r)); }
     akar.querySelectorAll('img, svg, tr, .katex, .opsi-item, .dj-jodoh-row').forEach((el) => tambah(el.getBoundingClientRect()));
     akar.querySelectorAll('.dj-label').forEach((el) => tambah(el.getBoundingClientRect(), 28)); // label ikut baris pertamanya
-    // kepala soal dan pertanyaan tidak ditinggal terpisah
+    // v43z366: nomor soal selalu bersama minimal 3 baris pertama pertanyaan; bacaan panjang boleh bersambung agar halaman terisi
     const q = akar.querySelector('.pertanyaan');
-    if (q) daftar.push({ a: 0, b: q.getBoundingClientRect().bottom - r0.top });
+    if (q) {
+      const baris = [], jq = d.createTreeWalker(q, 4);
+      for (let t = jq.nextNode(); t; t = jq.nextNode()) { if (!t.nodeValue.trim()) continue; rg.selectNodeContents(t); Array.from(rg.getClientRects()).forEach((r) => { if (r.height > 1) baris.push(r); }); }
+      baris.sort((x, z) => x.top - z.top);
+      let n = 0, bawah = 0, akhir = 0;
+      for (const r of baris) { if (r.top >= bawah - 2) { if (++n > 3) break; akhir = r.bottom; } bawah = Math.max(bawah, r.bottom); }
+      daftar.push({ a: 0, b: (baris.length && n > 3 ? akhir : q.getBoundingClientRect().bottom) - r0.top + 1 });
+    }
     return { daftar, lebar: r0.width };
+  }
+  // ---------- v43z367: gambar soal ditempel ulang dari berkas aslinya agar teks di dalamnya tajam ----------
+  function foto_(d) {
+    const akar = d.querySelector('.html2pdf__container');
+    if (!akar) return [];
+    const r0 = akar.getBoundingClientRect(), gaya = d.defaultView.getComputedStyle;
+    return Array.from(akar.querySelectorAll('img')).map((im, i) => {
+      const r = im.getBoundingClientRect(), s = gaya(im), n = (v) => parseFloat(v) || 0;
+      const x = r.left - r0.left + n(s.borderLeftWidth) + n(s.paddingLeft), y = r.top - r0.top + n(s.borderTopWidth) + n(s.paddingTop);
+      const w = r.width - n(s.borderLeftWidth) - n(s.borderRightWidth) - n(s.paddingLeft) - n(s.paddingRight);
+      const h = r.height - n(s.borderTopWidth) - n(s.borderBottomWidth) - n(s.paddingTop) - n(s.paddingBottom);
+      const nw = im.naturalWidth, nh = im.naturalHeight, sk = nw && nh ? Math.min(w / nw, h / nh) : 0;
+      return { i, src: im.getAttribute('src') || '', x: x + (w - nw * sk) / 2, y: y + (h - nh * sk) / 2, w: nw * sk, h: nh * sk, nw };
+    });
+  }
+  const muat_ = (src) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+  // Hanya ditempel bila posisi di kanvas benar-benar cocok dengan gambar aslinya (mencegah gambar bayangan bila ukuran meleset).
+  function cocok_(c, im, x, y, w, h) {
+    const kecil = (src, sx, sy, sw, sh) => { const t = document.createElement('canvas'); t.width = t.height = 24; const g = t.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 24, 24); g.drawImage(src, sx, sy, sw, sh, 0, 0, 24, 24); return g.getImageData(0, 0, 24, 24).data; };
+    try {
+      const p = kecil(c, x, y, w, h), q = kecil(im, 0, 0, im.naturalWidth, im.naturalHeight);
+      let beda = 0; for (let i = 0; i < p.length; i += 4) beda += Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]);
+      return beda / (24 * 24 * 3) < 22;
+    } catch (e) { return false; }
   }
   // titik potong terendah di antara min dan maks yang tidak mengenai daerah terlarang; 0 bila tidak ada
   function titikAman_(daftar, min, maks) {
@@ -288,8 +320,8 @@ window.PdfSusun = (() => {
       wr.style.setProperty('padding-bottom', Math.round(wr.offsetHeight * 0.8 + 300) + 'px', 'important');
       if (lapor) lapor(daftar.indexOf(els) + 1, daftar.length);
       let c;
-      let ukur = null;
-      const pindai = Object.assign({}, polos, { html2canvas: Object.assign({}, polos.html2canvas, { onclone: (d) => { if (opt.html2canvas && opt.html2canvas.onclone) opt.html2canvas.onclone(d); ukur = larangan_(d); } }) });
+      let ukur = null, daftarFoto = [];
+      const pindai = Object.assign({}, polos, { html2canvas: Object.assign({}, polos.html2canvas, { onclone: (d) => { if (opt.html2canvas && opt.html2canvas.onclone) opt.html2canvas.onclone(d); ukur = larangan_(d); daftarFoto = foto_(d); } }) });
       let fotoLive = [], lebarLive = 0;
       try {
         await siapkan(wr);
@@ -319,6 +351,12 @@ window.PdfSusun = (() => {
         for (let i = gaps.length - 1; i >= 0; i--) { const m = (gaps[i].a + gaps[i].b) >> 1; if (!dalam(m, aman) && !dalam(m, zFoto)) return m; }
         return 0;
       };
+      const tempel = [];
+      if (k) for (const f of daftarFoto) {
+        if (!/^data:image\/(jpe?g|png)[;,]/i.test(f.src) || !f.w || f.nw <= f.w * k) continue; // hanya bila berkas asli lebih rinci daripada hasil gambar
+        const im = await muat_(f.src);
+        if (im && cocok_(c, im, f.x * k, f.y * k, f.w * k, f.h * k)) tempel.push(f);
+      }
       let a = 0;
       while (a < H) {
         const ruang = Math.floor((tinggiMm - y) * mm);
@@ -326,7 +364,7 @@ window.PdfSusun = (() => {
         if (H - a > ruang) {
           // isi sisa halaman bila masih cukup luas (>= 18%); potongan minimal 18 mm di tiap halaman
           let cut = 0;
-          const lo = a + 18 * mm, hi = Math.min(a + ruang, H - 28 * mm), bisaIsi = !y || ruang >= TH * 0.18;
+          const lo = a + (a ? 18 : AWAL_MM) * mm, hi = Math.min(a + ruang, H - 28 * mm), bisaIsi = !y || ruang >= TH * 0.18;
           if (aman && bisaIsi) cut = titikAman_(amanGab, lo, hi);
           if (cut && !barisKosong(Math.round(cut))) cut = celahPiksel(lo, hi); // titik dari ukuran layar tidak jatuh di baris kosong: cari celah nyata
           if (!cut && !aman && bisaIsi) cut = celahPiksel(lo, hi);
@@ -339,6 +377,7 @@ window.PdfSusun = (() => {
         const x = t.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, b - a); x.drawImage(c, 0, a, W, b - a, 0, 0, W, b - a);
         const h = (b - a) * lebarMm / W;
         pdf.addImage(t.toDataURL('image/jpeg', (opt.image && opt.image.quality) || 0.8), 'JPEG', ml, mt + y, lebarMm, h, undefined, 'FAST');
+        tempel.forEach((f) => { if (f.y * k >= a - 2 && (f.y + f.h) * k <= b + 2) pdf.addImage(f.src, /^data:image\/png/i.test(f.src) ? 'PNG' : 'JPEG', ml + f.x * k / mm, mt + y + (f.y * k - a) / mm, f.w * k / mm, f.h * k / mm, undefined, 'FAST'); });
         // tutup bingkai pada sambungan agar potongan terlihat rapi
         pdf.setDrawColor(200, 204, 212); pdf.setLineWidth(0.3);
         if (a > 0) pdf.line(ml, mt + y, ml + lebarMm, mt + y);
