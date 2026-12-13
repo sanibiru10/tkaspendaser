@@ -128,7 +128,7 @@ const AnalisisLatihan = (function () {
   // ---------------- data ----------------
   async function muatDasar() {
     const [ra, rs] = await Promise.all([api('getAnalisisLatihan', { guruId: state.user.id }), api('getDaftarSiswa', {})]);
-    if (!ra || !ra.ok) throw new Error((ra && /tidak dikenal/i.test(ra.error || '')) ? 'Menu Soal Sering Salah belum aktif di server. Tempel ulang Code.gs di Apps Script lalu deploy versi baru.' : ((ra && ra.error) || 'Gagal memuat data analisis latihan.'));
+    if (!ra || !ra.ok) throw new Error((ra && /tidak dikenal/i.test(ra.error || '')) ? 'Menu Soal Sering Salah belum aktif di server. Hubungi admin untuk men-deploy ulang fungsi cbt-api.' : ((ra && ra.error) || 'Gagal memuat data analisis latihan.'));
     if (!rs || !rs.ok) throw new Error((rs && rs.error) || 'Gagal memuat daftar siswa.');
     const angka = (u) => parseFloat((String(u.grup).match(/\d+/) || [1e9])[0]);
     R.ujian = (ra.ujian || []).slice().sort((a, b) => (angka(a) - angka(b)) || String(a.judul).localeCompare(String(b.judul), 'id', { numeric: true }));

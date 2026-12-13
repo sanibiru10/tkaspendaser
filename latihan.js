@@ -197,7 +197,7 @@ const Latihan = (function () {
     try {
       const res = await api('getDaftarLatihan', { siswaId: state.user && state.user.id });
       if (res && res.ok) daftar = Array.isArray(res.data) ? res.data : [];
-      else galat = (res && /tidak dikenal/i.test(res.error || '')) ? 'Menu Latihan belum aktif di server. Minta guru menempel ulang Code.gs di Apps Script lalu men-deploy versi baru.' : ((res && res.error) || 'Gagal memuat daftar latihan.');
+      else galat = (res && /tidak dikenal/i.test(res.error || '')) ? 'Menu Latihan belum aktif di server. Minta guru men-deploy ulang fungsi cbt-api.' : ((res && res.error) || 'Gagal memuat daftar latihan.');
     } catch (e) { galat = 'Gagal memuat daftar latihan. Periksa koneksi internet.'; }
     muatBerjalan = false;
     if (wadah && document.body.contains(wadah) && tab === 'paket') gambar();
@@ -261,7 +261,7 @@ const Latihan = (function () {
     try {
       const res = await api('getRiwayatLatihan', { siswaId: state.user && state.user.id });
       if (res && res.ok) { riwayat = Array.isArray(res.data) ? res.data : []; tRiwayat = Date.now(); galat = ''; }
-      else galat = (res && /tidak dikenal/i.test(res.error || '')) ? 'Riwayat latihan belum aktif di server. Minta guru menempel ulang Code.gs di Apps Script lalu men-deploy versi baru.' : ((res && res.error) || 'Gagal memuat riwayat latihan.');
+      else galat = (res && /tidak dikenal/i.test(res.error || '')) ? 'Riwayat latihan belum aktif di server. Minta guru men-deploy ulang fungsi cbt-api.' : ((res && res.error) || 'Gagal memuat riwayat latihan.');
     } catch (e) { galat = 'Gagal memuat riwayat latihan. Periksa koneksi internet.'; }
     riwayatBerjalan = false;
     if (wadah && document.body.contains(wadah) && tab === 'riwayat') gambar();

@@ -30,7 +30,6 @@
 <!-- PERFORMA: sambungan ke CDN dibuka lebih awal, dan CSS pihak ketiga (ikon & KaTeX)
      dimuat TANPA memblokir tampilan halaman login (dulu halaman kosong sampai keduanya selesai diunduh). -->
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="dns-prefetch" href="https://script.google.com">
 <link rel="stylesheet" href="style.css?v=72">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -380,55 +379,11 @@
   </div>
 </div>
 
-<!-- ======================= MODAL: PENGATURAN SERVER ======================= -->
-<div id="modal-server" class="modal-backdrop hidden">
-  <div class="modal">
-    <h3>Pengaturan Server (Google Sheets)</h3>
-    <p class="subtitle">
-      Tempel URL Web App Google Apps Script Anda di sini supaya semua data (bank soal, data siswa,
-      ujian, hasil) otomatis tersimpan ke Google Sheets dan bisa diakses secara real-time dari
-      perangkat lain (HP, laptop, komputer lab, dst). Kosongkan &amp; simpan untuk kembali ke
-      Mode Lokal (data hanya di perangkat ini). Panduan membuat URL ini ada di README bagian
-      "Setup Backend (Google Apps Script)".
-    </p>
-    <div class="field">
-      <label>URL Web App</label>
-      <input type="text" id="server-url-input" placeholder="https://script.google.com/macros/s/xxxxx/exec">
-    </div>
-    <p id="server-status" class="subtitle"></p>
-
-    <div id="server-snippet-box" class="hidden" style="background:var(--c-bg);border:1px solid var(--c-line);border-radius:var(--radius);padding:.8rem;margin-bottom:1rem">
-      <p class="subtitle" style="margin-top:0">
-        <strong>Supaya SEMUA siswa (bukan cuma perangkat ini) otomatis ikut memakai Google
-        Sheets ini</strong> tanpa perlu mengatur apa pun di HP masing-masing — karena siswa
-        sengaja tidak diberi akses ke layar pengaturan ini — salin baris di bawah, lalu di
-        <code>app.js</code> cari baris <code>API_URL: ''</code> (dekat baris paling atas) dan
-        ganti dengan baris ini, kemudian upload ulang <code>app.js</code> ke Netlify:
-      </p>
-      <div style="display:flex;gap:.4rem;align-items:center">
-        <code id="server-snippet-text" style="flex:1;overflow-x:auto;white-space:nowrap;background:var(--c-surface);border:1px solid var(--c-line);border-radius:3px;padding:.5rem .6rem;font-size:.82rem"></code>
-        <button type="button" class="secondary small" onclick="UI.salinSnippetApiUrl()">📋 Salin</button>
-      </div>
-    </div>
-
-    <div class="modal-close-row" style="justify-content:space-between">
-      <div>
-        <button class="secondary" onclick="UI.tesKoneksiServer()">Tes Koneksi</button>
-        <button class="danger small" onclick="UI.hapusPengaturanServer()">Pakai Mode Lokal</button>
-      </div>
-      <div>
-        <button class="secondary" onclick="UI.tutupModal('modal-server')">Tutup</button>
-        <button class="accent" onclick="UI.simpanPengaturanServer()">Simpan (perangkat ini saja)</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- ======================= PORTAL GURU ======================= -->
 <div id="guru-portal" class="shell hidden">
   <div class="mobile-topbar">
     <span class="mt-logo app-logo-slot"><i class="fa-solid fa-graduation-cap"></i></span>
-    <span class="mobile-topbar-title"><small class="mt-brand"><span class="app-brand-nama">ANBK SMP Negeri 2 Seririt</span> · Guru</small><strong id="mobile-title-guru">Dashboard</strong></span>
+    <span class="mobile-topbar-title"><small class="mt-brand"><span class="app-brand-nama">TKA SMP Negeri 2 Seririt</span> · Guru</small><strong id="mobile-title-guru">Dashboard</strong></span>
     <button type="button" class="hamburger-btn" onclick="UI.bukaMenuMobile('guru')" aria-label="Buka menu">☰</button>
   </div>
   <nav class="bottom-nav" id="bottom-nav-guru" aria-label="Navigasi utama">
@@ -444,7 +399,7 @@
     <div class="sidebar-brand">
       <span class="sidebar-logo app-logo-slot"><i class="fa-solid fa-graduation-cap"></i></span>
       <span>
-        <h2 class="brand app-brand-nama">ANBK SMP Negeri 2 Seririt</h2>
+        <h2 class="brand app-brand-nama">TKA SMP Negeri 2 Seririt</h2>
         <p class="brand-sub">Portal Guru</p>
       </span>
     </div>
@@ -484,13 +439,13 @@
   <main class="main">
     <div class="anbk-guru-band" aria-hidden="true">
       <span class="logo-kilau lk-tw"><img class="agb-logo" src="icons/tutwuri.png" alt=""></span><span class="logo-kilau lk-sch"><img class="agb-logo" src="icons/smpn2.png" alt=""></span>
-      <span class="agb-teks"><b>PUSMENDIK</b><small>APLIKASI TKA &middot; <span class="app-brand-nama">ANBK SMP Negeri 2 Seririt</span></small></span>
+      <span class="agb-teks"><b>PUSMENDIK</b><small>APLIKASI TKA &middot; <span class="app-brand-nama">TKA SMP Negeri 2 Seririt</span></small></span>
       <span class="agb-user"><span id="guru-band-nama">Portal Guru</span><i class="agb-ico fa-solid fa-chalkboard-user"></i></span>
     </div>
     <!-- ---------- TAB: DASHBOARD ---------- -->
     <section id="tab-dashboard">
       <div class="dash-top">
-        <div><h2>Dashboard</h2><span class="dash-chip" id="dash-mode-chip"></span></div>
+        <div><h2>Dashboard</h2></div>
         <div class="dash-aksi"><button type="button" class="secondary btn-segarkan" title="Ambil data terbaru tanpa mengubah pilihan ujian &amp; kelas" onclick="Guru.segarkan('tab-dashboard', this)"><i class="fa-solid fa-rotate"></i> Segarkan</button><span class="segar-info" id="segar-info-tab-dashboard" aria-live="polite"></span><label class="dash-search"><i class="fa-solid fa-magnifying-glass"></i><input type="text" placeholder="Cari ujian atau token..." oninput="Guru.filterDashboardUjian(this.value)"></label></div>
       </div>
 
@@ -1581,7 +1536,7 @@
         </details>
         <div class="pg-grid pg-grid-brand">
           <div class="field"><label>Nama Aplikasi</label>
-            <input type="text" id="branding-nama" placeholder="mis. ANBK SMP Negeri 2 Seririt">
+            <input type="text" id="branding-nama" placeholder="mis. TKA SMP Negeri 2 Seririt">
           </div>
           <div class="field">
           <label>Logo Aplikasi <span class="pg-opsi">opsional</span></label>
@@ -1696,21 +1651,6 @@
 
       <div class="pg-grup"><span>Data &amp; Cadangan</span></div>
 
-      <div class="panel pg-panel">
-        <div class="pg-kepala">
-          <span class="pg-ikon"><i class="fa-solid fa-cloud"></i></span>
-          <div><h3>Koneksi Google Sheets</h3><p>Hubungkan ke Google Sheets agar data tersinkron ke semua perangkat, atau kembali ke Mode Lokal.</p></div>
-        </div>
-        <details class="pg-lipat">
-          <summary><span class="pg-lipat-ikon"><i class="fa-solid fa-circle-info"></i></span>Penjelasan lengkap<span class="pg-lipat-hint">Klik untuk membuka</span></summary>
-          <p>Hubungkan aplikasi ke Google Sheets (lewat URL Web App Google Apps Script) supaya data tersinkron ke semua perangkat, atau lepas koneksi untuk kembali ke Mode Lokal.</p>
-        </details>
-        <div class="pg-baris-aksi">
-          <p id="pengaturan-status-server" class="subtitle pg-status" style="font-weight:600"></p>
-          <button class="accent" onclick="UI.bukaPengaturanServer()"><i class="fa-solid fa-plug"></i> Atur Koneksi Google Sheets</button>
-        </div>
-      </div>
-
       <div class="panel pg-panel" id="panel-cadangan-json">
         <div class="pg-kepala">
           <span class="pg-ikon"><i class="fa-solid fa-box-archive"></i></span>
@@ -1718,7 +1658,7 @@
         </div>
         <details class="pg-lipat">
           <summary><span class="pg-lipat-ikon"><i class="fa-solid fa-circle-info"></i></span>Penjelasan lengkap<span class="pg-lipat-hint">Klik untuk membuka</span></summary>
-          <p>Unduh seluruh data guru (Bank Soal, Ujian, Data Siswa, dan paket Survei) sebagai satu file <strong>.json</strong>. Jika nanti ingin pindah ke akun Gmail / Google Sheets lain, buka aplikasi di akun baru lalu <strong>unggah file ini</strong> agar datanya tidak hilang. Berlaku di Mode Lokal maupun Mode Server.</p>
+          <p>Unduh seluruh data guru (Bank Soal, Ujian, Data Siswa, dan paket Survei) sebagai satu file <strong>.json</strong>. Jika nanti ingin pindah ke akun Gmail lain, buka aplikasi di akun baru lalu <strong>unggah file ini</strong> agar datanya tidak hilang. Berlaku di Mode Lokal maupun Mode Server.</p>
         </details>
         <div class="pg-kartu-aksi">
           <div class="pg-aksi-kartu">
@@ -1731,50 +1671,6 @@
             <input type="file" id="input-cadangan-json" accept=".json,application/json" class="hidden" onchange="Guru.pulihkanDariJson(event)">
             <button type="button" class="secondary" onclick="document.getElementById('input-cadangan-json').click()"><i class="fa-solid fa-upload"></i> Unggah &amp; Pulihkan Cadangan</button>
             <p>Data dari file ditambahkan ke akun ini. Siswa dengan username yang sudah ada, ujian dengan token yang sudah ada, dan soal yang sama persis dilewati supaya tidak ganda.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel pg-panel hidden" id="pengaturan-sync-guru">
-        <div class="pg-kepala">
-          <span class="pg-ikon"><i class="fa-solid fa-cloud-arrow-up"></i></span>
-          <div><h3>Opsi Cadangan</h3><p>Paksa tulis data ujian yang sedang berlangsung ke Google Sheets sekarang juga.</p></div>
-        </div>
-        <details class="pg-lipat">
-          <summary><span class="pg-lipat-ikon"><i class="fa-solid fa-circle-info"></i></span>Penjelasan lengkap<span class="pg-lipat-hint">Klik untuk membuka</span></summary>
-          <p>Paksa tulis data ujian yang sedang berlangsung (jawaban/status siswa) ke Google Sheets sekarang juga, tanpa menunggu jeda otomatis sekitar 1 menit. Pakai kalau angka di Pemantauan, Rekap, atau Analisis terasa belum update. Untuk memperbarui tampilan sebuah halaman, gunakan tombol <strong>Segarkan</strong> di halaman tersebut.</p>
-        </details>
-        <div class="pg-aksi pg-aksi-kiri"><button type="button" class="secondary" onclick="Guru.paksaSinkronSekarang()"><i class="fa-solid fa-cloud-arrow-up"></i> Kirim ke Spreadsheet</button></div>
-      </div>
-
-      <div class="panel pg-panel">
-        <div class="pg-kepala">
-          <span class="pg-ikon"><i class="fa-solid fa-arrows-rotate"></i></span>
-          <div><h3>Sinkronisasi Paksa <span class="pg-sub">lapisan kedua</span></h3><p>Tarik atau kirim ulang data secara manual sebagai lapisan cadangan.</p></div>
-        </div>
-        <details class="pg-lipat">
-          <summary><span class="pg-lipat-ikon"><i class="fa-solid fa-circle-info"></i></span>Penjelasan lengkap<span class="pg-lipat-hint">Klik untuk membuka</span></summary>
-          <p>
-          Data guru (soal/ujian/siswa) normalnya sudah langsung terkirim ke Google Sheets setiap kali disimpan, dan
-          tiap tab menarik ulang data otomatis tiap beberapa detik saat Mode Server aktif. Dua tombol ini adalah
-          <strong>lapisan cadangan manual</strong> untuk berjaga-jaga, atau untuk memindahkan data yang sempat dibuat
-          saat masih Mode Lokal ke Google Sheets begitu Mode Server diaktifkan.
-          </p>
-        </details>
-        <div class="pg-kartu-aksi">
-          <div class="pg-aksi-kartu">
-            <span class="pg-aksi-ikon"><i class="fa-solid fa-cloud-arrow-down"></i></span>
-            <button class="secondary" onclick="Guru.tarikDataDariSheetPaksa()"><i class="fa-solid fa-download"></i> Tarik Data dari Spreadsheet Sekarang</button>
-            <p>Menarik ulang seluruh Bank Soal, Ujian, dan Data Siswa dari
-              Google Sheets saat ini juga (tanpa menunggu 8 detik), sekaligus menyimpan salinannya sebagai cadangan
-              lokal di perangkat ini.</p>
-          </div>
-          <div class="pg-aksi-kartu">
-            <span class="pg-aksi-ikon"><i class="fa-solid fa-cloud-arrow-up"></i></span>
-            <button class="secondary" onclick="Guru.kirimDataLokalKeSheetPaksa()"><i class="fa-solid fa-upload"></i> Kirim Data Lokal ke Spreadsheet Sekarang</button>
-            <p>Mengirim seluruh data yang ada di penyimpanan lokal (Mode
-              Lokal) perangkat ini — Bank Soal, Data Siswa, Ujian — ke Google Sheets yang sedang terhubung. Pakai
-              sekali saat pertama kali pindah dari Mode Lokal ke Mode Server; mengulanginya akan membuat data ganda.</p>
           </div>
         </div>
       </div>
@@ -2201,7 +2097,7 @@
         <option value="karakter">Survei Karakter (setelah Numerasi)</option>
         <option value="sulingjar">Survei Lingkungan Belajar / Sulingjar (setelah Literasi)</option>
       </select>
-      <label style="margin-top:.5rem"><input type="checkbox" id="ujian-survei-tampil" style="width:auto"> Tampilkan nilai survei (per dimensi) ke siswa setelah mengisi <span class="ujm-info" tabindex="0" role="button" aria-label="Keterangan"><i class="fa-solid fa-circle-info"></i><span class="ujm-info-tip">hanya untuk latihan; ANBK/TKA asli tidak menampilkannya.</span></span></label>
+      <label style="margin-top:.5rem"><input type="checkbox" id="ujian-survei-tampil" style="width:auto"> Tampilkan nilai survei (per dimensi) ke siswa setelah mengisi <span class="ujm-info" tabindex="0" role="button" aria-label="Keterangan"><i class="fa-solid fa-circle-info"></i><span class="ujm-info-tip">hanya untuk latihan; TKA asli tidak menampilkannya.</span></span></label>
       <div id="ujian-survei-waktu-box" style="margin-top:.6rem">
         <label for="ujian-survei-durasi" style="margin-bottom:.25rem">Waktu pengerjaan survei (menit)</label>
         <input type="number" id="ujian-survei-durasi" min="0" max="240" step="1" value="0" placeholder="0" style="max-width:180px">
@@ -2545,13 +2441,13 @@
 </div>
 
 <script src="config.js"></script>
-<script src="app.js?v=162"></script>
+<script src="app.js?v=165"></script>
 <script src="filter-pemantauan.js?v=1"></script>
 <script src="filter-siswa-mewah.js?v=5"></script>
 <script src="filter-semua-mewah.js?v=2"></script>
 <script src="anbk.js?v=78"></script>
 <script src="peringatan-cepat.js?v=4"></script>
-<script src="survei.js?v=51"></script>
+<script src="survei.js?v=52"></script>
 <script src="kunci-ujian.js?v=12"></script>
 <script src="gangguan-berulang.js?v=1"></script>
 <script src="leaderboard.js?v=14"></script>
@@ -2569,15 +2465,15 @@
 <script src="portal-siswa.js?v=27"></script>
 <script src="ikut-ujian.js?v=4"></script>
 <script src="lb-kecuali-siswa.js?v=2"></script>
-<script src="latihan.js?v=7"></script>
-<script src="latihan-guru.js?v=4"></script>
+<script src="latihan.js?v=8"></script>
+<script src="latihan-guru.js?v=5"></script>
 <script src="latihan-akses.js?v=1"></script>
 <script src="sertifikat-lokal.js?v=8" defer></script>
 <script src="sertifikat-font.js?v=3"></script>
 <script src="sertifikat-gambar.js?v=3"></script>
 <script src="sertifikat-pdf.js?v=11"></script>
 <script src="sertifikat.js?v=15"></script>
-<script src="analisis-latihan.js?v=3"></script>
+<script src="analisis-latihan.js?v=4"></script>
 <script src="tombol-kembali.js?v=8"></script>
 <script src="foto-profil.js?v=3"></script>
 <script src="tombol.js?v=5"></script>

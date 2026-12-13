@@ -97,7 +97,7 @@ const LatihanGuru = (function () {
   // ---------------- data ----------------
   async function muatDasar() {
     const [rr, rs] = await Promise.all([api('getRekapLatihan', { guruId: state.user.id }), api('getDaftarSiswa', {})]);
-    if (!rr || !rr.ok) throw new Error((rr && /tidak dikenal/i.test(rr.error || '')) ? 'Menu Latihan Siswa belum aktif di server. Tempel ulang Code.gs di Apps Script lalu deploy versi baru.' : ((rr && rr.error) || 'Gagal memuat data latihan.'));
+    if (!rr || !rr.ok) throw new Error((rr && /tidak dikenal/i.test(rr.error || '')) ? 'Menu Latihan Siswa belum aktif di server. Hubungi admin untuk men-deploy ulang fungsi cbt-api.' : ((rr && rr.error) || 'Gagal memuat data latihan.'));
     if (!rs || !rs.ok) throw new Error((rs && rs.error) || 'Gagal memuat daftar siswa.');
     R.ujian = (rr.ujian || []).slice().sort((a, b) => (parseFloat((String(a.grup).match(/\d+/) || [1e9])[0]) - parseFloat((String(b.grup).match(/\d+/) || [1e9])[0])) || String(a.judul).localeCompare(String(b.judul), 'id', { numeric: true }));
     R.riwayat = rr.riwayat || []; R.berhak = rr.berhak || {}; R.siswa = rs.data || [];

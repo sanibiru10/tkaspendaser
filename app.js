@@ -568,7 +568,7 @@ const OPSI_POLA = { none: 'Polos', blobs: 'Gumpalan lembut', aurora: 'Aurora', m
 const OPSI_SIDE = { tint: 'Warna pastel', light: 'Putih bersih', solid: 'Warna utama', dark: 'Gelap pekat', glass: 'Kaca transparan', navy: 'Gelap navy (ikut warna sekunder)' };
 
 const GAYA_PRESET = [
-  { id: 'anbk', nama: 'ANBK Pusmendik', pal: { primary: '#0d6efd', secondary: '#326698', accent: '#ffc107', bg: '#f0f4f8', text: '#212529' }, info: 'Persis aplikasi ANBK: header biru bertingkat, kartu putih, tombol kapsul, font Poppins', u: { r: 14, pill: 1, depth: 'soft', elev: 35, bw: 0, pat: 'none', side: 'navy', float: 0, font: 'poppins', hw: 600, skin: 'anbk' } },
+  { id: 'anbk', nama: 'TKA Pusmendik', pal: { primary: '#0d6efd', secondary: '#326698', accent: '#ffc107', bg: '#f0f4f8', text: '#212529' }, info: 'Persis aplikasi TKA: header biru bertingkat, kartu putih, tombol kapsul, font Poppins', u: { r: 14, pill: 1, depth: 'soft', elev: 35, bw: 0, pat: 'none', side: 'navy', float: 0, font: 'poppins', hw: 600, skin: 'anbk' } },
   { id: 'softclay', nama: 'Soft Pastel', info: 'Bawaan, lembut & hangat', u: { r: 14, depth: 'soft', elev: 50, pat: 'blobs', side: 'tint', float: 1, font: 'jakarta', hw: 800 } },
   { id: 'clay', nama: 'Claymorphism', info: 'Empuk seperti tanah liat', u: { r: 26, depth: 'clay', elev: 60, grad: 25, pat: 'blobs', side: 'tint', float: 1, font: 'baloo', hw: 700 } },
   { id: 'glass', nama: 'Glassmorphism', info: 'Kaca buram di atas aurora', u: { r: 20, depth: 'soft', elev: 40, bw: 1, glass: 70, pat: 'aurora', side: 'glass', float: 1, font: 'outfit', hw: 600 } },
@@ -2894,7 +2894,7 @@ async function api(action, payload) {
 // Alasan bawaan blokir massal (harus sama dengan ALASAN_TIDAK_IKUT di Code.gs); guru boleh menggantinya saat memblokir.
 const ALASAN_TIDAK_IKUT = 'Belum pernah mengikuti ujian';
 function pesanGagalMassal_(error) {
-  return /Aksi tidak dikenal/i.test(String(error)) ? 'Code.gs di server belum diperbarui. Deploy ulang Code.gs (New version) dulu.' : 'Gagal: ' + error;
+  return /Aksi tidak dikenal/i.test(String(error)) ? 'Server belum diperbarui. Deploy ulang fungsi cbt-api dulu.' : 'Gagal: ' + error;
 }
 
 const LocalBackend = (function () {
@@ -4670,7 +4670,7 @@ const LocalBackend = (function () {
 // ----------------------------------------------------------------------------
 // TEMA
 // ----------------------------------------------------------------------------
-const NAMA_APLIKASI_BAWAAN = 'ANBK SMP Negeri 2 Seririt';
+const NAMA_APLIKASI_BAWAAN = 'TKA SMP Negeri 2 Seririt';
 // ----------------------------------------------------------------------------
 // IDENTITAS APLIKASI (Logo & Nama CBT)
 // ----------------------------------------------------------------------------
@@ -5119,69 +5119,6 @@ const UI = {
     if (state._autoRefreshVis) document.removeEventListener('visibilitychange', state._autoRefreshVis);
     state._autoRefreshVis = () => { if (!document.hidden) putaran(); };
     document.addEventListener('visibilitychange', state._autoRefreshVis);
-  },
-
-  bukaPengaturanServer() {
-    document.getElementById('server-url-input').value = getUrlServerTersimpan();
-    document.getElementById('server-status').textContent = modeServerAktif()
-      ? '✅ Status saat ini: Terhubung ke Server (Google Sheets).'
-      : 'ℹ️ Status saat ini: Mode Lokal — data hanya tersimpan di perangkat ini.';
-    document.getElementById('server-snippet-box').classList.add('hidden');
-    document.getElementById('modal-server').classList.remove('hidden');
-  },
-
-  async tesKoneksiServer() {
-    const url = document.getElementById('server-url-input').value.trim();
-    const statusEl = document.getElementById('server-status');
-    const snippetBox = document.getElementById('server-snippet-box');
-    snippetBox.classList.add('hidden');
-    if (!url) { statusEl.textContent = 'Isi URL Web App terlebih dahulu.'; return; }
-    statusEl.textContent = 'Menguji koneksi...';
-    try {
-      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getTema' }) });
-      const data = await res.json();
-      if (data && data.ok) {
-        statusEl.textContent = '✅ Berhasil terhubung ke Google Sheets.';
-        document.getElementById('server-snippet-text').textContent = "API_URL: '" + url + "',";
-        snippetBox.classList.remove('hidden');
-      } else {
-        statusEl.textContent = '❌ Gagal: ' + (data && data.error ? data.error : 'Respons tidak dikenali. Pastikan URL & deployment (Who has access: Anyone) sudah benar.');
-      }
-    } catch (e) {
-      statusEl.textContent = '❌ Gagal terhubung: ' + e.message;
-    }
-  },
-
-  salinSnippetApiUrl() {
-    const teks = document.getElementById('server-snippet-text').textContent;
-    if (!teks) return;
-    navigator.clipboard.writeText(teks)
-      .then(() => toast('Baris kode disalin. Tempel ke app.js lalu upload ulang ke Netlify.', 'success'))
-      .catch(() => toast('Gagal menyalin otomatis — silakan salin manual dari kotak teksnya.', 'error'));
-  },
-
-  async simpanPengaturanServer() {
-    const url = document.getElementById('server-url-input').value.trim();
-    if (url && !/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) {
-      const tetap = await Dialog.konfirmasi({
-        judul: 'URL Server Tidak Dikenali', tipe: 'warning', ikon: 'fa-link-slash',
-        pesan: 'URL ini tidak terlihat seperti URL Web App Google Apps Script (harus diawali **https://script.google.com/** dan berakhiran **/exec**).\n\nTetap simpan URL ini?',
-        teksYa: 'Tetap Simpan', teksBatal: 'Periksa Lagi'
-      });
-      if (!tetap) return;
-    }
-    setUrlServerTersimpan(url);
-    toast(url ? 'Pengaturan server disimpan untuk PERANGKAT INI SAJA. Untuk mengaktifkannya bagi semua siswa, salin cuplikan kode di atas ke app.js.' : 'Pengaturan server dikosongkan. Aplikasi kembali ke mode lokal.', 'success');
-    UI.tutupModal('modal-server');
-    setTimeout(() => location.reload(), 600);
-  },
-
-  hapusPengaturanServer() {
-    document.getElementById('server-url-input').value = '';
-    setUrlServerTersimpan('');
-    toast('Kembali ke mode lokal (data hanya di perangkat ini).', 'success');
-    UI.tutupModal('modal-server');
-    setTimeout(() => location.reload(), 600);
   },
 
   // tipePraset: dipakai saat membuka form "Tambah Soal" dari tombol di halaman
@@ -6443,7 +6380,7 @@ const Guru = {
     try { res = await api('ubahNamaKategori', { guruId: state.user.id, dari: lama, ke: baru }); } catch (e) { res = null; }
     if (!res || !res.ok) {
       const err = (res && res.error) || 'tidak ada respons dari server';
-      toast('Gagal mengubah nama: ' + err + (/tidak dikenal/i.test(err) ? ' — tempel ulang Code.gs terbaru ke Apps Script lalu Deploy > Manage deployments > New version.' : ''), 'error');
+      toast('Gagal mengubah nama: ' + err + (/tidak dikenal/i.test(err) ? ' — server belum diperbarui, deploy ulang fungsi cbt-api.' : ''), 'error');
       return;
     }
     pindahMetaMapel_(lama, baru);
@@ -6949,7 +6886,7 @@ const Guru = {
     try { if (P) P.mulai({ judul: judulP, ikon: 'fa-graduation-cap', pesan: 'Tahap 1 dari 3: ' + (aktif ? 'Menandai ujian "' + nama + '" sebagai latihan siswa' : 'Mencabut ujian "' + nama + '" dari menu Latihan siswa') }); } catch (e) { /* abaikan */ }
     const res = await api('setLatihanUjian', { ujianId: id, aktif });
     if (!res || !res.ok) {
-      const galat = 'Gagal menyimpan pengaturan latihan: ' + ((res && res.error) || 'tidak ada respons') + (res && /tidak dikenal/i.test(res.error || '') ? ' (tempel ulang Code.gs di Apps Script lalu deploy versi baru)' : '');
+      const galat = 'Gagal menyimpan pengaturan latihan: ' + ((res && res.error) || 'tidak ada respons') + (res && /tidak dikenal/i.test(res.error || '') ? ' (server belum diperbarui, deploy ulang fungsi cbt-api)' : '');
       try { if (P && P.aktif()) { P.gagal(galat, 'Gagal Menyimpan'); return; } } catch (e) { /* abaikan */ }
       toast(galat, 'error'); return;
     }
@@ -9123,20 +9060,6 @@ const Guru = {
     else toast('Gagal menyimpan identitas aplikasi: ' + res.error, 'error');
   },
 
-  // ---------------- SINKRON CADANGAN (tombol di sidebar, tampil di semua halaman) ----------------
-  // Backup manual kalau Pemantauan Ujian/Rekap Nilai/Analisis Soal terasa belum
-  // menunjukkan siswa yang sudah jelas-jelas sedang mengerjakan/menyelesaikan
-  // ujian -- memaksa server menuliskan SEKARANG JUGA data yang masih tertahan
-  // di cache (jawaban/status sesi) ke Google Sheets, tanpa menunggu jeda
-  // otomatis (maks. ~1 menit).
-  async paksaSinkronSekarang() {
-    if (!modeServerAktif()) { toast('Mode Server belum aktif — tidak ada Google Sheets untuk disinkron.', 'error'); return; }
-    toast('Mengirim data ujian yang sedang berlangsung ke Google Sheets...');
-    const res = await api('paksaFlushSesiSekarang', {});
-    if (!res.ok) { toast('Gagal sinkron: ' + (res.error || 'tidak diketahui'), 'error'); return; }
-    toast('Berhasil dikirim ke Google Sheets.', 'success');
-  },
-
   // ---------------- TOMBOL "SEGARKAN" PER HALAMAN ----------------
   // Mengambil data terbaru untuk satu halaman TANPA memuat ulang aplikasi: ujian yang
   // dipilih, Filter Kelas, dan kotak cari tetap seperti sebelumnya (hanya isi tabel yang
@@ -9179,106 +9102,6 @@ const Guru = {
       if (tombol) { tombol.classList.remove('sedang'); tombol.removeAttribute('aria-busy'); }
     }
     Guru.tandaiDiperbarui_(tabId, !berhasil);
-  },
-
-  // Menarik ulang data HALAMAN YANG SEDANG DIBUKA (apa pun tabnya) dari Google
-  // Sheets sekarang juga, tanpa menunggu polling otomatis ~8 detik.
-  tarikHalamanAktifSekarang() {
-    if (!modeServerAktif()) { toast('Mode Server belum aktif — tidak ada Google Sheets untuk ditarik.', 'error'); return; }
-    const activeSection = document.querySelector('#guru-portal .main > section:not(.hidden)');
-    const tabId = activeSection ? activeSection.id : null;
-    const aksi = {
-      'tab-dashboard': () => Guru.muatDashboard(),
-      'tab-bank-soal': () => Guru.muatBankSoal(),
-      'tab-ujian': () => Guru.muatDaftarUjian(),
-      'tab-siswa': () => Guru.muatDaftarSiswa(),
-      'tab-login': () => Guru.muatStatusLogin(),
-      'tab-rekap': () => { const v = document.getElementById('pilih-ujian-rekap').value; v ? Guru.muatRekap() : Guru.muatPilihanUjianUntukSelect('pilih-ujian-rekap'); },
-      'tab-analisis': () => { const v = document.getElementById('pilih-ujian-analisis').value; v ? Guru.muatAnalisisSoal() : Guru.muatPilihanUjianUntukSelect('pilih-ujian-analisis'); },
-      'tab-pelanggaran': () => { const v = document.getElementById('pilih-ujian-log').value; v ? Guru.muatLogPelanggaran() : Guru.muatPilihanUjianUntukSelect('pilih-ujian-log'); },
-      'tab-pemantauan': () => { const v = document.getElementById('pilih-ujian-pemantauan').value; v ? Guru.muatPemantauan() : Guru.muatPilihanUjianUntukSelect('pilih-ujian-pemantauan'); },
-      'tab-pengaturan': () => tampilkanBadgeMode()
-    };
-    const fn = tabId && aksi[tabId];
-    if (fn) fn();
-    toast('Data halaman ini ditarik ulang dari Google Sheets.', 'success');
-  },
-
-  // ---------------- SINKRONISASI PAKSA (lapisan kedua, lihat tab Pengaturan) ----------------
-
-  // Menarik ulang Bank Soal, Ujian, dan Data Siswa dari Google Sheets saat ini juga
-  // (tanpa menunggu polling ~8 detik), sekaligus menyimpannya sebagai cadangan ke
-  // penyimpanan lokal (localStorage) perangkat ini.
-  async tarikDataDariSheetPaksa() {
-    if (!modeServerAktif()) { toast('Mode Server belum aktif — tidak ada Google Sheets untuk ditarik. Aktifkan dulu lewat "Atur Koneksi Google Sheets".', 'error'); return; }
-    toast('Menarik data dari Google Sheets...');
-    const [resSoal, resSiswa, resUjian] = await Promise.all([
-      api('getBankSoal', { guruId: state.user.id }),
-      api('getDaftarSiswa', {}),
-      api('getDaftarUjian', { guruId: state.user.id })
-    ]);
-    if (!resSoal.ok || !resSiswa.ok || !resUjian.ok) {
-      toast('Gagal menarik sebagian data: ' + (resSoal.error || resSiswa.error || resUjian.error || 'tidak diketahui'), 'error');
-      return;
-    }
-    const db = bacaDbLokalMentah();
-    db.bankSoal = resSoal.data;
-    db.siswa = resSiswa.data;
-    db.ujian = resUjian.data;
-    if (tulisDbLokalMentah(db)) {
-      toast(`Berhasil menarik ${resSoal.data.length} soal, ${resSiswa.data.length} siswa, ${resUjian.data.length} ujian dari Google Sheets (tersimpan juga sebagai cadangan lokal).`, 'success');
-    }
-    Guru.muatBankSoal(); Guru.muatDaftarSiswa(); Guru.muatDaftarUjian();
-  },
-
-  // Mengirim seluruh data di penyimpanan lokal (Mode Lokal) perangkat ini ke Google
-  // Sheets yang sedang terhubung — dipakai sekali saat pindah dari Mode Lokal ke Mode
-  // Server. Soal diimpor lebih dulu supaya ID baru dari server bisa dipetakan ke
-  // soal_ids tiap ujian sebelum ujian ikut dikirim (kalau tidak, ujian akan menunjuk
-  // ke soal yang salah/tidak ada).
-  async kirimDataLokalKeSheetPaksa() {
-    if (!modeServerAktif()) { toast('Aktifkan dulu Mode Server (isi URL Google Sheets) sebelum mengirim data lokal.', 'error'); return; }
-    const db = bacaDbLokalMentah();
-    const jumlahSoal = (db.bankSoal || []).length;
-    const jumlahSiswa = (db.siswa || []).length;
-    const jumlahUjian = (db.ujian || []).length;
-    if (jumlahSoal + jumlahSiswa + jumlahUjian === 0) { toast('Tidak ada data Mode Lokal di perangkat ini untuk dikirim.', 'error'); return; }
-    if (!(await Dialog.konfirmasi({
-      judul: 'Kirim Data Lokal ke Google Sheets?', tipe: 'warning', ikon: 'fa-cloud-arrow-up',
-      pesan: 'Salinan data lokal di perangkat ini akan **ditambahkan** ke Google Sheets yang sedang terhubung.\n\nPakai **sekali** saat pertama kali pindah dari Mode Lokal ke Mode Server. Mengulang pada data yang sama akan membuat data ganda.',
-      rincian: [['Soal', String(jumlahSoal)], ['Siswa', String(jumlahSiswa)], ['Ujian', String(jumlahUjian)]],
-      teksYa: 'Ya, Kirim Data'
-    }))) return;
-
-    toast('Mengirim data lokal ke Google Sheets...');
-    let berhasilSoal = 0, berhasilSiswa = 0, berhasilUjian = 0;
-    const petaIdSoal = {};
-
-    if (jumlahSoal > 0) {
-      const soalList = db.bankSoal.map(s => { const c = Object.assign({}, s); delete c.id; c.guru_id = state.user.id; return c; });
-      const r = await api('importSoal', { soalList: JSON.stringify(soalList) });
-      if (r.ok) {
-        berhasilSoal = r.count;
-        db.bankSoal.forEach((s, i) => { if (r.ids[i]) petaIdSoal[s.id] = r.ids[i]; });
-      }
-    }
-    if (jumlahSiswa > 0) {
-      const siswaList = db.siswa.map(s => ({ username: s.username, password: s.password, nama: s.nama, kelas: s.kelas }));
-      const r = await api('importSiswa', { siswaList: JSON.stringify(siswaList) });
-      if (r.ok) berhasilSiswa = r.count;
-    }
-    for (const u of (db.ujian || [])) {
-      const c = Object.assign({}, u);
-      delete c.id;
-      c.guru_id = state.user.id;
-      // ID soal lokal berubah setelah diimpor ke server — petakan ulang soal_ids
-      // ujian supaya tetap menunjuk ke soal yang benar.
-      c.soal_ids = String(u.soal_ids || '').split(',').filter(Boolean).map(oldId => petaIdSoal[oldId] || oldId).join(',');
-      const r = await api('simpanUjian', { ujian: JSON.stringify(c) });
-      if (r.ok) berhasilUjian++;
-    }
-    toast(`Selesai: ${berhasilSoal} soal, ${berhasilSiswa} siswa, ${berhasilUjian} ujian terkirim ke Google Sheets.`, 'success');
-    Guru.muatBankSoal(); Guru.muatDaftarSiswa(); Guru.muatDaftarUjian();
   },
 
   // ---------------- CADANGAN & PINDAH AKUN (JSON) ----------------

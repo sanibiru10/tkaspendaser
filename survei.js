@@ -941,7 +941,7 @@ const Survei = (function () {
       if (S.tampilHasil) {
         const baris = J.dim.map(d => { const x = h.dim[d[0]]; const k = kategoriIndeks(x.indeks); return `<div class="sv-bar"><div class="sv-bar-t"><span>${esc(d[1])}</span><b style="color:${k.warna}">${x.indeks === null ? '-' : String(x.indeks).replace('.', ',')}</b></div><div class="sv-bar-b"><i style="width:${x.indeks || 0}%;background:${k.warna}"></i></div><small class="sv-bar-s" style="color:${k.warna};background:${k.latar}">${k.label}</small></div>`; }).join('');
         const total = S.jenis === 'karakter' ? `<div class="sv-total"><span>Nilai Survei Karakter</span><b>${String(h.total).replace('.', ',')}</b></div>` : '';
-        indeks = `<p class="sv-ket sv-ket-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Nilai survei (0–100) ini untuk latihan agar siswa menjawab jujur dan teliti. Pada ANBK/TKA sesungguhnya, siswa tidak melihat hasil survei.</span></p>${total}<div class="sv-bars">${baris}</div>`;
+        indeks = `<p class="sv-ket sv-ket-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Nilai survei (0–100) ini untuk latihan agar siswa menjawab jujur dan teliti. Pada TKA sesungguhnya, siswa tidak melihat hasil survei.</span></p>${total}<div class="sv-bars">${baris}</div>`;
       }
       $('sv-nomor').textContent = 'Survei Terkirim';
       $('sv-progres').textContent = 'Selesai';
