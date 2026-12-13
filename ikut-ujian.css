@@ -1,0 +1,93 @@
+/* v43z388 — Keikutsertaan per siswa (guru & siswa). Semua kelas berawalan iu-. */
+.iu-terlewat{--w:#c8354f}.iu-bisa{--w:#d9971f}.iu-gantung{--w:#b45309}.iu-sedang{--w:#2563eb}.iu-nanti{--w:#9aa7b8}.iu-sudah{--w:#16865a}
+.iu-peta{display:flex;gap:3px;width:100%;height:12px}
+.iu-peta i{flex:1 1 0;min-width:0;border-radius:3px;background:var(--w)}
+.iu-peta.padat{gap:1px}.iu-peta.padat i{border-radius:1px}.iu-peta.padat i.iu-nanti{box-shadow:none;background:var(--w)}
+.iu-peta i.iu-nanti{background:transparent;box-shadow:inset 0 0 0 1.5px var(--w)}
+
+.iu-hero{border-radius:20px;padding:22px 22px 20px;color:#fff;background:linear-gradient(140deg,#0f2342,#1d4f8c);border:1px solid #d9a441;box-shadow:0 18px 36px -18px rgba(15,35,66,.7);font-family:'Poppins',sans-serif}
+.iu-angka{display:flex;align-items:baseline;gap:.7rem;flex-wrap:wrap}
+.iu-angka b{font-size:3.4rem;line-height:1;color:#f4cd73;font-variant-numeric:tabular-nums}
+.iu-angka span{font-size:1.05rem;font-weight:600}
+.iu-hero p{margin:.45rem 0 1rem;font-size:.86rem;line-height:1.6;color:#d8e3f4}
+.iu-hero .iu-peta{height:18px}.iu-hero .iu-peta i.iu-sudah{background:#3fc08a}.iu-hero .iu-peta i.iu-terlewat{background:#ff6b81}
+.iu-legenda{display:flex;flex-wrap:wrap;gap:.35rem 1rem;margin-top:.6rem;font-size:.75rem;color:#d8e3f4}
+.iu-legenda i{display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--w);margin-right:.35rem}
+.iu-aksi{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.1rem}
+.iu-btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;width:auto;margin:0;min-height:42px;padding:.55rem 1.1rem;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;font:600 .82rem 'Poppins',sans-serif;cursor:pointer}
+.iu-btn.emas{border-color:#d9a441;background:linear-gradient(135deg,#f6d37e,#d9a441);color:#2b1d00}
+.iu-btn:hover{filter:brightness(1.08)}.iu-btn[disabled]{opacity:.6;cursor:default}
+
+.iu-chips,.iu-switch{display:flex;flex-wrap:wrap;gap:.45rem;margin:.9rem 0}
+.iu-chips button,.iu-switch button{display:inline-flex;align-items:center;gap:.5rem;width:auto;margin:0;min-height:40px;padding:.45rem 1rem;border-radius:999px;border:1px solid #cfd9e8;background:#fff;color:#2a3950;font:600 .8rem 'Poppins',sans-serif;cursor:pointer;box-shadow:none}
+.iu-chips button[aria-pressed="true"],.iu-switch button[aria-pressed="true"]{background:#12284b;border-color:#d9a441;color:#fff}
+.iu-chips b{font-variant-numeric:tabular-nums;opacity:.75}
+
+.iu-daftar{display:grid;gap:.8rem}
+.iu-grup{border:1px solid var(--c-line,#e2e8f1);border-radius:14px;background:var(--c-surface,#fff);overflow:hidden}
+.iu-grup h4{display:flex;align-items:center;gap:.55rem;margin:0;padding:.7rem 1rem;font-size:.86rem;color:var(--c-text,#1f2a37);border-bottom:1px solid var(--c-line,#e2e8f1);background:color-mix(in srgb,var(--w) 10%,var(--c-surface,#fff))}
+.iu-grup h4 i{color:var(--w)}.iu-grup h4 b{margin-left:auto;font-variant-numeric:tabular-nums}
+.iu-grup ul{list-style:none;margin:0;padding:0}
+.iu-grup li{display:flex;justify-content:space-between;align-items:baseline;gap:.3rem 1rem;flex-wrap:wrap;margin:0;padding:.65rem 1rem;font-size:.84rem;color:var(--c-text,#1f2a37);border-top:1px solid var(--c-line,#eef1f6)}
+.iu-grup li:first-child{border-top:0}.iu-grup li span{font-weight:600}.iu-grup li small{color:var(--c-muted,#66748a)}
+.iu-daftar .iu-grup li button.iu-kerja:not(#_){display:inline-flex;align-items:center;gap:.5rem;width:auto;min-height:40px;height:auto;margin:0 0 0 auto;padding:.45rem 1.1rem;border-radius:999px;border:1px solid #d9a441;background:linear-gradient(135deg,#f6d37e,#d9a441)!important;color:#2b1d00!important;font:700 .8rem 'Poppins',sans-serif;cursor:pointer;box-shadow:0 10px 18px -12px rgba(120,85,10,.8)}
+.iu-daftar .iu-grup li button.iu-kerja:not(#_):active{transform:scale(.97)}
+.iu-daftar .iu-grup li button.iu-kerja:not(#_):focus-visible{outline:3px solid #12284b;outline-offset:2px}
+.iu-bisa li{align-items:center}
+.iu-kosong{grid-column:1/-1;text-align:center;padding:1.6rem 1rem;color:var(--c-muted,#66748a)}
+
+.iu-ajak{display:flex;align-items:center;gap:.9rem;width:100%;margin:0;padding:.9rem 1.1rem;text-align:left;border-radius:18px;border:1px solid #d9a441;background:linear-gradient(135deg,#fffaf0,#fff1d2);color:#2b2105;font-family:'Poppins',sans-serif;cursor:pointer;box-shadow:0 14px 28px -18px rgba(120,85,10,.6)}
+.iu-ajak.ada{background:linear-gradient(135deg,#0f2342,#1d4f8c);color:#fff}
+.iu-medali{display:grid;place-items:center;flex:0 0 46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#f6d37e,#d9a441);color:#2b1d00;font-size:1.1rem}
+.iu-ajak-teks{flex:1;min-width:0}.iu-ajak-teks b{display:block;font-size:.98rem}.iu-ajak-teks small{display:block;font-size:.76rem;opacity:.85}
+.iu-ajak:hover{filter:brightness(1.05)}
+.iu-ajak:focus-visible,.iu-kartu:focus-visible,.iu-btn:focus-visible,.iu-chips button:focus-visible,.iu-switch button:focus-visible{outline:3px solid #d9a441;outline-offset:2px}
+
+#tab-rekap-ikut.iu-mode > :not(header):not(.iu-switch):not(.iu-guru){display:none!important}
+.iu-guru{display:none}#tab-rekap-ikut.iu-mode .iu-guru{display:block}
+.iu-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.55rem}
+.iu-bar input,.iu-bar select,.iu-bar button{width:100%;margin:0}
+.iu-info{margin:.7rem 0;font-size:.82rem;color:var(--c-muted,#66748a)}
+.iu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:.85rem}
+/* :not(#_) = mengalahkan gaya tombol global aplikasi (termasuk warna "tersentuh" di HP) */
+.iu-guru button.iu-kartu:not(#_):not(#__){display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.7rem .7rem;align-items:center;width:100%;height:auto;margin:0;padding:1rem 1rem .85rem;text-align:left;border-radius:18px;border:1px solid #e3d3a8;background:var(--c-surface,#fff)!important;color:var(--c-text,#1f2a37)!important;cursor:pointer;box-shadow:0 12px 26px -18px rgba(15,35,66,.6);transition:transform .15s,box-shadow .15s,border-color .15s}
+.iu-guru button.iu-kartu:not(#_):not(#__):hover{transform:translateY(-3px);border-color:#d9a441;box-shadow:0 20px 32px -18px rgba(15,35,66,.65)}
+.iu-guru button.iu-kartu:not(#_):not(#__):active{transform:scale(.985)}
+.iu-av{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:linear-gradient(140deg,#0f2342,#1d4f8c);color:#f4cd73;border:2px solid #d9a441;font-weight:700;font-size:.9rem}
+.iu-id{display:block;min-width:0}.iu-nama{display:block;font-weight:700;font-size:.92rem;line-height:1.35;overflow-wrap:anywhere}.iu-kls{display:block;font-size:.76rem;color:var(--c-muted,#66748a)}
+.iu-lencana{justify-self:end;align-self:start;padding:.2rem .6rem;border-radius:999px;font-size:.7rem;font-weight:700;white-space:nowrap;background:#e3f4ec;color:#11684a}
+.iu-kartu.ada .iu-lencana{background:#fbe6e9;color:#a8243d}
+.iu-kartu .iu-peta{grid-column:1/-1}
+.iu-hitung{grid-column:1/3;font-size:.77rem;color:var(--c-muted,#66748a)}.iu-hitung b{font-size:1.05rem;color:#16865a}
+.iu-lihat{grid-column:3;justify-self:end;display:inline-flex;align-items:center;gap:.4rem;white-space:nowrap;font-size:.76rem;font-weight:700;color:var(--c-text,#1d4f8c)}
+.iu-lihat i{color:#d9a441}
+.iu-lagi{grid-column:1/-1}
+
+.iu-tirai{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;padding:14px;background:rgba(8,18,36,.62)}
+.iu-modal{display:flex;flex-direction:column;width:min(560px,100%);max-height:88vh;border-radius:20px;overflow:hidden;background:var(--c-surface,#fff);color:var(--c-text,#1f2a37);border:1px solid #d9a441}
+.iu-modal header{display:flex;gap:1rem;justify-content:space-between;align-items:start;padding:1.1rem 1.2rem;background:linear-gradient(140deg,#0f2342,#1d4f8c);color:#fff}
+.iu-modal header h3{margin:0;color:#fff;font-size:1.1rem}.iu-modal header p{margin:.25rem 0 0;font-size:.8rem;color:#d8e3f4}
+.iu-tutup{flex:0 0 40px;width:40px;height:40px;margin:0;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;cursor:pointer}
+.iu-badan{display:flex;flex-direction:column;gap:.8rem;min-height:0;padding:1rem 1.2rem;overflow:auto}
+.iu-badan>*{flex:0 0 auto}
+.iu-modal footer{padding:.8rem 1.2rem;border-top:1px solid var(--c-line,#e2e8f1);text-align:right}
+/* warna ikon menu "Ujian Saya" (sama polanya dengan menu lain) */
+#sw-screen.am-scope .sw-nav button[data-v="ujianku"]:not(#_),.ms-item[data-v="ujianku"]:not(#_){--ic1:#f6d37e;--ic2:#b7791f}
+
+/* satu kilau saat kartu ajakan "terlewat" muncul */
+.iu-ajak{position:relative;overflow:hidden}
+.iu-ajak.ada::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(246,211,126,.45),transparent);animation:iu-kilau 1.1s ease .5s 1 forwards;pointer-events:none}
+@keyframes iu-kilau{to{left:120%}}
+
+@media (max-width:640px){
+  .iu-switch{display:grid;grid-template-columns:1fr 1fr}
+  .iu-switch button{justify-content:center;padding:.45rem .5rem}
+  .iu-chips{display:grid;grid-template-columns:1fr 1fr}
+  .iu-chips button{justify-content:space-between}
+  .iu-aksi{display:grid;grid-template-columns:1fr 1fr}
+  .iu-aksi .emas{grid-column:1/-1}
+  .iu-bar{grid-template-columns:1fr 1fr}
+  .iu-bar input,.iu-bar button{grid-column:1/-1}
+  .iu-modal footer .iu-btn{width:100%}
+}
+@media (prefers-reduced-motion:reduce){.iu-guru button.iu-kartu:not(#_):not(#__){transition:none;transform:none!important}.iu-ajak.ada::after{display:none}}

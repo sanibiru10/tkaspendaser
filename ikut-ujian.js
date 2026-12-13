@@ -1,0 +1,185 @@
+/* ============================================================================
+   v43z388 — KEIKUTSERTAAN PER SISWA.
+   Guru  : Rekap Keikutsertaan > "Kartu per siswa" (ketuk kartu untuk rincian).
+   Siswa : menu "Ujian Saya" di portal, plus kartu ajakan di Beranda.
+   Sumber data: aksi getIkutUjian (server). Dimuat SETELAH rekap-ikut.js dan portal-siswa.js.
+   ============================================================================ */
+'use strict';
+const IkutUjian = (function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => escapeHtml_(String(s == null ? '' : s));
+  const STATUS = {
+    terlewat: { label: 'Terlewat', ikon: 'fa-circle-exclamation' },
+    bisa: { label: 'Sedang dibuka', ikon: 'fa-door-open' },
+    gantung: { label: 'Belum dikumpulkan', ikon: 'fa-hourglass-end' },
+    sedang: { label: 'Sedang dikerjakan', ikon: 'fa-pen-to-square' },
+    nanti: { label: 'Belum dibuka', ikon: 'fa-calendar' },
+    sudah: { label: 'Sudah ikut', ikon: 'fa-circle-check' }
+  };
+  const URUT = ['terlewat', 'bisa', 'gantung', 'sedang', 'nanti', 'sudah'];
+  const tgl = (v) => { const d = new Date(v); return !v || isNaN(d) ? '' : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  const jumlah = (s, k) => s.r.filter(x => x[1] === k).length;
+
+  function ket(d, x) {
+    const u = d.ujian[x[0]];
+    if (x[1] === 'sudah') return tgl(x[2]) ? 'Selesai ' + tgl(x[2]) : 'Selesai';
+    if (x[1] === 'nanti') return tgl(x[2]) ? 'Dibuka ' + tgl(x[2]) : '';
+    if (x[1] === 'terlewat') return tgl(u.selesai) ? 'Jadwal sampai ' + tgl(u.selesai) : (tgl(u.mulai) ? 'Jadwal ' + tgl(u.mulai) : '');
+    if (x[1] === 'bisa') return 'Bisa dikerjakan';
+    return '';
+  }
+  // peta perjalanan: satu ruas per ujian, urut jadwal
+  const peta = (d, s) => `<div class="iu-peta${s.r.length > 30 ? ' padat' : ''}" role="img" aria-label="${URUT.filter(k => jumlah(s, k)).map(k => jumlah(s, k) + ' ' + STATUS[k].label.toLowerCase()).join(', ') || 'Belum ada ujian'}">${s.r.map(x => `<i class="iu-${x[1]}" title="${esc(d.ujian[x[0]].judul + ': ' + STATUS[x[1]].label)}"></i>`).join('')}</div>`;
+  const rincian = (d, s, bisaKerja) => URUT.filter(k => jumlah(s, k)).map(k => `<section class="iu-grup iu-${k}"><h4><i class="fa-solid ${STATUS[k].ikon}" aria-hidden="true"></i>${STATUS[k].label}<b>${jumlah(s, k)}</b></h4><ul>${
+    s.r.filter(x => x[1] === k).reverse().map(x => `<li><span>${esc(d.ujian[x[0]].judul)}</span>${bisaKerja && k === 'bisa' ? '<button type="button" class="iu-kerja" onclick="IkutUjian.kerjakan()">Kerjakan <i class="fa-solid fa-play" aria-hidden="true"></i></button>' : `<small>${esc(ket(d, x))}</small>`}</li>`).join('')}</ul></section>`).join('') || '<p class="iu-kosong">Belum ada ujian untuk ditampilkan.</p>';
+
+  const judulTerlewat = (d, s) => s.r.filter(x => x[1] === 'terlewat').map((x, i) => (i + 1) + '. ' + d.ujian[x[0]].judul);
+  const pesanSiswa = (d, s) => `Bapak/Ibu Guru, saya ${s.nama} (kelas ${s.kelas || '-'}). Ujian berikut belum saya ikuti:\n${judulTerlewat(d, s).join('\n')}\nMohon arahan untuk ujian susulan. Terima kasih.`;
+  const pesanGuru = (d, s) => `${s.nama} (kelas ${s.kelas || '-'}) belum mengikuti:\n${judulTerlewat(d, s).join('\n')}`;
+  async function salin(teks) {
+    try { await navigator.clipboard.writeText(teks); }
+    catch (e) { const a = document.createElement('textarea'); a.value = teks; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
+    toast('Daftar ujian terlewat disalin.', 'success');
+  }
+  const ambil = async (payload) => { const r = await api('getIkutUjian', payload); if (!r || !r.ok) throw new Error((r && r.error) || 'Gagal memuat data.'); return r; };
+
+  // ======================== SISWA ========================
+  const P = { uid: null, d: null, waktu: 0, janji: null, saring: 'semua', galat: '', kirim: false };
+  function lupakan() { P.waktu = 0; }
+  function muatSiswa() {
+    if (P.uid !== state.user.id) { P.uid = state.user.id; P.d = null; P.waktu = 0; P.saring = 'semua'; P.janji = null; P.kirim = false; }
+    if (P.d && Date.now() - P.waktu < 30000) return Promise.resolve();
+    if (!P.janji) {
+      const uid = P.uid; P.galat = '';
+      P.janji = ambil({ siswaId: uid }).then(r => { if (P.uid === uid) { P.d = r; P.waktu = Date.now(); } })
+        .catch(e => { P.galat = e.message || 'Gagal memuat data.'; }).finally(() => { P.janji = null; });
+    }
+    return P.janji;
+  }
+  async function portal() {
+    const janji = muatSiswa(); gambarPortal(); await janji; gambarPortal();
+  }
+  function gambarPortal() {
+    const w = $('iu-portal'); if (!w) return;
+    if (!P.d) { w.innerHTML = P.galat ? `<div class="sw-card iu-kosong">${esc(P.galat)}<br><button type="button" class="sw-btn solid" onclick="IkutUjian.ulang()">Coba lagi</button></div>` : '<div class="sw-skel" style="height:180px"></div>'; return; }
+    const d = P.d, s = d.siswa[0], lewat = jumlah(s, 'terlewat'), sudah = jumlah(s, 'sudah'), buka = jumlah(s, 'bisa');
+    const tampil = P.saring === 'semua' ? s : Object.assign({}, s, { r: s.r.filter(x => x[1] === P.saring) });
+    w.innerHTML = `<div class="iu-hero${lewat ? ' ada' : ''}">
+        <div class="iu-angka"><b>${lewat || sudah}</b><span>${lewat ? 'ujian terlewat' : 'ujian sudah kamu ikuti'}</span></div>
+        <p>${lewat ? 'Beri tahu gurumu supaya bisa diatur ujian susulan.' : (buka ? 'Tidak ada yang terlewat. Ada ujian yang sedang dibuka untukmu.' : 'Tidak ada ujian yang terlewat.')}</p>
+        ${peta(d, s)}
+        <div class="iu-legenda">${URUT.filter(k => jumlah(s, k)).map(k => `<span><i class="iu-${k}"></i>${STATUS[k].label} ${jumlah(s, k)}</span>`).join('')}</div>
+        ${lewat ? `<div class="iu-aksi"><button type="button" class="iu-btn emas" onclick="IkutUjian.kirimGuru()"${P.kirim ? ' disabled' : ''}><i class="fa-solid fa-paper-plane"></i> Kirim ke Guru</button><button type="button" class="iu-btn" onclick="IkutUjian.whatsapp()"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button><button type="button" class="iu-btn" onclick="IkutUjian.salinSaya()"><i class="fa-solid fa-copy"></i> Salin</button></div>` : ''}
+      </div>
+      <div class="iu-chips">${['semua', 'terlewat', 'bisa', 'sudah'].map(k => `<button type="button" aria-pressed="${P.saring === k}" onclick="IkutUjian.saring('${k}')">${k === 'semua' ? 'Semua' : STATUS[k].label}<b>${k === 'semua' ? s.r.length : jumlah(s, k)}</b></button>`).join('')}</div>
+      <div class="iu-daftar">${rincian(d, tampil, true)}</div>`;
+  }
+  async function ajakan(isi) {
+    await muatSiswa();
+    const k = isi.querySelector('.sw-konten'); if (!k || !P.d || !document.contains(k)) return;
+    const s = P.d.siswa[0], lewat = jumlah(s, 'terlewat');
+    k.querySelectorAll('.iu-ajak').forEach(e => e.remove());
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'iu-ajak' + (lewat ? ' ada' : '');
+    b.onclick = () => PortalSiswa.buka('ujianku');
+    b.innerHTML = `<span class="iu-medali"><i class="fa-solid ${lewat ? 'fa-bell' : 'fa-list-check'}" aria-hidden="true"></i></span><span class="iu-ajak-teks"><b>${lewat ? lewat + ' ujian terlewat' : 'Ujian Saya'}</b><small>${jumlah(s, 'sudah')} sudah diikuti. Ketuk untuk melihat daftarnya.</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i>`;
+    const hero = k.querySelector('.sw-hero'); if (hero) hero.after(b); else k.prepend(b);
+  }
+  async function kirimGuru() {
+    if (P.kirim || !P.d) return;
+    const pesan = pesanSiswa(P.d, P.d.siswa[0]);
+    if (!(await Dialog.konfirmasi({ judul: 'Kirim ke Guru?', pesan, tipe: 'info', ikon: 'fa-paper-plane', teksYa: 'Kirim' }))) return;
+    P.kirim = true; gambarPortal();
+    let r; try { r = await api('kirimSaran', { kategori: 'guru', pesan }); } catch (e) { r = null; }
+    if (r && r.ok) toast('Terkirim. Guru dapat membacanya di Saran & Masukan.', 'success');
+    else { P.kirim = false; toast((r && r.error) || 'Gagal mengirim. Coba lagi.', 'error'); }
+    gambarPortal();
+  }
+  const whatsapp = () => { if (P.d) window.open('https://wa.me/?text=' + encodeURIComponent(pesanSiswa(P.d, P.d.siswa[0])), '_blank', 'noopener'); };
+  const salinSaya = () => { if (P.d) salin(pesanSiswa(P.d, P.d.siswa[0])); };
+  const saring = (k) => { P.saring = k; gambarPortal(); };
+  const ulang = () => { lupakan(); portal(); };
+  // v43z391: ke layar token yang sama dengan tombol "Mulai Simulasi" (token & urutan ujian tetap diperiksa di sana)
+  const kerjakan = () => { lupakan(); PortalSiswa.mulaiSimulasi(); };
+
+  // ======================== GURU ========================
+  const G = { uid: null, d: null, waktu: 0, memuat: false, kelas: '', saring: 'semua', cari: '', galat: '', tampil: 60 };
+  function pasang() {
+    const sec = $('tab-rekap-ikut'); if (!sec || $('iu-switch')) return !!sec;
+    const sw = document.createElement('div'); sw.id = 'iu-switch'; sw.className = 'iu-switch';
+    sw.innerHTML = '<button type="button" data-m="ujian" aria-pressed="true"><i class="fa-solid fa-table-list"></i> Rekap per simulasi</button><button type="button" data-m="siswa" aria-pressed="false"><i class="fa-solid fa-id-badge"></i> Kartu per siswa</button>';
+    const root = document.createElement('div'); root.id = 'iu-guru'; root.className = 'iu-guru';
+    const kepala = sec.querySelector('header'); if (kepala) kepala.after(sw); else sec.prepend(sw);
+    sec.appendChild(root);
+    sw.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-m]'); if (!b) return;
+      const siswa = b.dataset.m === 'siswa';
+      sec.classList.toggle('iu-mode', siswa);
+      sw.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      if (siswa) muatGuru(false);
+    });
+    return true;
+  }
+  async function muatGuru(paksa) {
+    const uid = state.user.id;
+    if (G.uid !== uid) Object.assign(G, { uid, d: null, waktu: 0, kelas: '', saring: 'semua', cari: '' });
+    if (G.memuat) return;
+    kerangka();
+    if (!paksa && G.d && Date.now() - G.waktu < 60000) { gambarGuru(); return; }
+    G.memuat = true; G.galat = ''; gambarGuru();
+    try { const r = await ambil({}); if (G.uid === uid) { G.d = r; G.waktu = Date.now(); } }
+    catch (e) { G.galat = e.message || 'Gagal memuat data.'; }
+    G.memuat = false; kerangka(true); gambarGuru();
+  }
+  function kerangka(ulangi) {
+    const w = $('iu-guru'); if (!w || (w.firstChild && !ulangi)) return;
+    const kelas = G.d ? [...new Set(G.d.siswa.map(s => s.kelas || '-'))].sort((a, b) => a.localeCompare(b, 'id', { numeric: true })) : [];
+    w.innerHTML = `<div class="iu-bar"><input type="search" id="iu-cari" placeholder="Cari nama siswa" autocomplete="off" aria-label="Cari nama siswa" value="${esc(G.cari)}">
+      <select id="iu-kelas" aria-label="Kelas"><option value="">Semua kelas</option>${kelas.map(k => `<option value="${esc(k)}"${G.kelas === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>
+      <select id="iu-saring" aria-label="Tampilkan"><option value="semua">Semua siswa</option><option value="terlewat">Ada yang terlewat</option><option value="lengkap">Tidak ada yang terlewat</option></select>
+      <button type="button" class="secondary" id="iu-segar"><i class="fa-solid fa-rotate"></i> Segarkan</button></div><p class="iu-info" id="iu-info" aria-live="polite"></p><div class="iu-grid" id="iu-grid"></div>`;
+    $('iu-saring').value = G.saring;
+    $('iu-cari').oninput = (e) => { G.cari = e.target.value; G.tampil = 60; gambarGuru(); };
+    $('iu-kelas').onchange = (e) => { G.kelas = e.target.value; G.tampil = 60; gambarGuru(); };
+    $('iu-saring').onchange = (e) => { G.saring = e.target.value; G.tampil = 60; gambarGuru(); };
+    $('iu-segar').onclick = () => muatGuru(true);
+    $('iu-grid').onclick = (e) => {
+      if (e.target.closest('.iu-lagi')) { G.tampil += 120; gambarGuru(); return; }
+      const c = e.target.closest('.iu-kartu'); if (c) bukaRincian(c.dataset.id, c);
+    };
+  }
+  function gambarGuru() {
+    const g = $('iu-grid'), info = $('iu-info'); if (!g) return;
+    if (!G.d) { g.innerHTML = `<p class="iu-kosong">${G.galat ? esc(G.galat) + ' Tekan Segarkan untuk mencoba lagi.' : 'Memuat kartu siswa...'}</p>`; info.textContent = ''; return; }
+    const q = G.cari.trim().toLowerCase();
+    const list = G.d.siswa.filter(s => (!G.kelas || (s.kelas || '-') === G.kelas) && (!q || s.nama.toLowerCase().indexOf(q) >= 0) && (G.saring === 'semua' || (G.saring === 'terlewat') === jumlah(s, 'terlewat') > 0))
+      .sort((a, b) => String(a.kelas).localeCompare(String(b.kelas), 'id', { numeric: true }) || a.nama.localeCompare(b.nama, 'id'));
+    info.textContent = (G.memuat ? 'Memperbarui... ' : (G.galat ? G.galat + ' Data lama ditampilkan. ' : '')) + list.length + ' siswa, ' + list.filter(s => jumlah(s, 'terlewat')).length + ' punya ujian terlewat.';
+    g.innerHTML = list.slice(0, G.tampil).map(s => {
+      const lewat = jumlah(s, 'terlewat');
+      const awal = s.nama.trim().split(/\s+/).slice(0, 2).map(x => x.charAt(0).toUpperCase()).join('') || '?';
+      return `<button type="button" class="iu-kartu${lewat ? ' ada' : ''}" data-id="${esc(s.id)}"><span class="iu-av" aria-hidden="true">${esc(awal)}</span><span class="iu-id"><span class="iu-nama">${esc(s.nama)}</span><span class="iu-kls">Kelas ${esc(s.kelas || '-')}</span></span><span class="iu-lencana">${lewat ? lewat + ' terlewat' : 'Tak ada terlewat'}</span>${peta(G.d, s)}<span class="iu-hitung"><b>${jumlah(s, 'sudah')}</b> sudah diikuti</span><span class="iu-lihat">Lihat rincian <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span></button>`;
+    }).join('') + (list.length > G.tampil ? `<button type="button" class="secondary iu-lagi">Tampilkan ${Math.min(120, list.length - G.tampil)} siswa lagi</button>` : '') || '<p class="iu-kosong">Tidak ada siswa pada pilihan ini.</p>';
+  }
+  function bukaRincian(id, asal) {
+    const s = G.d.siswa.find(x => String(x.id) === String(id)); if (!s) return;
+    const lewat = jumlah(s, 'terlewat');
+    const m = document.createElement('div'); m.className = 'iu-tirai';
+    m.innerHTML = `<div class="iu-modal" role="dialog" aria-modal="true" aria-label="Keikutsertaan ${esc(s.nama)}"><header><div><h3>${esc(s.nama)}</h3><p>Kelas ${esc(s.kelas || '-')}. ${jumlah(s, 'sudah')} sudah diikuti, ${lewat} terlewat.</p></div><button type="button" class="iu-tutup" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></header>
+      <div class="iu-badan">${peta(G.d, s)}${rincian(G.d, s)}</div>${lewat ? '<footer><button type="button" class="iu-btn emas iu-salin"><i class="fa-solid fa-copy"></i> Salin daftar terlewat</button></footer>' : ''}</div>`;
+    // v43z389: satu entri riwayat untuk jendela ini, supaya tombol Kembali HP menutupnya (bukan keluar dari aplikasi)
+    const buang = () => { m.remove(); document.removeEventListener('keydown', esck); window.removeEventListener('popstate', buang); if (asal && asal.isConnected) asal.focus(); };
+    const tutup = () => { if (history.state && history.state.iu) history.back(); else buang(); };
+    const esck = (e) => { if (e.key === 'Escape') tutup(); };
+    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('.iu-tutup')) tutup(); else if (e.target.closest('.iu-salin')) salin(pesanGuru(G.d, s)); });
+    document.addEventListener('keydown', esck);
+    document.body.appendChild(m); m.querySelector('.iu-tutup').focus();
+    try { history.pushState({ iu: 1 }, '', location.href); window.addEventListener('popstate', buang); } catch (e) { /* abaikan */ }
+  }
+  if (typeof UI !== 'undefined' && UI.gantiTabGuru) {
+    const lama = UI.gantiTabGuru;
+    UI.gantiTabGuru = function (tab) { const h = lama.apply(this, arguments); if (tab === 'tab-rekap-ikut' && pasang() && $('tab-rekap-ikut').classList.contains('iu-mode')) muatGuru(false); return h; };
+  }
+  pasang();
+
+  return { portal, ajakan, lupakan, saring, ulang, kirimGuru, whatsapp, salinSaya, kerjakan };
+})();

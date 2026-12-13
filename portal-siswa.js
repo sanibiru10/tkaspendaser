@@ -21,6 +21,7 @@ const PortalSiswa = (function () {
   const WARNA_JENIS = { literasi: '#2563eb', numerasi: '#ea580c', lainnya: '#7c3aed' };
   const MENU = [
     ['dashboard', 'Dashboard', 'fa-gauge-high', 'Beranda'],
+    ['ujianku', 'Ujian Saya', 'fa-list-check', 'Ujianku'],   // v43z388 (v43z390: dipindah ke atas)
     ['selesai', 'Simulasi Selesai', 'fa-circle-check', 'Selesai'],
     ['latihan', 'Latihan', 'fa-graduation-cap', 'Latihan'],
     ['materi', 'Materi', 'fa-book-open', 'Materi'],
@@ -32,7 +33,7 @@ const PortalSiswa = (function () {
   ];
   // menu Sertifikat hanya tampil untuk siswa Kelas 9
   const menuTampil = (m) => m[0] !== 'sertifikat' || (typeof Sertifikat !== 'undefined' && Sertifikat.menuSiswaTampil());
-  const JUDUL = { dashboard: 'Dashboard', selesai: 'Simulasi yang Telah Diselesaikan', latihan: 'Latihan Soal', materi: 'Materi Pembelajaran', grafik: 'Grafik Perkembangan Skor', riwayat: 'Riwayat Simulasi', leaderboard: 'Leaderboard', analisis: 'Analisis Materi', sertifikat: 'Sertifikat', profil: 'Profil Siswa' };
+  const JUDUL = { dashboard: 'Dashboard', selesai: 'Simulasi yang Telah Diselesaikan', latihan: 'Latihan Soal', materi: 'Materi Pembelajaran', grafik: 'Grafik Perkembangan Skor', riwayat: 'Riwayat Simulasi', leaderboard: 'Leaderboard', analisis: 'Analisis Materi', sertifikat: 'Sertifikat', ujianku: 'Ujian Saya', profil: 'Profil Siswa' };
   const VIEW_LAIN = ['profil']; // halaman yang tidak tampil di bilah menu bawah
 
   // ---------------- gaya ----------------
@@ -355,8 +356,9 @@ const PortalSiswa = (function () {
       return;
     }
     if (!PS.data) { isi.innerHTML = skeleton(); return; }
-    const fn = { dashboard: vDashboard, selesai: vSelesai, latihan: vLatihan, materi: vMateri, grafik: vGrafik, riwayat: vRiwayat, leaderboard: vLeaderboard, analisis: vAnalisis, sertifikat: vSertifikat }[PS.view];
+    const fn = { dashboard: vDashboard, selesai: vSelesai, latihan: vLatihan, materi: vMateri, grafik: vGrafik, riwayat: vRiwayat, leaderboard: vLeaderboard, analisis: vAnalisis, sertifikat: vSertifikat, ujianku: (el) => { el.innerHTML = `<div class="sw-konten" style="display:grid;gap:1rem">${judulHalaman('Ujian yang sudah kamu ikuti dan yang terlewat.')}<div id="iu-portal"></div></div>`; if (typeof IkutUjian !== 'undefined') IkutUjian.portal(); } }[PS.view];
     fn(isi);
+    if (PS.view === 'dashboard' && typeof IkutUjian !== 'undefined') IkutUjian.ajakan(isi);   // v43z388
     if (PS.view !== 'sertifikat' && typeof Sertifikat !== 'undefined' && Sertifikat.cekBaru) Sertifikat.cekBaru();   // v43z212: tanda "baru" bila sertifikat sudah terbit
     window.scrollTo(0, 0);
   }
@@ -781,7 +783,7 @@ const PortalSiswa = (function () {
   function kembaliBeranda() { PS.nav = []; buka('dashboard', undefined, true); }
   // Dari layar token (Mulai Simulasi) kembali ke halaman portal yang terakhir dibuka.
   function bukaTerakhir() { buka(PS.view || 'dashboard', undefined, true); }
-  function segarkan() { PS.fotoLb = {}; PS.fotoLbMinta = {}; if (PS.view === 'latihan' && typeof Latihan !== 'undefined') Latihan.segarkan(); muat(true); }
+  function segarkan() { PS.fotoLb = {}; PS.fotoLbMinta = {}; if (PS.view === 'latihan' && typeof Latihan !== 'undefined') Latihan.segarkan(); if (typeof IkutUjian !== 'undefined') IkutUjian.lupakan(); muat(true); }
   function mulaiSimulasi() { if (_konfirmasi) _konfirmasi(); }
   function toggleMenuUser(ev) { if (typeof Anbk !== 'undefined') Anbk.menuUser(ev); }
 
