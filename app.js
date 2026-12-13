@@ -8078,12 +8078,12 @@ const Guru = {
         <th>Nama</th><th>Kelas</th><th>Status</th><th>Sisa Waktu</th><th>Soal Terjawab</th><th>Pelanggaran</th><th>Nilai</th><th></th>
       </tr></thead><tbody>` +
       data.map(s => {
-        const sisaWaktu = s.status === 'berlangsung' ? formatSisaWaktu(s.sisaDetik) + (s.tambahanDetik ? ` <span class="subtitle" style="font-size:.75rem">(+${Math.round(s.tambahanDetik/60)} mnt)</span>` : '') : '-';
+        const sisaWaktu = s.status === 'berlangsung' ? formatSisaWaktu(s.sisaDetik) + ((s.tambahanGuruDetik ?? s.tambahanDetik) ? ` <span class="subtitle" style="font-size:.75rem">(+${Math.round((s.tambahanGuruDetik ?? s.tambahanDetik)/60)} mnt)</span>` : '') : '-';
         const warnPelanggaran = s.pelanggaran > 0 && s.pelanggaran >= maxPelanggaran - 1 ? 'no' : (s.pelanggaran > 0 ? 'warn' : 'ok');
         return `<tr>
           <td>${escapeHtml_(s.nama)}</td>
           <td>${escapeHtml_(s.kelas)}</td>
-          <td><span class="badge ${kelasBadge[s.status] || ''}">${labelStatus[s.status] || s.status}</span></td>
+          <td><span class="badge ${kelasBadge[s.status] || ''}">${labelStatus[s.status] || s.status}</span>${s.periksa === 'rusak' ? '<br><span class="badge no" title="Data jawaban, urutan soal, atau waktu mulai sesi ini tidak terbaca. Gunakan Reset bila siswa perlu mengerjakan ulang.">⚠ Data rusak</span>' : s.periksa === 'waktu_habis' ? '<br><span class="badge warn" title="Waktu habis padahal sudah ada jawaban tersimpan (mis. HP rusak di tengah ujian). Nilai dihitung dari jawaban itu. Gunakan Reset bila siswa perlu mengerjakan ulang.">⚠ Waktu habis, periksa</span>' : ''}</td>
           <td>${sisaWaktu}</td>
           <td>${s.terjawab} / ${s.totalSoal}</td>
           <td><span class="badge ${warnPelanggaran}">${s.pelanggaran} / ${maxPelanggaran}</span></td>
@@ -8260,10 +8260,14 @@ const Guru = {
   },
 
   async pemantauanForceFinish(sesiId, nama) {
+    const s = (state.guru._pemantauanAktif || []).find(x => String(x.sesiId) === String(sesiId));
+    const kosong = !!s && s.periksa !== 'rusak' && (s.kosong === undefined ? s.terjawab === 0 : s.kosong === true); // v43z386
     if (!(await Dialog.konfirmasi({
-      judul: 'Selesaikan Ujian Sekarang?', tipe: 'warning', ikon: 'fa-flag-checkered',
-      pesan: `Ujian **${nama}** akan diselesaikan sekarang memakai jawaban terakhir yang tersimpan.\n\nSiswa tidak bisa melanjutkan lagi setelah ini.`,
-      teksYa: 'Ya, Selesaikan'
+      judul: kosong ? 'Belum Ada Jawaban, Nilai Akan 0' : 'Selesaikan Ujian Sekarang?', tipe: 'warning', ikon: 'fa-flag-checkered',
+      pesan: kosong
+        ? `Ujian **${nama}** belum berisi satu pun jawaban. Bila diselesaikan sekarang, nilainya **0**.\n\nBila siswa bermasalah (mis. HP rusak), batalkan lalu pakai **Reset**.\n\nSiswa tidak bisa melanjutkan lagi setelah ini.`
+        : `Ujian **${nama}** akan diselesaikan sekarang memakai jawaban terakhir yang tersimpan.\n\nSiswa tidak bisa melanjutkan lagi setelah ini.`,
+      teksYa: kosong ? 'Tetap Selesaikan (Nilai 0)' : 'Ya, Selesaikan'
     }))) return;
     const res = await api('pemantauanForceFinish', { sesiId });
     if (res.ok) { toast(`Ujian "${nama}" diselesaikan paksa. Nilai: ${fmtNilai_(res.nilai)}.`, 'success'); Guru.muatPemantauan(); }
