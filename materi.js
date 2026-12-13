@@ -54,6 +54,7 @@
     const r = await api(aksi, { id: m.id });
     if (!r || !r.ok) { if (w) w.close(); if (!(r && r.pemeliharaan)) toast(pesanGalat(r), 'error'); return; }
     const url = URL.createObjectURL(blobDari(r));
+    if (aksi === 'unduhMateri' && window.JejakMateri) JejakMateri.catat(m, mode === 'lihat' ? 'lihat' : 'unduh');
     if (w) { w.location.href = url; toast('Berkas dibuka di tab baru.', 'success'); setTimeout(() => URL.revokeObjectURL(url), 120000); return; }
     const a = document.createElement('a'); a.href = url; a.download = r.namaFile || m.namaFile || 'materi'; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
@@ -231,12 +232,14 @@
         badan.classList.add('mtv-penuh');
         badan.innerHTML = s.jenis === 'video' ? '<video class="mtv-video" controls playsinline preload="metadata" controlsList="nodownload"></video>' : '<div class="mtv-rasio' + (s.video ? ' vid' : '') + '"><iframe title="' + esc(m.judul) + '" allow="fullscreen; picture-in-picture; autoplay; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox"></iframe></div>';
         (badan.querySelector('video') || badan.querySelector('iframe')).src = s.src;
+        if (aksiUnduh === 'unduhMateri' && window.JejakMateri) JejakMateri.catat(m, 'lihat');
         return;
       }
       const r = await api(aksiUnduh, { id: m.id });
       if (V !== mine) return;
       if (!r || !r.ok) { kosong(pesanGalat(r), false); return; }
       const blob = blobDari(r), eks = m.ekstensi;
+      if (aksiUnduh === 'unduhMateri' && window.JejakMateri) JejakMateri.catat(m, 'lihat');
       if (VIDEO_EKS[eks]) {
         const u = URL.createObjectURL(blob); mine.urls.push(u); badan.classList.add('mtv-penuh');
         badan.innerHTML = '<video class="mtv-video" controls playsinline preload="metadata" controlsList="nodownload"></video>'; badan.firstChild.src = u; return;
@@ -476,8 +479,8 @@
     else isi = '<div class="mts-list">' + daftar.map((m) => {
       const meta = [jenisTeks(m), m.tipe === 'file' ? ukuranTeks(m.ukuran) : '', tglTeks(m.waktu), m.guruNama && 'oleh ' + m.guruNama].filter(Boolean).map(esc).join(' · ');
       return '<article class="mts-item" data-id="' + esc(m.id) + '">' + kartuIkon(m) + '<div class="mts-isi"><h4>' + esc(m.judul) + '</h4>' + (m.deskripsi ? '<p>' + esc(m.deskripsi) + '</p>' : '') +
-        '<div class="mts-meta">' + lencanaJenjang(m.jenjang) + (m.lain ? '<span class="mts-lain">Jenjang lain</span>' : '') + '<span>' + meta + '</span></div></div><div class="mts-tombol">' +
-        (m.tipe === 'link' ? (bisaDibaca(m) ? '<button type="button" class="mts-btn solid" data-aksi="lihat">' + labelBaca(m) + '</button>' : '') + '<a class="mts-btn' + (bisaDibaca(m) ? '' : ' solid') + '" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Tautan</a>'
+        '<div class="mts-meta">' + lencanaJenjang(m.jenjang) + (m.lain ? '<span class="mts-lain">Jenjang lain</span>' : '') + '<span>' + meta + '</span></div>' + (window.JejakMateri ? JejakMateri.lencana(m) : '') + '</div><div class="mts-tombol">' +
+        (m.tipe === 'link' ? (bisaDibaca(m) ? '<button type="button" class="mts-btn solid" data-aksi="lihat">' + labelBaca(m) + '</button>' : '') + '<a data-buka="1" class="mts-btn' + (bisaDibaca(m) ? '' : ' solid') + '" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Tautan</a>'
           : (bisaDibaca(m) ? '<button type="button" class="mts-btn solid" data-aksi="lihat">' + labelBaca(m) + '</button>' : '') + '<button type="button" class="mts-btn" data-aksi="unduh"><i class="fa-solid fa-download"></i> Unduh</button>') +
         '</div></article>';
     }).join('') + '</div>';
@@ -501,9 +504,12 @@
     S.box = box; S.cari = '';
     box.addEventListener('click', (e) => {
       const f = e.target.closest('button[data-f]'); if (f) { S.filter = f.dataset.f; gambarSiswa(); return; }
+      const t = e.target.closest('a[data-buka]');
+      if (t) { const x = S.data.find((y) => y.id === t.closest('.mts-item').dataset.id); if (x && window.JejakMateri) JejakMateri.catat(x, 'lihat'); return; }
       const b = e.target.closest('button[data-aksi]'); if (!b) return;
       if (b.dataset.aksi === 'ulang') { muatSiswa(); return; }
       const it = b.closest('.mts-item'), m = it && S.data.find((x) => x.id === it.dataset.id); if (!m) return;
+      if (b.dataset.aksi === 'jejak') { if (window.JejakMateri) JejakMateri.buka(m); return; }
       if (b.dataset.aksi === 'lihat') baca(m, 'unduhMateri'); else ambil('unduhMateri', m, 'unduh');
     });
     muatSiswa();
