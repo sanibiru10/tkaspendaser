@@ -1798,14 +1798,16 @@ async function jalankanParalel_(items, batas, tugas) {
 // v43z365: batas sisi terpanjang dinaikkan 1000 -> 1600 px supaya teks di dalam gambar (infografis, teks bacaan) tetap terbaca di PDF;
 // tampilan layar tetap memakai thumbnail w1000.
 // Gambar kecil dibiarkan apa adanya. Gagal memperkecil -> pakai gambar asli.
-async function perkecilGambar_(bagian) {
+async function perkecilGambar_(bagian, opsi) {
+  // v43z408: opsi {maks, kualitas, ambang} opsional; tanpa opsi perilaku sama seperti sebelumnya (impor massal tidak berubah).
+  const o = opsi || {};
   try {
     if (!/^image\/(jpeg|png|webp|bmp)$/i.test(bagian.mimeType)) return bagian;
-    if (bagian.base64.length < 150000) return bagian; // < ~110 KB: tidak perlu
+    if (bagian.base64.length < (o.ambang || 150000)) return bagian; // < ~110 KB: tidak perlu
     const biner = Uint8Array.from(atob(bagian.base64), c => c.charCodeAt(0));
     const blob = new Blob([biner], { type: bagian.mimeType });
     const bmp = await createImageBitmap(blob);
-    const MAKS = 1600;
+    const MAKS = o.maks || 1600;
     const skala = Math.min(1, MAKS / Math.max(bmp.width, bmp.height));
     const w = Math.max(1, Math.round(bmp.width * skala));
     const h = Math.max(1, Math.round(bmp.height * skala));
@@ -1815,7 +1817,7 @@ async function perkecilGambar_(bagian) {
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
     ctx.drawImage(bmp, 0, 0, w, h);
     if (bmp.close) bmp.close();
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+    const dataUrl = canvas.toDataURL('image/jpeg', o.kualitas || 0.85);
     const baru = dataUrl.split(',')[1];
     if (!baru || baru.length >= bagian.base64.length) return bagian; // tidak lebih kecil
     return { mimeType: 'image/jpeg', base64: baru, ekstensi: 'jpg' };
@@ -6504,9 +6506,38 @@ const Guru = {
   sesiGaleri_: 0,
   unggahJalan_: 0,
 
+  // v43z408: gaya galeri dipasang dari sini supaya tampilan benar walau style.css di situs belum yang terbaru.
+  pasangCssGaleri_() {
+    if (document.getElementById('css-galeri-gambar-soal')) return;
+    const st = document.createElement('style');
+    st.id = 'css-galeri-gambar-soal';
+    st.textContent =
+      '#soal-gambar-galeri{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:.6rem;max-width:100%}' +
+      '#soal-gambar-galeri .soal-galeri-item{position:relative;box-sizing:border-box;width:150px;max-width:100%;border:1px solid var(--c-line,#d8dee9);border-radius:10px;padding:.35rem;background:#fff;overflow:hidden}' +
+      '#soal-gambar-galeri .soal-galeri-item img{display:block;width:100%;max-width:100%;height:110px;min-width:0;margin:0;object-fit:contain;background:#f1f5f9;border-radius:6px}' +
+      '#soal-gambar-galeri .soal-galeri-no{position:absolute;top:6px;left:6px;z-index:1;background:#1e3a8a;color:#fff;border-radius:999px;font-size:.68rem;min-width:1.2rem;height:1.2rem;line-height:1.2rem;text-align:center}' +
+      '#soal-gambar-galeri .soal-galeri-aksi{display:flex;gap:.3rem;margin-top:.35rem}' +
+      '#soal-gambar-galeri .soal-galeri-aksi button{flex:1;padding:.25rem .3rem;font-size:.74rem}' +
+      '#soal-gambar-galeri .soal-galeri-urut{display:flex;align-items:center;gap:.3rem;margin-top:.3rem}' +
+      '#soal-gambar-galeri .soal-galeri-urut span{flex:1;text-align:center;font-size:.68rem;color:#64748b}' +
+      '#soal-gambar-galeri .soal-galeri-urut button{padding:.2rem .5rem;font-size:.8rem;line-height:1}' +
+      '#soal-gambar-galeri .soal-galeri-urut button:disabled{opacity:.35;cursor:default}';
+    document.head.appendChild(st);
+  },
+
+  // v43z408: geser urutan gambar (arah -1 = ke kiri/awal, +1 = ke kanan/akhir). Urutan ini dipakai saat soal disimpan.
+  geserGambarSoal(i, arah) {
+    const j = i + arah;
+    const d = Guru.galeriGambar_;
+    if (i < 0 || j < 0 || i >= d.length || j >= d.length) return;
+    const t = d[i]; d[i] = d[j]; d[j] = t;
+    Guru.renderGaleriGambar_();
+  },
+
   renderGaleriGambar_() {
     const cont = document.getElementById('soal-gambar-galeri');
     if (!cont) return;
+    Guru.pasangCssGaleri_();
     const daftar = Guru.galeriGambar_;
     document.getElementById('soal-gambar-url').value = daftar[0] || '';
     cont.innerHTML = '';
@@ -6528,6 +6559,24 @@ const Guru = {
       const no = document.createElement('span');
       no.className = 'soal-galeri-no'; no.textContent = String(i + 1);
       item.append(no, img, aksi);
+      if (daftar.length > 1) { // v43z408: tombol atur urutan
+        const urut = document.createElement('div');
+        urut.className = 'soal-galeri-urut';
+        const kiri = document.createElement('button');
+        kiri.type = 'button'; kiri.className = 'secondary small'; kiri.textContent = '←';
+        kiri.title = 'Geser ke depan'; kiri.setAttribute('aria-label', 'Geser gambar ' + (i + 1) + ' ke depan');
+        kiri.disabled = i === 0;
+        kiri.onclick = () => Guru.geserGambarSoal(i, -1);
+        const info = document.createElement('span');
+        info.textContent = 'Urutan';
+        const kanan = document.createElement('button');
+        kanan.type = 'button'; kanan.className = 'secondary small'; kanan.textContent = '→';
+        kanan.title = 'Geser ke belakang'; kanan.setAttribute('aria-label', 'Geser gambar ' + (i + 1) + ' ke belakang');
+        kanan.disabled = i === daftar.length - 1;
+        kanan.onclick = () => Guru.geserGambarSoal(i, 1);
+        urut.append(kiri, info, kanan);
+        item.appendChild(urut);
+      }
       cont.appendChild(item);
     });
   },
@@ -6547,7 +6596,8 @@ const Guru = {
     if (file.size > 10 * 1024 * 1024) { toast(file.name + ': ukuran melebihi 10 MB.', 'error'); return null; }
     try {
       const base64Asli = await Guru.bacaBase64Gambar_(file);
-      const kecil = await perkecilGambar_({ mimeType: file.type, base64: base64Asli, ekstensi: '' });
+      // v43z408: galeri memakai batas 2000 px, kualitas 0.92, dan gambar < ~450 KB dikirim apa adanya (tidak dikompres ulang) agar tidak buram
+      const kecil = await perkecilGambar_({ mimeType: file.type, base64: base64Asli, ekstensi: '' }, { maks: 2000, kualitas: 0.92, ambang: 600000 });
       const res = await api('uploadGambar', { base64: kecil.base64, filename: file.name, mimeType: kecil.mimeType });
       if (!res.ok) { toast('Gagal mengunggah ' + file.name + ': ' + res.error, 'error'); return null; }
       return res.url;
