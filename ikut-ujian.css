@@ -91,3 +91,66 @@
   .iu-modal footer .iu-btn{width:100%}
 }
 @media (prefers-reduced-motion:reduce){.iu-guru button.iu-kartu:not(#_):not(#__){transition:none;transform:none!important}.iu-ajak.ada::after{display:none}}
+
+/* v43z397 — foto profil di kartu guru */
+.iu-av .iu-foto{width:100%;height:100%;font-size:.9rem}
+.iu-av .iu-foto .fp-emo{font-size:1.5rem}
+
+/* v43z397 — ikon "ujian terlewat": cahaya, gerak, dan warna berganti */
+.iu-ajak.ada{border:2px solid #ffd166;animation:iu-bingkai 6s linear infinite;transition:transform .15s}
+.iu-ajak.ada:active,.iu-ajak.ada.tekan{transform:scale(.97)}
+.iu-ajak.ada::after{width:35%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);animation:iu-sapu 3.2s ease-in-out infinite}
+.iu-ajak.ada .iu-medali{position:relative;isolation:isolate;flex-basis:52px;height:52px;margin:4px;color:#fff;font-size:1.3rem;text-shadow:0 1px 4px rgba(0,0,0,.45);animation:iu-warna 6s linear infinite}
+.iu-ajak.ada .iu-medali::before{content:'';position:absolute;inset:-5px;z-index:-1;border-radius:50%;background:conic-gradient(#ffd166,#ff5d8f,#a66bff,#38d9ff,#4ade80,#ffd166);animation:iu-putar 2.4s linear infinite}
+.iu-ajak.ada .iu-medali::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px solid #fff;opacity:0;animation:iu-denyut 1.8s ease-out infinite}
+.iu-ajak.ada .iu-medali i{display:inline-block;transform-origin:50% 10%;animation:iu-goyang 2s ease-in-out infinite}
+.iu-ajak.ada.tekan .iu-medali{scale:1.2;transition:scale .2s}
+.iu-ajak.ada>.fa-chevron-right{animation:iu-ajakpanah 1s ease-in-out infinite;color:#ffd166}
+.iu-percik{position:absolute;left:calc(50% - 4px);top:calc(50% - 4px);width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px 2px var(--c);animation:iu-percik .45s ease-out forwards;pointer-events:none}
+@keyframes iu-putar{to{rotate:360deg}}
+@keyframes iu-denyut{0%{scale:1;opacity:.9}100%{scale:1.55;opacity:0}}
+@keyframes iu-goyang{0%,50%,100%{rotate:0deg}8%{rotate:22deg}16%{rotate:-18deg}24%{rotate:13deg}32%{rotate:-8deg}40%{rotate:4deg}}
+@keyframes iu-sapu{0%{left:-40%}60%,100%{left:120%}}
+@keyframes iu-ajakpanah{50%{translate:5px 0}}
+@keyframes iu-percik{from{transform:rotate(var(--a)) translateX(18px)}to{transform:rotate(var(--a)) translateX(58px) scale(.2);opacity:0}}
+@keyframes iu-warna{0%,100%{background:#d98a00;box-shadow:0 0 22px 5px rgba(255,209,102,.75)}25%{background:#e0336b;box-shadow:0 0 22px 5px rgba(255,93,143,.75)}50%{background:#7c3aed;box-shadow:0 0 22px 5px rgba(166,107,255,.8)}75%{background:#0784b5;box-shadow:0 0 22px 5px rgba(56,217,255,.75)}}
+@keyframes iu-bingkai{0%,100%{border-color:#ffd166}25%{border-color:#ff5d8f}50%{border-color:#a66bff}75%{border-color:#38d9ff}}
+@media (prefers-reduced-motion:reduce){.iu-ajak.ada,.iu-ajak.ada .iu-medali,.iu-ajak.ada .iu-medali::before,.iu-ajak.ada .iu-medali::after,.iu-ajak.ada .iu-medali i,.iu-ajak.ada>.fa-chevron-right{animation:none}}
+
+/* v43z398 — percikan tidak terpotong, animasi jeda di luar layar, foto memuat */
+.iu-ajak.ada.tekan{overflow:visible;z-index:5}
+.iu-ajak.ada.tekan::after{display:none}
+.iu-ajak.jeda,.iu-ajak.jeda *,.iu-ajak.jeda::after,.iu-ajak.jeda *::before,.iu-ajak.jeda *::after{animation-play-state:paused!important}
+.iu-muat{display:block;width:100%;height:100%;border-radius:50%;background:#8fa3c0;animation:iu-muat 1s ease-in-out infinite alternate}
+@keyframes iu-muat{to{opacity:.4}}
+.iu-modal header>div{flex:1;min-width:0}
+.iu-modal header .iu-av{flex:0 0 48px;height:48px}
+
+/* v43z398 — warna sendiri untuk tiap tombol, dengan cahaya dan efek tekan */
+.iu-aksi .iu-btn{--t1:#ffd978;--t2:#f0a81c;--tx:#2b1d00}
+.iu-aksi .iu-btn[onclick*="whatsapp"]{--t1:#15803d;--t2:#0f6b32;--tx:#fff}
+.iu-aksi .iu-btn[onclick*="salinSaya"]{--t1:#7c3aed;--t2:#5b21b6;--tx:#fff}
+.iu-modal .iu-btn.iu-salin{--t1:#0e7490;--t2:#155e75;--tx:#fff}
+.iu-aksi .iu-btn:not(#_),.iu-modal .iu-btn.iu-salin:not(#_){background:linear-gradient(135deg,var(--t1),var(--t2))!important;color:var(--tx)!important;border-color:var(--t1);box-shadow:0 6px 18px -4px var(--t1)}
+.iu-chips button,.iu-switch button{--c:#1d4ed8}
+.iu-chips button[onclick*="'terlewat'"]{--c:#be123c}
+.iu-chips button[onclick*="'bisa'"]{--c:#a75a00}
+.iu-chips button[onclick*="'sudah'"]{--c:#0f766e}
+.iu-switch button[data-m="siswa"]{--c:#7c3aed}
+.iu-chips button:not(#_),.iu-switch button:not(#_){background:color-mix(in srgb,var(--c) 10%,#fff)!important;border:2px solid var(--c);color:var(--c)!important}
+.iu-chips button[aria-pressed="true"]:not(#_),.iu-switch button[aria-pressed="true"]:not(#_){background:var(--c)!important;color:#fff!important;box-shadow:0 0 16px 1px color-mix(in srgb,var(--c) 70%,transparent)}
+.iu-aksi .iu-btn,.iu-modal .iu-salin,.iu-chips button,.iu-switch button{transition:transform .12s,filter .12s,box-shadow .2s}
+.iu-aksi .iu-btn:not([disabled]):active,.iu-modal .iu-salin:active,.iu-chips button:active,.iu-switch button:active{transform:scale(.94);filter:brightness(1.15)}
+
+/* v43z398 — lencana "terlewat" di kartu guru berdenyut */
+.iu-kartu.ada .iu-lencana{background:#be123c;color:#fff;animation:iu-lencana 1.8s ease-in-out infinite}
+@keyframes iu-lencana{0%,100%{box-shadow:0 0 0 0 rgba(225,29,72,0)}50%{box-shadow:0 0 12px 3px rgba(225,29,72,.6)}}
+@media (prefers-reduced-motion:reduce){.iu-muat,.iu-kartu.ada .iu-lencana{animation:none}.iu-aksi .iu-btn,.iu-modal .iu-salin,.iu-chips button,.iu-switch button{transition:none}}
+
+/* v43z399 — percikan lebih besar dan lebih jauh */
+.iu-percik{width:13px;height:13px;left:calc(50% - 6.5px);top:calc(50% - 6.5px);animation:iu-percik2 .65s ease-out forwards}
+@keyframes iu-percik2{from{transform:rotate(var(--a)) translateX(30px) scale(1.2)}70%{opacity:1}to{transform:rotate(var(--a)) translateX(78px) scale(.35);opacity:0}}
+/* v43z399 — lencana di bawah nama supaya nama tidak terpotong dua baris */
+.iu-guru .iu-kartu .iu-av{grid-column:1;grid-row:1/span 2}
+.iu-guru .iu-kartu .iu-id{grid-column:2/-1;grid-row:1}
+.iu-guru .iu-kartu .iu-lencana{grid-column:2/-1;grid-row:2;justify-self:start;margin-top:-.4rem}

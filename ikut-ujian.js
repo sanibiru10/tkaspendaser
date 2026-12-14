@@ -74,15 +74,30 @@ const IkutUjian = (function () {
       <div class="iu-chips">${['semua', 'terlewat', 'bisa', 'sudah'].map(k => `<button type="button" aria-pressed="${P.saring === k}" onclick="IkutUjian.saring('${k}')">${k === 'semua' ? 'Semua' : STATUS[k].label}<b>${k === 'semua' ? s.r.length : jumlah(s, k)}</b></button>`).join('')}</div>
       <div class="iu-daftar">${rincian(d, tampil, true)}</div>`;
   }
+  // v43z397: percikan warna-warni saat ikon "terlewat" diketuk, lalu buka daftar
+  function ledakan(b, lanjut) {
+    const m = b.querySelector('.iu-medali');
+    if (!b.classList.contains('ada') || !m || matchMedia('(prefers-reduced-motion: reduce)').matches) return lanjut();
+    if (b.classList.contains('tekan')) return;
+    b.classList.add('tekan');
+    const warna = ['#ffd166', '#ff5d8f', '#a66bff', '#38d9ff', '#4ade80'];
+    for (let i = 0; i < 14; i++) {
+      const p = document.createElement('em'); p.className = 'iu-percik'; p.setAttribute('aria-hidden', 'true');
+      p.style.cssText = `--a:${i * 360 / 14}deg;--c:${warna[i % warna.length]}`;
+      m.appendChild(p);
+    }
+    setTimeout(() => { b.classList.remove('tekan'); m.querySelectorAll('.iu-percik').forEach(p => p.remove()); if (document.contains(b)) lanjut(); }, 650);
+  }
   async function ajakan(isi) {
     await muatSiswa();
     const k = isi.querySelector('.sw-konten'); if (!k || !P.d || !document.contains(k)) return;
     const s = P.d.siswa[0], lewat = jumlah(s, 'terlewat');
     k.querySelectorAll('.iu-ajak').forEach(e => e.remove());
     const b = document.createElement('button'); b.type = 'button'; b.className = 'iu-ajak' + (lewat ? ' ada' : '');
-    b.onclick = () => PortalSiswa.buka('ujianku');
+    b.onclick = () => ledakan(b, () => PortalSiswa.buka('ujianku'));
     b.innerHTML = `<span class="iu-medali"><i class="fa-solid ${lewat ? 'fa-bell' : 'fa-list-check'}" aria-hidden="true"></i></span><span class="iu-ajak-teks"><b>${lewat ? lewat + ' ujian terlewat' : 'Ujian Saya'}</b><small>${jumlah(s, 'sudah')} sudah diikuti. Ketuk untuk melihat daftarnya.</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i>`;
     const hero = k.querySelector('.sw-hero'); if (hero) hero.after(b); else k.prepend(b);
+    if ('IntersectionObserver' in window) new IntersectionObserver((e) => b.classList.toggle('jeda', !e[e.length - 1].isIntersecting)).observe(b);
   }
   async function kirimGuru() {
     if (P.kirim || !P.d) return;
@@ -121,14 +136,30 @@ const IkutUjian = (function () {
   }
   async function muatGuru(paksa) {
     const uid = state.user.id;
-    if (G.uid !== uid) Object.assign(G, { uid, d: null, waktu: 0, kelas: '', saring: 'semua', cari: '' });
+    if (G.uid !== uid) Object.assign(G, { uid, foto: null, d: null, waktu: 0, kelas: '', saring: 'semua', cari: '' });
     if (G.memuat) return;
     kerangka();
     if (!paksa && G.d && Date.now() - G.waktu < 60000) { gambarGuru(); return; }
-    G.memuat = true; G.galat = ''; gambarGuru();
+    G.memuat = true; G.galat = ''; gambarGuru(); muatFoto(uid);
     try { const r = await ambil({}); if (G.uid === uid) { G.d = r; G.waktu = Date.now(); } }
     catch (e) { G.galat = e.message || 'Gagal memuat data.'; }
     G.memuat = false; kerangka(true); gambarGuru();
+  }
+  // v43z397: foto/karakter profil di kartu, dari aksi lama getDaftarSiswa (server tidak perlu diubah)
+  async function muatFoto(uid) {
+    try {
+      const r = await api('getDaftarSiswa', {});
+      if (G.uid !== uid) return;
+      if (!r || !r.ok) throw new Error('foto');
+      G.foto = new Map((r.data || []).map(x => [String(x.id), x.foto || '']));
+      gambarGuru();
+    } catch (e) { if (G.uid === uid) { G.foto = G.foto || new Map(); gambarGuru(); } }   // gagal: karakter bawaan
+  }
+  function avatar(s) {
+    if (typeof FotoProfil === 'undefined' || !FotoProfil.avatarHtml) return esc(s.nama.trim().charAt(0).toUpperCase() || '?');
+    if (!G.foto) return '<span class="iu-muat"></span>';
+    const f = String((G.foto && G.foto.get(String(s.id))) || ''), kar = f.slice(0, 4) === 'kar:';
+    return FotoProfil.avatarHtml(s.nama, kar ? '' : f, 'iu-foto', s.id || s.nama, kar ? f : '');
   }
   function kerangka(ulangi) {
     const w = $('iu-guru'); if (!w || (w.firstChild && !ulangi)) return;
@@ -156,15 +187,14 @@ const IkutUjian = (function () {
     info.textContent = (G.memuat ? 'Memperbarui... ' : (G.galat ? G.galat + ' Data lama ditampilkan. ' : '')) + list.length + ' siswa, ' + list.filter(s => jumlah(s, 'terlewat')).length + ' punya ujian terlewat.';
     g.innerHTML = list.slice(0, G.tampil).map(s => {
       const lewat = jumlah(s, 'terlewat');
-      const awal = s.nama.trim().split(/\s+/).slice(0, 2).map(x => x.charAt(0).toUpperCase()).join('') || '?';
-      return `<button type="button" class="iu-kartu${lewat ? ' ada' : ''}" data-id="${esc(s.id)}"><span class="iu-av" aria-hidden="true">${esc(awal)}</span><span class="iu-id"><span class="iu-nama">${esc(s.nama)}</span><span class="iu-kls">Kelas ${esc(s.kelas || '-')}</span></span><span class="iu-lencana">${lewat ? lewat + ' terlewat' : 'Tak ada terlewat'}</span>${peta(G.d, s)}<span class="iu-hitung"><b>${jumlah(s, 'sudah')}</b> sudah diikuti</span><span class="iu-lihat">Lihat rincian <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span></button>`;
+      return `<button type="button" class="iu-kartu${lewat ? ' ada' : ''}" data-id="${esc(s.id)}"><span class="iu-av" aria-hidden="true">${avatar(s)}</span><span class="iu-id"><span class="iu-nama">${esc(s.nama)}</span><span class="iu-kls">Kelas ${esc(s.kelas || '-')}</span></span><span class="iu-lencana">${lewat ? lewat + ' terlewat' : 'Tak ada terlewat'}</span>${peta(G.d, s)}<span class="iu-hitung"><b>${jumlah(s, 'sudah')}</b> sudah diikuti</span><span class="iu-lihat">Lihat rincian <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span></button>`;
     }).join('') + (list.length > G.tampil ? `<button type="button" class="secondary iu-lagi">Tampilkan ${Math.min(120, list.length - G.tampil)} siswa lagi</button>` : '') || '<p class="iu-kosong">Tidak ada siswa pada pilihan ini.</p>';
   }
   function bukaRincian(id, asal) {
     const s = G.d.siswa.find(x => String(x.id) === String(id)); if (!s) return;
     const lewat = jumlah(s, 'terlewat');
     const m = document.createElement('div'); m.className = 'iu-tirai';
-    m.innerHTML = `<div class="iu-modal" role="dialog" aria-modal="true" aria-label="Keikutsertaan ${esc(s.nama)}"><header><div><h3>${esc(s.nama)}</h3><p>Kelas ${esc(s.kelas || '-')}. ${jumlah(s, 'sudah')} sudah diikuti, ${lewat} terlewat.</p></div><button type="button" class="iu-tutup" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></header>
+    m.innerHTML = `<div class="iu-modal" role="dialog" aria-modal="true" aria-label="Keikutsertaan ${esc(s.nama)}"><header><span class="iu-av" aria-hidden="true">${avatar(s)}</span><div><h3>${esc(s.nama)}</h3><p>Kelas ${esc(s.kelas || '-')}. ${jumlah(s, 'sudah')} sudah diikuti, ${lewat} terlewat.</p></div><button type="button" class="iu-tutup" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></header>
       <div class="iu-badan">${peta(G.d, s)}${rincian(G.d, s)}</div>${lewat ? '<footer><button type="button" class="iu-btn emas iu-salin"><i class="fa-solid fa-copy"></i> Salin daftar terlewat</button></footer>' : ''}</div>`;
     // v43z389: satu entri riwayat untuk jendela ini, supaya tombol Kembali HP menutupnya (bukan keluar dari aplikasi)
     const buang = () => { m.remove(); document.removeEventListener('keydown', esck); window.removeEventListener('popstate', buang); if (asal && asal.isConnected) asal.focus(); };
