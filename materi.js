@@ -317,7 +317,7 @@
     box.innerHTML = '<div class="mt-list">' + daftar.map((m) => {
       const meta = [jenisTeks(m), m.tipe === 'file' ? ukuranTeks(m.ukuran) : '', tglTeks(m.waktu), m.guruNama].filter(Boolean).map(esc).join(' · ');
       return '<article class="mt-item" data-id="' + esc(m.id) + '">' + kartuIkon(m) + '<div class="mt-isi"><h4>' + esc(m.judul) + '</h4>' +
-        (m.deskripsi ? '<p>' + esc(m.deskripsi) + '</p>' : '') + '<div class="mt-meta">' + lencanaTerbit(m) + lencanaJenjang(m.jenjang) + '<span>' + meta + '</span></div>' + barisPublikasi(m) + '</div>' +
+        (m.deskripsi ? '<p>' + esc(m.deskripsi) + '</p>' : '') + '<div class="mt-meta">' + lencanaTerbit(m) + lencanaJenjang(m.jenjang) + '<span>' + meta + '</span></div>' + (window.JejakMateri && (m.status !== 'draf' && m.status !== 'jadwal' || m.jumlahLihat) ? JejakMateri.lencana(m) : '') + barisPublikasi(m) + '</div>' +
         '<div class="mt-tombol">' + (m.tipe === 'link'
           ? (bisaDibaca(m) ? '<button type="button" class="mt-btn kecil" data-aksi="lihat">' + labelBaca(m) + '</button>' : '') + '<a class="mt-btn kecil" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> Buka</a>'
           : (bisaDibaca(m) ? '<button type="button" class="mt-btn kecil" data-aksi="lihat">' + labelBaca(m) + '</button>' : '') + '<button type="button" class="mt-btn kecil" data-aksi="unduh"><i class="fa-solid fa-download"></i> Unduh</button>') +
@@ -393,6 +393,7 @@
   }
 
   async function aksiItem(aksi, m) {
+    if (aksi === 'jejak') { if (window.JejakMateri) JejakMateri.buka(m); return; }
     if (aksi === 'unduh') return ambil('unduhMateriGuru', m, 'unduh');
     if (aksi === 'lihat') return baca(m, 'unduhMateriGuru');
     if (aksi === 'ubah') return mulaiUbah(m);
@@ -479,7 +480,7 @@
     else isi = '<div class="mts-list">' + daftar.map((m) => {
       const meta = [jenisTeks(m), m.tipe === 'file' ? ukuranTeks(m.ukuran) : '', tglTeks(m.waktu), m.guruNama && 'oleh ' + m.guruNama].filter(Boolean).map(esc).join(' · ');
       return '<article class="mts-item" data-id="' + esc(m.id) + '">' + kartuIkon(m) + '<div class="mts-isi"><h4>' + esc(m.judul) + '</h4>' + (m.deskripsi ? '<p>' + esc(m.deskripsi) + '</p>' : '') +
-        '<div class="mts-meta">' + lencanaJenjang(m.jenjang) + (m.lain ? '<span class="mts-lain">Jenjang lain</span>' : '') + '<span>' + meta + '</span></div>' + (window.JejakMateri ? JejakMateri.lencana(m) : '') + '</div><div class="mts-tombol">' +
+        '<div class="mts-meta">' + lencanaJenjang(m.jenjang) + (m.lain ? '<span class="mts-lain">Jenjang lain</span>' : '') + '<span>' + meta + '</span></div>' + '</div><div class="mts-tombol">' +
         (m.tipe === 'link' ? (bisaDibaca(m) ? '<button type="button" class="mts-btn solid" data-aksi="lihat">' + labelBaca(m) + '</button>' : '') + '<a data-buka="1" class="mts-btn' + (bisaDibaca(m) ? '' : ' solid') + '" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Tautan</a>'
           : (bisaDibaca(m) ? '<button type="button" class="mts-btn solid" data-aksi="lihat">' + labelBaca(m) + '</button>' : '') + '<button type="button" class="mts-btn" data-aksi="unduh"><i class="fa-solid fa-download"></i> Unduh</button>') +
         '</div></article>';
@@ -509,7 +510,6 @@
       const b = e.target.closest('button[data-aksi]'); if (!b) return;
       if (b.dataset.aksi === 'ulang') { muatSiswa(); return; }
       const it = b.closest('.mts-item'), m = it && S.data.find((x) => x.id === it.dataset.id); if (!m) return;
-      if (b.dataset.aksi === 'jejak') { if (window.JejakMateri) JejakMateri.buka(m); return; }
       if (b.dataset.aksi === 'lihat') baca(m, 'unduhMateri'); else ambil('unduhMateri', m, 'unduh');
     });
     muatSiswa();

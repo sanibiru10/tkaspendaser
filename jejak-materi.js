@@ -1,4 +1,4 @@
-/* JEJAK MATERI (v43z392) — Portal Siswa: jumlah & daftar nama siswa yang sudah melihat / mengunduh tiap materi.
+/* JEJAK MATERI (v43z402) — jumlah & daftar nama ditampilkan di Portal Guru saja; Portal Siswa hanya mencatat.
    Aksi server: catatMateri, getJejakMateri. Dipakai oleh materi.js. Server lama (tanpa jumlahLihat) -> tombol tidak ditampilkan. */
 (function () {
   'use strict';
@@ -14,7 +14,7 @@
   const lencana = (m) => typeof m.jumlahLihat !== 'number' ? '' : '<button type="button" class="jm-tombol" data-aksi="jejak" aria-haspopup="dialog">' + isiTombol(m) + '</button>';
 
   function segarkan(m) {
-    const b = document.querySelector('.mts-item[data-id="' + CSS.escape(m.id) + '"] .jm-tombol');
+    const b = document.querySelector('.mt-item[data-id="' + CSS.escape(m.id) + '"] .jm-tombol');
     if (b) b.innerHTML = isiTombol(m);
   }
 
@@ -42,7 +42,7 @@
     const el = document.createElement('div'); el.className = 'jm-latar';
     const link = m.tipe === 'link';
     el.innerHTML = '<div class="jm-kartu" role="dialog" aria-modal="true" aria-label="Daftar pembaca materi">' +
-      '<header class="jm-kepala"><span class="jm-lambang"><i class="fa-solid fa-users-viewfinder"></i></span><div><h3>' + esc(m.judul) + '</h3><p>Teman yang sudah membuka materi ini</p></div>' +
+      '<header class="jm-kepala"><span class="jm-lambang"><i class="fa-solid fa-users-viewfinder"></i></span><div><h3>' + esc(m.judul) + '</h3><p>Siswa yang sudah membuka materi ini</p></div>' +
       '<button type="button" class="jm-x" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></header>' +
       '<div class="jm-tab"></div><input type="search" class="jm-cari" placeholder="Cari nama atau kelas" aria-label="Cari nama atau kelas"><div class="jm-isi" aria-live="polite"></div></div>';
     document.documentElement.classList.add('mtv-kunci'); document.body.appendChild(el);
@@ -57,7 +57,7 @@
       const q = cari.value.trim().toLowerCase();
       const baris = data[pilih].filter((x) => !q || (x.nama + ' ' + x.kelas).toLowerCase().includes(q));
       isi.innerHTML = baris.length ? '<ol class="jm-daftar">' + baris.map((x) => '<li class="' + (x.saya ? 'saya' : '') + '"><span class="jm-ava">' + esc(inisial(x.nama)) + '</span><span class="jm-nama"><strong>' + esc(x.nama) + (x.saya ? ' <em>Anda</em>' : '') + '</strong><small>Kelas ' + esc(x.kelas || '-') + '</small></span><time>' + esc(waktu(x.waktu)) + '</time></li>').join('') + '</ol>'
-        : '<p class="jm-kosong">' + (q ? 'Nama tidak ditemukan.' : (pilih === 'lihat' ? 'Belum ada yang membuka. Jadilah yang pertama!' : 'Belum ada yang mengunduh.')) + '</p>';
+        : '<p class="jm-kosong">' + (q ? 'Nama tidak ditemukan.' : (pilih === 'lihat' ? 'Belum ada siswa yang membuka.' : 'Belum ada yang mengunduh.')) + '</p>';
     }
     async function muat() {
       data = null; galat = ''; gambar();
