@@ -59,7 +59,11 @@ const IkutUjian = (function () {
   async function portal() {
     const janji = muatSiswa(); gambarPortal(); await janji; gambarPortal();
   }
+  // v43z401: animasi berhenti selagi elemennya tidak terlihat (hemat baterai)
+  const pengamat = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach(e => e.target.classList.toggle('jeda', !e.isIntersecting))) : null;
+  function jedaDiLuar(el) { if (pengamat) pengamat.observe(el); }
   function gambarPortal() {
+    if (pengamat) document.querySelectorAll('#iu-portal .iu-chips button, #iu-portal .iu-kerja').forEach(el => pengamat.unobserve(el));
     const w = $('iu-portal'); if (!w) return;
     if (!P.d) { w.innerHTML = P.galat ? `<div class="sw-card iu-kosong">${esc(P.galat)}<br><button type="button" class="sw-btn solid" onclick="IkutUjian.ulang()">Coba lagi</button></div>` : '<div class="sw-skel" style="height:180px"></div>'; return; }
     const d = P.d, s = d.siswa[0], lewat = jumlah(s, 'terlewat'), sudah = jumlah(s, 'sudah'), buka = jumlah(s, 'bisa');
@@ -71,13 +75,14 @@ const IkutUjian = (function () {
         <div class="iu-legenda">${URUT.filter(k => jumlah(s, k)).map(k => `<span><i class="iu-${k}"></i>${STATUS[k].label} ${jumlah(s, k)}</span>`).join('')}</div>
         ${lewat ? `<div class="iu-aksi"><button type="button" class="iu-btn emas" onclick="IkutUjian.kirimGuru()"${P.kirim ? ' disabled' : ''}><i class="fa-solid fa-paper-plane"></i> Kirim ke Guru</button><button type="button" class="iu-btn" onclick="IkutUjian.whatsapp()"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button><button type="button" class="iu-btn" onclick="IkutUjian.salinSaya()"><i class="fa-solid fa-copy"></i> Salin</button></div>` : ''}
       </div>
-      <div class="iu-chips">${['semua', 'terlewat', 'bisa', 'sudah'].map(k => `<button type="button" aria-pressed="${P.saring === k}" onclick="IkutUjian.saring('${k}')">${k === 'semua' ? 'Semua' : STATUS[k].label}<b>${k === 'semua' ? s.r.length : jumlah(s, k)}</b></button>`).join('')}</div>
+      <div class="iu-chips">${['semua', 'terlewat', 'bisa', 'sudah'].map(k => `<button type="button"${k === 'terlewat' && !lewat ? ' class="nol"' : ''} aria-pressed="${P.saring === k}" onclick="IkutUjian.saring('${k}')"><i class="fa-solid ${k === 'semua' ? 'fa-layer-group' : STATUS[k].ikon}" aria-hidden="true"></i>${k === 'semua' ? 'Semua' : STATUS[k].label}<b>${k === 'semua' ? s.r.length : jumlah(s, k)}</b></button>`).join('')}</div>
       <div class="iu-daftar">${rincian(d, tampil, true)}</div>`;
+    w.querySelectorAll('.iu-chips button[aria-pressed="true"], .iu-kerja').forEach(jedaDiLuar);
   }
   // v43z397: percikan warna-warni saat ikon "terlewat" diketuk, lalu buka daftar
   function ledakan(b, lanjut) {
     const m = b.querySelector('.iu-medali');
-    if (!b.classList.contains('ada') || !m || matchMedia('(prefers-reduced-motion: reduce)').matches) return lanjut();
+    if (!m || matchMedia('(prefers-reduced-motion: reduce)').matches) return lanjut();
     if (b.classList.contains('tekan')) return;
     b.classList.add('tekan');
     const warna = ['#ffd166', '#ff5d8f', '#a66bff', '#38d9ff', '#4ade80'];
@@ -97,7 +102,7 @@ const IkutUjian = (function () {
     b.onclick = () => ledakan(b, () => PortalSiswa.buka('ujianku'));
     b.innerHTML = `<span class="iu-medali"><i class="fa-solid ${lewat ? 'fa-bell' : 'fa-list-check'}" aria-hidden="true"></i></span><span class="iu-ajak-teks"><b>${lewat ? lewat + ' ujian terlewat' : 'Ujian Saya'}</b><small>${jumlah(s, 'sudah')} sudah diikuti. Ketuk untuk melihat daftarnya.</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i>`;
     const hero = k.querySelector('.sw-hero'); if (hero) hero.after(b); else k.prepend(b);
-    if ('IntersectionObserver' in window) new IntersectionObserver((e) => b.classList.toggle('jeda', !e[e.length - 1].isIntersecting)).observe(b);
+    jedaDiLuar(b);
   }
   async function kirimGuru() {
     if (P.kirim || !P.d) return;

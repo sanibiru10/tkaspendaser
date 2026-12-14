@@ -154,3 +154,61 @@
 .iu-guru .iu-kartu .iu-av{grid-column:1;grid-row:1/span 2}
 .iu-guru .iu-kartu .iu-id{grid-column:2/-1;grid-row:1}
 .iu-guru .iu-kartu .iu-lencana{grid-column:2/-1;grid-row:2;justify-self:start;margin-top:-.4rem}
+
+/* v43z400 — kartu "Ujian Saya" di Beranda: menonjol, bergerak, warna berkedip (ada atau tidak ada yang terlewat) */
+.iu-ajak:not(#_){position:relative;overflow:hidden;gap:.8rem;padding:1.1rem 1rem;border:2.5px solid #ffd166;color:#fff;background:linear-gradient(135deg,#4a0a1e,#8e1c3c);animation:iu-latar 4.5s ease-in-out infinite;transition:transform .15s}
+.iu-ajak:not(#_):active,.iu-ajak.tekan:not(#_){transform:scale(.97)}
+.iu-ajak.tekan:not(#_){overflow:visible;z-index:5}
+.iu-ajak:not(#_)::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:35%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);animation:iu-sapu 2.8s ease-in-out infinite;pointer-events:none}
+.iu-ajak.tekan:not(#_)::after{display:none}
+.iu-ajak:not(#_) .iu-medali{position:relative;isolation:isolate;flex-basis:52px;height:52px;margin:4px;color:#fff;font-size:1.3rem;text-shadow:0 1px 4px rgba(0,0,0,.45);animation:iu-warna 4.5s linear infinite}
+.iu-ajak:not(#_) .iu-medali::before{content:'';position:absolute;inset:-5px;z-index:-1;border-radius:50%;background:conic-gradient(#ffd166,#ff5d8f,#a66bff,#38d9ff,#4ade80,#ffd166);animation:iu-putar 2.4s linear infinite}
+.iu-ajak:not(#_) .iu-medali::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px solid #fff;opacity:0;animation:iu-denyut 1.8s ease-out infinite}
+.iu-ajak:not(#_) .iu-medali i{display:inline-block;transform-origin:50% 10%;animation:iu-goyang 2s ease-in-out infinite}
+.iu-ajak:not(#_) .iu-ajak-teks b{font-size:1.1rem;color:#ffe29a}
+.iu-ajak:not(#_) .iu-ajak-teks small{color:#fff;opacity:.95}
+.iu-ajak:not(#_)>.fa-chevron-right{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:50%;background:#ffd166;color:#4a0a1e;animation:iu-ajakpanah 1s ease-in-out infinite}
+@keyframes iu-latar{0%,100%{background:linear-gradient(135deg,#4a0a1e,#8e1c3c);border-color:#ffd166;box-shadow:0 0 16px 2px rgba(255,209,102,.7)}33%{background:linear-gradient(135deg,#7a0f2e,#c2264f);border-color:#ff8fb1;box-shadow:0 0 20px 4px rgba(255,93,143,.75)}66%{background:linear-gradient(135deg,#3d0b3f,#7a1f6b);border-color:#c9a2ff;box-shadow:0 0 20px 4px rgba(166,107,255,.7)}}
+
+/* v43z400 — halaman "Ujian Saya" siswa: burgundi mewah */
+.sw-konten:has(#iu-portal)>.sw-head:not(#_){background:linear-gradient(135deg,#3b0817,#7a1533 60%,#9c2247)!important;border:1px solid #e0b354;color:#fff}
+.sw-konten:has(#iu-portal)>.sw-head:not(#_) h2{color:#ffe29a!important}
+.sw-konten:has(#iu-portal)>.sw-head:not(#_) p{color:#fbe4ea!important}
+#iu-portal .iu-hero{background:radial-gradient(circle at 85% 0,rgba(255,209,102,.28),transparent 45%),linear-gradient(140deg,#3b0817,#7a1533 55%,#a3254a);border:2px solid #e0b354;animation:iu-bingkai-h 4s ease-in-out infinite}
+#iu-portal .iu-hero p,#iu-portal .iu-legenda{color:#fbe4ea}
+#iu-portal .iu-angka b{color:#ffd166;text-shadow:0 0 18px rgba(255,209,102,.7)}
+@keyframes iu-bingkai-h{0%,100%{border-color:#e0b354;box-shadow:0 0 10px 0 rgba(224,179,84,.45)}50%{border-color:#ff8fb1;box-shadow:0 0 24px 4px rgba(196,38,79,.6)}}
+
+#iu-portal .iu-chips button:not(#_):not(#__){--c:#8e1c3c;--d:#4a0a1e;justify-content:flex-start;min-height:52px;padding:.4rem .7rem;border:2px solid #f4cd73;background:linear-gradient(135deg,var(--c),var(--d))!important;color:#fff!important;animation:iu-kedip 1.8s ease-in-out infinite}
+#iu-portal .iu-chips button[onclick*="'terlewat'"]:not(#_):not(#__){--c:#d61f45;--d:#8a0c28;animation-delay:.45s}
+#iu-portal .iu-chips button[onclick*="'bisa'"]:not(#_):not(#__){--c:#b45309;--d:#7c2d12;animation-delay:.9s}
+#iu-portal .iu-chips button[onclick*="'sudah'"]:not(#_):not(#__){--c:#047857;--d:#064e3b;animation-delay:1.35s}
+#iu-portal .iu-chips button[aria-pressed="true"]:not(#_):not(#__){border-color:#fff;outline:3px solid #f0a81c;outline-offset:1px}
+#iu-portal .iu-chips button i{display:grid;place-items:center;flex:0 0 32px;height:32px;border-radius:50%;background:#ffd166;color:var(--d);font-size:.95rem;box-shadow:0 0 10px rgba(255,209,102,.85)}
+#iu-portal .iu-chips button b{margin-left:auto;opacity:1;font-size:1rem}
+@keyframes iu-kedip{0%,100%{filter:brightness(1);box-shadow:0 0 4px 0 rgba(142,28,60,.4)}50%{filter:brightness(1.3);box-shadow:0 0 18px 3px color-mix(in srgb,var(--c) 75%,transparent)}}
+
+#iu-portal .iu-grup{border:1.5px solid #e0b354;box-shadow:0 14px 26px -18px rgba(74,10,30,.7)}
+#iu-portal .iu-grup h4{background:linear-gradient(135deg,#4a0a1e,#8e1c3c);color:#fff;border-bottom:2px solid #e0b354}
+#iu-portal .iu-grup h4 i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--w);color:#fff;border:2px solid #ffd166;animation:iu-ikon 1.6s ease-in-out infinite}
+#iu-portal .iu-grup h4 b{background:#ffd166;color:#4a0a1e;border-radius:999px;min-width:30px;text-align:center;padding:.1rem .5rem}
+@keyframes iu-ikon{0%,100%{box-shadow:0 0 0 0 rgba(255,209,102,0);scale:1}50%{box-shadow:0 0 14px 4px rgba(255,209,102,.8);scale:1.1}}
+
+#iu-portal .iu-daftar .iu-grup li button.iu-kerja:not(#_){min-height:46px;padding:.5rem 1.4rem;font-size:.9rem;border:2px solid #fff;background-image:linear-gradient(135deg,#ffe29a,#f0a81c)!important;animation:iu-ajakkerja 1.6s ease-in-out infinite}
+#iu-portal .iu-kerja i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#8e1c3c;color:#fff;font-size:.7rem}
+@keyframes iu-ajakkerja{0%,100%{filter:hue-rotate(0deg);box-shadow:0 0 6px 0 rgba(240,168,28,.6);scale:1}50%{filter:hue-rotate(-32deg) saturate(1.3);box-shadow:0 0 20px 6px rgba(240,100,60,.7);scale:1.06}}
+#iu-portal .iu-aksi .iu-btn:not([disabled]){animation:iu-kedip2 1.8s ease-in-out infinite}
+@keyframes iu-kedip2{50%{filter:brightness(1.25)}}
+
+@media (prefers-reduced-motion:reduce){.iu-ajak:not(#_),.iu-ajak:not(#_)::after,.iu-ajak:not(#_) .iu-medali,.iu-ajak:not(#_) .iu-medali::before,.iu-ajak:not(#_) .iu-medali::after,.iu-ajak:not(#_) i,#iu-portal .iu-hero,#iu-portal .iu-chips button:not(#_):not(#__),#iu-portal .iu-grup h4 i,#iu-portal .iu-daftar .iu-grup li button.iu-kerja:not(#_),#iu-portal .iu-aksi .iu-btn{animation:none!important}.iu-ajak:not(#_)::after{display:none}}
+
+/* v43z401 — lebih ringan: hanya "Kerjakan", saringan terpilih, dan kartu Beranda yang bergerak */
+#iu-portal .iu-hero,#iu-portal .iu-grup h4 i,#iu-portal .iu-aksi .iu-btn:not(#_),#iu-portal .iu-chips button:not(#_):not(#__){animation:none}
+#iu-portal .iu-hero{box-shadow:0 14px 28px -16px rgba(74,10,30,.7)}
+#iu-portal .iu-chips button[aria-pressed="true"]:not(#_):not(#__){animation:iu-kedip 1.8s ease-in-out infinite}
+#iu-portal .iu-chips button.nol:not(#_):not(#__){border-color:#d9b8c1;background:#f6edef!important;color:#7a4b57!important}
+#iu-portal .iu-chips button.nol i{background:#e8d5da;color:#7a4b57;box-shadow:none}
+#iu-portal .iu-chips button.nol[aria-pressed="true"]:not(#_):not(#__){animation:none;border-color:#8e1c3c}
+#iu-portal .jeda{animation-play-state:paused!important}
+.iu-ajak:not(#_)::after{display:none}
+.iu-ajak:not(#_) .iu-medali::after{display:none}
