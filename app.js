@@ -1717,6 +1717,20 @@ function htmlSelKaya_(td) {
   return html;
 }
 
+// v43z403: kolom "Gambar" di template Word boleh berisi LEBIH DARI SATU gambar (mis. diagram garis +
+// diagram lingkaran dalam satu soal). Field soal.gambar hanya menampung SATU alamat, dan dulu hanya
+// gambar pertama yang diambil -> gambar kedua hilang setelah impor. Bila ada >=2 gambar, semuanya
+// disisipkan di akhir teks Pertanyaan sebagai <img> sisipan (jalur yang sudah didukung layar siswa,
+// pratinjau & PDF) dengan urutan sama seperti di Word. Pertanyaan teks polos di-escape dulu supaya
+// tidak salah dibaca sebagai HTML. Pertanyaan kosong dibiarkan kosong (baris itu bukan soal).
+function sisipkanGambarKePertanyaan_(pertanyaan, daftarUrl) {
+  const p = String(pertanyaan == null ? '' : pertanyaan);
+  if (!p.trim() || !daftarUrl || !daftarUrl.length) return p;
+  const attr = (u) => String(u).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const dasar = /<[a-z][\s\S]*>/i.test(p) ? p : teksSoalHtml(p);
+  return dasar + daftarUrl.map(u => `<p><img src="${attr(u)}"></p>`).join('');
+}
+
 // Uraikan data URI (dihasilkan mammoth.images.dataUri saat membaca gambar yang ditempel
 // langsung di dokumen Word) jadi bagian-bagian siap kirim ke action 'uploadGambar':
 // {mimeType, base64, ekstensi}. Mengembalikan null kalau bukan data URI gambar yang valid.
@@ -6696,6 +6710,7 @@ const Guru = {
           for (let rIdx = 0; rIdx < trList.length; rIdx++) {
             const selList = Array.from(trList[rIdx].querySelectorAll('th,td'));
             const nilai = [];
+            let gambarBanyak = []; // v43z403: URL semua gambar di kolom "Gambar" bila ada >=2
             for (let cIdx = 0; cIdx < selList.length; cIdx++) {
               const td = selList[cIdx];
               if (rIdx === 0) { nilai.push(td.textContent.trim()); continue; }
@@ -6710,13 +6725,25 @@ const Guru = {
                 if (url) img.setAttribute('src', url); else img.remove();
               });
               if ((headerKey[cIdx] || '') === 'gambar') {
-                const imgPertama = td.querySelector('img');
-                nilai.push(imgPertama ? imgPertama.getAttribute('src') : td.textContent.trim());
+                const semuaImg = Array.from(td.querySelectorAll('img')).map(i => i.getAttribute('src')).filter(Boolean);
+                if (semuaImg.length >= 2) {
+                  // v43z403: >=2 gambar -> semuanya dipindah ke teks Pertanyaan (lihat sisipkanGambarKePertanyaan_);
+                  // field gambar tunggal dikosongkan supaya gambar pertama tidak tampil dua kali.
+                  gambarBanyak = semuaImg;
+                  nilai.push('');
+                } else {
+                  const imgPertama = td.querySelector('img');
+                  nilai.push(imgPertama ? imgPertama.getAttribute('src') : td.textContent.trim());
+                }
               } else if (kolomKaya) {
                 nilai.push(td.innerHTML.trim()); // teks kaya + <img> inline
               } else {
                 nilai.push(td.textContent.trim());
               }
+            }
+            if (gambarBanyak.length && rIdx > 0) {
+              const iPert = headerKey.indexOf('pertanyaan');
+              if (iPert >= 0 && iPert < nilai.length) nilai[iPert] = sisipkanGambarKePertanyaan_(nilai[iPert], gambarBanyak);
             }
             rows.push(nilai);
           }
@@ -6765,7 +6792,7 @@ const Guru = {
     ];
     const items = [
       { text: 'TEMPLATE IMPORT SOAL — CBT Online', heading: true },
-      { text: 'Isi tabel di bawah, SATU BARIS = SATU SOAL (kolom Pembahasan opsional: penjelasan jawaban yang bisa dilihat siswa bila guru mengaktifkannya di pengaturan ujian). Kolom Tipe: PG (pilihan ganda), PGK (pilihan ganda kompleks/kunci boleh lebih dari 1), BS (benar/salah), Kategori (Benar/Salah per pernyataan, PGK Kategori), Jodohkan, Essay. Untuk Kategori, tiap Opsi ditulis "pernyataan | Benar" atau "pernyataan | Salah" (juga boleh Sesuai/Tidak Sesuai, Tepat/Tidak Tepat, Setuju/Tidak Setuju, Ya/Tidak, Fakta/Opini, Fakta/Hoaks, Pro/Kontra, Positif/Negatif, Benar/Keliru, atau pasangan apa pun berbentuk \"X\" dan \"Tidak X\", mis. Valid/Tidak Valid, Layak/Tidak Layak; bila semua pernyataan jawabannya sama, kolom pasangannya otomatis ditambahkan); kolom Kunci dikosongkan. Pernyataan boleh memuat tanda =, mis. "x - y = 2 | Salah". Kolom Kunci cukup diisi HURUF opsi yang benar (mis. "C"), untuk PGK pisah dgn koma (mis. "A,C"), untuk BS isi "Benar"/"Salah", untuk Essay isi kata kunci penilaian dipisah koma. Kolom Gambar: boleh dikosongkan, boleh diisi link gambar publik, ATAU cukup TEMPEL/SISIPKAN gambarnya langsung di dalam sel itu (Insert > Pictures di Word) -- saat diimpor gambar tersebut otomatis terdeteksi & terunggah sendiri, tanpa perlu file gambar terpisah. Gambar juga boleh ditempel langsung di tengah sel Pertanyaan/Opsi kalau perlu. Kolom yang tidak dipakai (mis. Opsi E utk soal 4 opsi) boleh dikosongkan. Tipe Jodohkan sebaiknya dibuat lewat "Tambah Soal Manual" karena pasangannya lebih mudah diatur lewat formulir. RUMUS: tulis lewat Insert > Equation di Word (pecahan, pangkat, akar, tanda coret, dst) -- otomatis ikut terbaca & tampil sama di aplikasi. Kolom Pembahasan juga mempertahankan baris baru, huruf tebal, pangkat/indeks, dan gambar.' },
+      { text: 'Isi tabel di bawah, SATU BARIS = SATU SOAL (kolom Pembahasan opsional: penjelasan jawaban yang bisa dilihat siswa bila guru mengaktifkannya di pengaturan ujian). Kolom Tipe: PG (pilihan ganda), PGK (pilihan ganda kompleks/kunci boleh lebih dari 1), BS (benar/salah), Kategori (Benar/Salah per pernyataan, PGK Kategori), Jodohkan, Essay. Untuk Kategori, tiap Opsi ditulis "pernyataan | Benar" atau "pernyataan | Salah" (juga boleh Sesuai/Tidak Sesuai, Tepat/Tidak Tepat, Setuju/Tidak Setuju, Ya/Tidak, Fakta/Opini, Fakta/Hoaks, Pro/Kontra, Positif/Negatif, Benar/Keliru, atau pasangan apa pun berbentuk \"X\" dan \"Tidak X\", mis. Valid/Tidak Valid, Layak/Tidak Layak; bila semua pernyataan jawabannya sama, kolom pasangannya otomatis ditambahkan); kolom Kunci dikosongkan. Pernyataan boleh memuat tanda =, mis. "x - y = 2 | Salah". Kolom Kunci cukup diisi HURUF opsi yang benar (mis. "C"), untuk PGK pisah dgn koma (mis. "A,C"), untuk BS isi "Benar"/"Salah", untuk Essay isi kata kunci penilaian dipisah koma. Kolom Gambar: boleh dikosongkan, boleh diisi link gambar publik, ATAU cukup TEMPEL/SISIPKAN gambarnya langsung di dalam sel itu (Insert > Pictures di Word) -- saat diimpor gambar tersebut otomatis terdeteksi & terunggah sendiri, tanpa perlu file gambar terpisah. Kalau satu soal butuh LEBIH DARI SATU gambar (mis. diagram garis + diagram lingkaran), tempel semuanya di sel Gambar yang sama, urut dari atas ke bawah: semuanya ikut terimpor dan tampil berurutan. Gambar juga boleh ditempel langsung di tengah sel Pertanyaan/Opsi kalau perlu. Kolom yang tidak dipakai (mis. Opsi E utk soal 4 opsi) boleh dikosongkan. Tipe Jodohkan sebaiknya dibuat lewat "Tambah Soal Manual" karena pasangannya lebih mudah diatur lewat formulir. RUMUS: tulis lewat Insert > Equation di Word (pecahan, pangkat, akar, tanda coret, dst) -- otomatis ikut terbaca & tampil sama di aplikasi. Kolom Pembahasan juga mempertahankan baris baru, huruf tebal, pangkat/indeks, dan gambar.' },
       { table: { headers, rows } }
     ];
     unduhDocx_('Template_Import_Soal_CBT.docx', items);

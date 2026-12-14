@@ -212,15 +212,42 @@ const Anbk = (function () {
     }
     return { stim: '', tanya: raw };
   }
+  // v43z404: impor Word dgn >=2 gambar di kolom "Gambar" menaruh semua gambar di AKHIR teks Pertanyaan (<p><img></p>).
+  // Supaya tata letaknya sama dgn soal bergambar tunggal (gambar di panel kiri), paragraf-akhir yg HANYA berisi gambar
+  // dipindah ke panel kiri -- tetapi hanya bila soal tak punya stimulus ([[PISAH]]) dan tak punya field gambar tunggal,
+  // dan hanya bila masih ada isi lain di teks soal. Gambar di tengah teks tidak disentuh.
+  function pisahGambarAkhir(html) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = String(html || '');
+    const adaTeks = (n) => n.nodeType === 3 ? !!n.textContent.replace(/[\s\u00a0\u200b]/g, '') : (n.nodeType === 1 && !!n.textContent.replace(/[\s\u00a0\u200b]/g, ''));
+    const hanyaGambar = (n) => n.nodeType === 1 && (n.tagName === 'IMG' || (/^(P|DIV)$/.test(n.tagName) && n.querySelector('img') && !adaTeks(n)));
+    const diambil = [];
+    let n = tpl.content.lastChild;
+    while (n) {
+      const sebelum = n.previousSibling;
+      if (n.nodeType === 3 && !adaTeks(n)) { n.remove(); }                   // spasi/baris kosong di sela
+      else if (n.nodeType === 1 && n.tagName === 'BR') { n.remove(); }
+      else if (hanyaGambar(n)) { diambil.unshift(n.outerHTML); n.remove(); }
+      else break;
+      n = sebelum;
+    }
+    if (!diambil.length) return { teks: html, gambar: '' };
+    const sisa = tpl.innerHTML;
+    if (!tpl.content.textContent.replace(/[\s\u00a0\u200b]/g, '')) return { teks: html, gambar: '' }; // tak ada teks lain: biarkan apa adanya
+    return { teks: sisa, gambar: diambil.join('') };
+  }
   const opsiObj = (o) => (o && typeof o === 'object') ? o : { teks: o || '', gambar: '' };
   const isiOpsi = (item) => kontenSoalHtml(item.teks) + (item.gambar ? tagGambarAman_(item.gambar, 'opsi-gambar-tampil', 'Gambar opsi') : '');
 
   function renderSoal(soal, opts) {
     const jwb = (opts && opts.jawaban) || {};
-    const { stim, tanya } = pisah(soal.pertanyaan);
+    let { stim, tanya } = pisah(soal.pertanyaan);
     let kiri = '';
+    let gambarAkhir = '';
+    if (!stim.trim() && !soal.gambar && /<img/i.test(tanya)) { const h = pisahGambarAkhir(tanya); tanya = h.teks; gambarAkhir = h.gambar; } // v43z404
     if (stim.trim()) kiri += '<div class="pertanyaan">' + kontenSoalHtml(stim) + '</div>';
     if (soal.gambar) kiri += tagGambarAman_(soal.gambar, 'gambar-soal', 'Gambar soal');
+    if (gambarAkhir) kiri += '<div class="pertanyaan">' + kontenSoalHtml(gambarAkhir) + '</div>';
     let kanan = tanya.trim() ? '<div class="pertanyaan">' + kontenSoalHtml(tanya) + '</div>' : '';
     const id = esc(soal.id);
     if (soal.tipe === 'pilihan_ganda' || soal.tipe === 'benar_salah') {
