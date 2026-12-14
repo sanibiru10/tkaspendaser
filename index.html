@@ -30,7 +30,7 @@
 <!-- PERFORMA: sambungan ke CDN dibuka lebih awal, dan CSS pihak ketiga (ikon & KaTeX)
      dimuat TANPA memblokir tampilan halaman login (dulu halaman kosong sampai keduanya selesai diunduh). -->
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="stylesheet" href="style.css?v=72">
+<link rel="stylesheet" href="style.css?v=73">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap">
@@ -1770,11 +1770,12 @@
       <label>Media Pendukung Soal <span class="subtitle" style="display:inline">— Gambar · Audio · Video (opsional)</span></label>
       <div class="media-upload-grid">
         <div class="media-upload-box">
-          <div class="media-upload-label">🖼 Gambar Soal<br><span>JPG/PNG/WebP · Maks 10 MB</span></div>
-          <input type="file" id="soal-gambar-file" accept="image/*" class="hidden" onchange="Guru.uploadGambarSoal(event)">
-          <label for="soal-gambar-file" class="media-upload-dropzone">+ <span>Klik untuk upload</span></label>
+          <div class="media-upload-label">🖼 Gambar Soal<br><span>JPG/PNG/WebP · Maks 10 MB · boleh lebih dari satu</span></div>
+          <input type="file" id="soal-gambar-file" accept="image/*" multiple class="hidden" onchange="Guru.tambahGambarSoal(event)">
+          <input type="file" id="soal-gambar-ganti-file" accept="image/*" class="hidden" onchange="Guru.gantiGambarSoal(event)">
+          <label for="soal-gambar-file" class="media-upload-dropzone">+ <span>Tambah gambar</span></label>
           <input type="hidden" id="soal-gambar-url">
-          <img id="soal-gambar-preview" class="hidden media-upload-preview-img">
+          <div id="soal-gambar-galeri" class="soal-galeri"></div>
         </div>
         <div class="media-upload-box">
           <div class="media-upload-label">🎧 Audio Listening<br><span>MP3/WAV/OGG · Maks 10 MB</span></div>
@@ -2441,7 +2442,7 @@
 </div>
 
 <script src="config.js"></script>
-<script src="app.js?v=167"></script>
+<script src="app.js?v=169"></script>
 <script src="filter-pemantauan.js?v=1"></script>
 <script src="filter-siswa-mewah.js?v=5"></script>
 <script src="filter-semua-mewah.js?v=2"></script>

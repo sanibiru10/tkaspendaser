@@ -1445,7 +1445,17 @@ function pasangSrcGambarAman_(imgEl, url) {
 // placeholder rapi ("Gambar tidak dapat dimuat") alih-alih ikon "gambar rusak" bawaan browser.
 document.addEventListener('error', function (ev) {
   const img = ev.target;
-  if (!img || img.tagName !== 'IMG' || !img.dataset || !img.dataset.driveId) return;
+  if (!img || img.tagName !== 'IMG' || !img.dataset) return;
+  // v43z407: <img> inline di teks Pertanyaan (mis. galeri >=2 gambar / impor Word) tak membawa penanda data-drive-id;
+  // bila src-nya pola Drive yang dikenal, pasang rantai cadangan yang sama supaya tidak langsung tampil rusak.
+  if (!img.dataset.driveId) {
+    const sumber = img.getAttribute('src') || '';
+    const id = idFileDrive_(sumber) || ((/googleusercontent\.com\/d\/([^=/?&]+)/.exec(sumber) || [])[1] || null);
+    if (!id) return;
+    img.dataset.driveId = id;
+    const posisi = kandidatUrlDrive_(id).findIndex(k => k === sumber);
+    img.dataset.driveTahap = String(posisi >= 0 ? posisi + 1 : 0);
+  }
   const fileId = img.dataset.driveId;
   const tahap = Number(img.dataset.driveTahap || '1');
   const kandidat = kandidatUrlDrive_(fileId);
@@ -1715,6 +1725,30 @@ function htmlSelKaya_(td) {
   const anak = Array.from(td.children);
   if (anak.length === 1 && anak[0].tagName === 'P' && !anak[0].children.length && !td.querySelector('img')) return td.textContent.trim();
   return html;
+}
+
+// v43z406: pisahkan paragraf-paragraf di AKHIR html yang HANYA berisi gambar (urutan dipertahankan) dari teks lainnya.
+// Mengembalikan {teks, gambar:[url...]}. Bila tak ada teks lain / tak ada gambar akhir, html dibiarkan apa adanya.
+function pisahGambarAkhirEditor_(html) {
+  const tpl = document.createElement('template');
+  tpl.innerHTML = String(html || '');
+  const adaTeks = (n) => !!n.textContent.replace(/[\s\u00a0\u200b]/g, '');
+  const hanyaGambar = (n) => n.nodeType === 1 && (n.tagName === 'IMG' || (/^(P|DIV)$/.test(n.tagName) && n.querySelector('img') && !adaTeks(n)));
+  const urls = [];
+  let n = tpl.content.lastChild;
+  while (n) {
+    const sebelum = n.previousSibling;
+    if (n.nodeType === 3 && !adaTeks(n)) n.remove();
+    else if (n.nodeType === 1 && n.tagName === 'BR') n.remove();
+    else if (hanyaGambar(n)) {
+      const daftar = n.tagName === 'IMG' ? [n] : Array.from(n.querySelectorAll('img'));
+      urls.unshift(...daftar.map(i => i.getAttribute('src')).filter(Boolean));
+      n.remove();
+    } else break;
+    n = sebelum;
+  }
+  if (!urls.length || !adaTeks(tpl.content)) return { teks: String(html || ''), gambar: [] };
+  return { teks: tpl.innerHTML, gambar: urls };
 }
 
 // v43z403: kolom "Gambar" di template Word boleh berisi LEBIH DARI SATU gambar (mis. diagram garis +
@@ -5146,18 +5180,25 @@ const UI = {
     document.getElementById('soal-subkategori').value = soal && soal.subkategori ? soal.subkategori : '';
     document.getElementById('soal-topik').value = soal && soal.topik ? soal.topik : '';
     document.getElementById('soal-tipe').value = soal ? soal.tipe : (tipePraset || state.guru.tipeTabKelola || 'pilihan_ganda');
-    document.getElementById('soal-pertanyaan').innerHTML = soal ? kontenSoalHtml(soal.pertanyaan) : '';
+    // v43z406: gambar-gambar di AKHIR teks Pertanyaan (paragraf yang hanya berisi gambar, hasil impor Word >=2 gambar
+    // atau simpan galeri) dipindah ke galeri "Gambar Soal" supaya bisa diganti/dihapus; saat disimpan dikembalikan ke tempat semula.
+    Guru.sesiGaleri_ = (Guru.sesiGaleri_ || 0) + 1; // v43z407: tandai sesi modal; unggahan dari sesi lama diabaikan
+    Guru.gantiUrlGambar_ = null;
+    const pisahGal = soal ? pisahGambarAkhirEditor_(kontenSoalHtml(soal.pertanyaan)) : { teks: '', gambar: [] };
+    document.getElementById('soal-pertanyaan').innerHTML = pisahGal.teks;
+    Guru.galeriGambar_ = ((soal && soal.gambar) ? [soal.gambar] : []).concat(pisahGal.gambar);
     rtTampilkanRumus_(document.getElementById('soal-pertanyaan'));
     document.getElementById('soal-pembahasan-toolbar').innerHTML = UI.htmlRichToolbar(false);
     document.getElementById('soal-pembahasan').innerHTML = soal && soal.pembahasan ? kontenSoalHtml(soal.pembahasan) : '';
     rtTampilkanRumus_(document.getElementById('soal-pembahasan'));
     document.getElementById('soal-bobot').value = soal ? soal.bobot : 10;
     document.getElementById('soal-tingkat-kesulitan').value = soal && soal.tingkat_kesulitan ? soal.tingkat_kesulitan : 'sedang';
-    ['gambar', 'audio', 'video'].forEach(jenis => {
+    ['audio', 'video'].forEach(jenis => {
       document.getElementById(`soal-${jenis}-url`).value = soal && soal[jenis] ? soal[jenis] : '';
       const prev = document.getElementById(`soal-${jenis}-preview`);
-      if (soal && soal[jenis]) { if (jenis === 'gambar') pasangSrcGambarAman_(prev, soal[jenis]); else prev.src = soal[jenis]; prev.classList.remove('hidden'); } else { prev.classList.add('hidden'); }
+      if (soal && soal[jenis]) { prev.src = soal[jenis]; prev.classList.remove('hidden'); } else { prev.classList.add('hidden'); }
     });
+    Guru.renderGaleriGambar_();
     UI.renderModalTipeTabs();
     UI.renderFormOpsiSoal(soal);
     document.getElementById('modal-soal').classList.remove('hidden');
@@ -6457,7 +6498,127 @@ const Guru = {
     };
     reader.readAsDataURL(file);
   },
-  async uploadGambarSoal(ev) { return Guru.uploadMediaSoal(ev, 'gambar'); },
+  // ===== v43z406: galeri Gambar Soal (tambah / ganti / hapus, boleh banyak) =====
+  galeriGambar_: [],
+  gantiUrlGambar_: null,
+  sesiGaleri_: 0,
+  unggahJalan_: 0,
+
+  renderGaleriGambar_() {
+    const cont = document.getElementById('soal-gambar-galeri');
+    if (!cont) return;
+    const daftar = Guru.galeriGambar_;
+    document.getElementById('soal-gambar-url').value = daftar[0] || '';
+    cont.innerHTML = '';
+    daftar.forEach((url, i) => {
+      const item = document.createElement('div');
+      item.className = 'soal-galeri-item';
+      const img = document.createElement('img');
+      img.alt = 'Gambar soal ' + (i + 1);
+      pasangSrcGambarAman_(img, url);
+      const aksi = document.createElement('div');
+      aksi.className = 'soal-galeri-aksi';
+      const btnGanti = document.createElement('button');
+      btnGanti.type = 'button'; btnGanti.className = 'secondary small'; btnGanti.textContent = 'Ganti';
+      btnGanti.onclick = () => Guru.mulaiGantiGambarSoal(i);
+      const btnHapus = document.createElement('button');
+      btnHapus.type = 'button'; btnHapus.className = 'danger small'; btnHapus.textContent = 'Hapus';
+      btnHapus.onclick = () => Guru.hapusGambarSoal(i);
+      aksi.append(btnGanti, btnHapus);
+      const no = document.createElement('span');
+      no.className = 'soal-galeri-no'; no.textContent = String(i + 1);
+      item.append(no, img, aksi);
+      cont.appendChild(item);
+    });
+  },
+
+  bacaBase64Gambar_(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  },
+
+  // v43z407: cek tipe/ukuran, kecilkan (sama seperti impor massal), lalu unggah. Mengembalikan URL atau null.
+  async unggahSatuGambarSoal_(file) {
+    if (!/^image\//i.test(file.type)) { toast(file.name + ': bukan file gambar.', 'error'); return null; }
+    if (file.size > 10 * 1024 * 1024) { toast(file.name + ': ukuran melebihi 10 MB.', 'error'); return null; }
+    try {
+      const base64Asli = await Guru.bacaBase64Gambar_(file);
+      const kecil = await perkecilGambar_({ mimeType: file.type, base64: base64Asli, ekstensi: '' });
+      const res = await api('uploadGambar', { base64: kecil.base64, filename: file.name, mimeType: kecil.mimeType });
+      if (!res.ok) { toast('Gagal mengunggah ' + file.name + ': ' + res.error, 'error'); return null; }
+      return res.url;
+    } catch (err) {
+      toast('Gagal mengunggah ' + file.name + '.', 'error');
+      return null;
+    }
+  },
+
+  // Tambah satu/beberapa gambar; gambar yang sudah ada TETAP ada.
+  async tambahGambarSoal(ev) {
+    const files = Array.from(ev.target.files || []);
+    ev.target.value = '';
+    if (!files.length) return;
+    const sesi = Guru.sesiGaleri_;
+    Guru.unggahJalan_ = (Guru.unggahJalan_ || 0) + 1;
+    try {
+      toast('Mengunggah ' + files.length + ' gambar...');
+      let berhasil = 0;
+      for (const f of files) {
+        const url = await Guru.unggahSatuGambarSoal_(f);
+        if (sesi !== Guru.sesiGaleri_) return; // modal sudah ditutup/diganti soal lain: buang hasilnya
+        if (url) { Guru.galeriGambar_.push(url); berhasil++; Guru.renderGaleriGambar_(); }
+      }
+      if (berhasil) toast(berhasil + ' gambar berhasil ditambahkan.', 'success');
+    } finally { Guru.unggahJalan_ = Math.max(0, (Guru.unggahJalan_ || 1) - 1); }
+  },
+
+  // Gambar yang akan diganti dicatat lewat URL-nya (bukan nomor urut) supaya tetap tepat walau daftar berubah.
+  mulaiGantiGambarSoal(i) {
+    Guru.gantiUrlGambar_ = Guru.galeriGambar_[i] || null;
+    if (Guru.gantiUrlGambar_ === null) return;
+    document.getElementById('soal-gambar-ganti-file').click();
+  },
+
+  // Ganti gambar yang dipilih dengan file baru; gambar lain tidak berubah.
+  async gantiGambarSoal(ev) {
+    const file = ev.target.files[0];
+    ev.target.value = '';
+    const urlLama = Guru.gantiUrlGambar_;
+    Guru.gantiUrlGambar_ = null;
+    if (!file || urlLama === null) return;
+    const sesi = Guru.sesiGaleri_;
+    Guru.unggahJalan_ = (Guru.unggahJalan_ || 0) + 1;
+    try {
+      toast('Mengunggah gambar pengganti...');
+      const url = await Guru.unggahSatuGambarSoal_(file);
+      if (sesi !== Guru.sesiGaleri_ || !url) return;
+      const idx = Guru.galeriGambar_.indexOf(urlLama);
+      if (idx < 0) { toast('Gambar yang akan diganti sudah dihapus; penggantian dibatalkan.', 'error'); return; }
+      Guru.galeriGambar_[idx] = url;
+      Guru.renderGaleriGambar_();
+      toast('Gambar diganti.', 'success');
+    } finally { Guru.unggahJalan_ = Math.max(0, (Guru.unggahJalan_ || 1) - 1); }
+  },
+
+  async hapusGambarSoal(i) {
+    const url = Guru.galeriGambar_[i];
+    if (url === undefined) return;
+    if (!(await Dialog.konfirmasi({
+      judul: 'Hapus Gambar?', tipe: 'danger', ikon: 'fa-trash-can',
+      pesan: 'Gambar ini akan dilepas dari soal (berlaku setelah soal disimpan).',
+      teksYa: 'Hapus'
+    }))) return;
+    const idx = Guru.galeriGambar_.indexOf(url);
+    if (idx >= 0) Guru.galeriGambar_.splice(idx, 1);
+    Guru.renderGaleriGambar_();
+  },
+
+  // Kompatibilitas lama
+  async uploadGambarSoal(ev) { return Guru.tambahGambarSoal(ev); },
 
   async uploadGambarOpsi(ev) {
     const row = ev.target.closest('.opsi-row');
@@ -6471,6 +6632,7 @@ const Guru = {
   },
 
   async simpanSoal() {
+    if (Guru.unggahJalan_ > 0) { toast('Tunggu sampai unggahan gambar selesai, lalu simpan.', 'error'); return; } // v43z407
     return jalankanDenganTombolSibuk('btn-simpan-soal', 'Menyimpan...', async () => {
       const tipe = document.getElementById('soal-tipe').value;
       const soal = {
@@ -6481,7 +6643,7 @@ const Guru = {
         topik: document.getElementById('soal-topik').value.trim(),
         tipe,
         pertanyaan: sanitasiHtmlKaya_(rtHtmlSerial_(document.getElementById('soal-pertanyaan'))),
-        gambar: document.getElementById('soal-gambar-url').value,
+        gambar: Guru.galeriGambar_.length === 1 ? Guru.galeriGambar_[0] : '', // v43z406: >=2 gambar disimpan di akhir teks Pertanyaan
         audio: document.getElementById('soal-audio-url').value,
         video: document.getElementById('soal-video-url').value,
         bobot: Number(document.getElementById('soal-bobot').value) || 10,
@@ -6489,6 +6651,7 @@ const Guru = {
         pembahasan: (() => { const v = sanitasiHtmlKaya_(rtHtmlSerial_(document.getElementById('soal-pembahasan'))); return richTeksKosong_(v) ? '' : v; })()
       };
       if (richTeksKosong_(soal.pertanyaan)) { toast('Pertanyaan tidak boleh kosong.', 'error'); return; }
+      if (Guru.galeriGambar_.length >= 2) soal.pertanyaan = sisipkanGambarKePertanyaan_(soal.pertanyaan, Guru.galeriGambar_); // v43z406
 
       if (tipe === 'pilihan_ganda' || tipe === 'checkbox' || tipe === 'benar_salah') {
         const baris = document.querySelectorAll('#soal-form-opsi .opsi-row');
