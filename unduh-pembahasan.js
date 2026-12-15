@@ -176,6 +176,17 @@ const UnduhPembahasan = (() => {
             try { peta[id] = cacheGambar_[id] = await dataUrlDariBlob_(blobDariBase64_(g[id].base64, g[id].mime || 'image/jpeg')); } catch (e) { /* id ini dicoba lewat cara lama */ }
           }
         } catch (e) { /* kelompok ini dicoba lewat cara lama */ }
+        // v43z410: server membatasi total respons (5 MB) dan menjatuhkan gambar sisanya tanpa pesan; id yang belum terkirim diminta ulang satu per satu.
+        if (ks.length > 1) {
+          for (const id of ks) {
+            if (peta[id]) continue;
+            try {
+              const r2 = await api('ambilGambarSoal', { ids: [id], _senyap: true });
+              const g2 = (r2 && r2.ok && r2.gambar && r2.gambar[id]) || null;
+              if (g2) peta[id] = cacheGambar_[id] = await dataUrlDariBlob_(blobDariBase64_(g2.base64, g2.mime || 'image/jpeg'));
+            } catch (e) { /* tetap dicoba lewat cara lama */ }
+          }
+        }
         selesai += ks.length; if (lapor) lapor(Math.min(selesai, ids.length), ids.length);
       }
     };
@@ -200,10 +211,14 @@ const UnduhPembahasan = (() => {
     const kerja = async () => {
       while (i < daftar.length) {
         const im = daftar[i++];
-        const kandidat = [im.getAttribute('src')], id = im.getAttribute('data-drive-id');
-        if (id && typeof kandidatUrlDrive_ === 'function') kandidatUrlDrive_(id).forEach((u) => { if (kandidat.indexOf(u) === -1) kandidat.push(u); });
+        // v43z410: gambar tambahan dari aplikasi (galeri >= 2) disimpan sebagai <img> di dalam teks Pertanyaan TANPA data-drive-id,
+        // sehingga hanya alamat "drive.google.com/thumbnail" (tanpa izin CORS) yang dicoba dan gambar jatuh jadi keterangan.
+        // ID Drive kini dikenali juga dari src, lalu alamat googleusercontent (yang mengizinkan CORS) dicoba lebih dulu.
+        const srcAsli = im.getAttribute('src'), id = idDriveGambar_(im);
+        let kandidat = [srcAsli];
+        if (id && typeof kandidatUrlDrive_ === 'function') kandidat = kandidatUrlDrive_(id).concat([srcAsli]).filter((u, k, a) => u && a.indexOf(u) === k);
         let hasil = '';
-        for (const u of kandidat.slice(0, 2)) { try { hasil = await ambilGambar_(u, true); } catch (e) { hasil = ''; } if (hasil) break; }
+        for (const u of kandidat.slice(0, 3)) { try { hasil = await ambilGambar_(u, true); } catch (e) { hasil = ''; } if (hasil) break; }
         if (hasil) { im.removeAttribute('data-drive-id'); im.removeAttribute('data-drive-tahap'); im.src = hasil; }
         else {
           gagal++;

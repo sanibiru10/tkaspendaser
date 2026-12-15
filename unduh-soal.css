@@ -162,3 +162,9 @@
 .us-dlg-ikon { background: radial-gradient(70% 60% at 50% 38%, var(--us-glow, rgba(255,255,255,.3)), transparent 72%), linear-gradient(155deg, #1d3f73, #081b3a) !important; border: 2px solid #d9b45a !important; border-radius: 18px; }
 .us-dlg-ikon.us-pdf { --us-glow: rgba(255,106,92,.5); } .us-dlg-ikon.us-word { --us-glow: rgba(60,150,255,.5); }
 @media (prefers-reduced-motion: reduce) { .us-ikon-baris .us-ikon { animation: none !important; } }
+
+/* v43z411 — catatan cetak PDF teks asli + tombol cara lama */
+.us-dialog .us-catatan { margin: 10px 2px 0; padding: 9px 12px; border-radius: 10px; font-size: 12.5px; line-height: 1.45; color: #0f2a52; background: #fbf4df; border: 1px solid #e9c765; }
+.us-dialog .us-lama { display: block; margin: 10px auto 2px; padding: 4px 8px; border: 0; background: none; cursor: pointer; font: 500 11.5px/1.4 inherit; color: #6b7686; text-decoration: underline; text-underline-offset: 2px; text-align: center; }
+.us-dialog .us-lama:hover { color: #0f2a52; }
+.us-lapisan.sibuk .us-lama { display: none; }

@@ -189,6 +189,156 @@ const UnduhSoal = (() => {
     } finally { penampung.remove(); }
   }
 
+  /* ---------------------------------------------------------------- PDF teks asli (v43z411) */
+  // PDF lama = "foto" halaman (html2canvas -> JPEG): teks tidak bisa disalin dan ketajaman dibatasi resolusi foto.
+  // Cara baru: dokumen disusun di bingkai tersembunyi lalu DICETAK oleh browser (Simpan sebagai PDF): teks tetap teks (bisa
+  // diblok/disalin/dicari, selalu tajam), rumus tetap berupa huruf KaTeX, dan gambar tertanam utuh (bukan salinan foto halaman).
+  // Gambar Drive diminta pada lebar 2000 px (cara lama: 1280 px dari server, lalu 1600 px di browser).
+  const LEBAR_GAMBAR_CETAK = 2000;
+  const PIKSEL_KOSONG = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+  const tunda = (ms) => new Promise((r) => setTimeout(r, ms));
+  function idDriveDariSrc(src) {
+    const sr = String(src || '');
+    const m = sr.match(/googleusercontent\.com\/d\/([A-Za-z0-9_-]{10,})/) || sr.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,})/) || (sr.indexOf('drive.google.com') !== -1 ? sr.match(/[?&]id=([A-Za-z0-9_-]{10,})/) : null);
+    return m ? m[1] : '';
+  }
+  // Urutan alamat yang dicoba satu per satu bila yang sebelumnya gagal dimuat.
+  function urutanSumberGambar(src, idDrive) {
+    const id = idDrive || idDriveDariSrc(src);
+    if (!id) return [src];
+    const w = LEBAR_GAMBAR_CETAK;
+    return [
+      'https://lh3.googleusercontent.com/d/' + id + '=w' + w,
+      'https://lh3.googleusercontent.com/d/' + id + '=w1000', // alamat yang sudah dipakai tampilan aplikasi (cadangan bila 2000 px ditolak)
+      'https://drive.google.com/thumbnail?id=' + id + '&sz=w' + w,
+      'https://drive.google.com/uc?export=view&id=' + id,
+      src
+    ].filter((u, i, a) => u && a.indexOf(u) === i);
+  }
+  const cssStr = (t) => '"' + String(t == null ? '' : t).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n]+/g, ' ') + '"';
+  function gayaCetak(info) {
+    return '@page { size: A4; margin: 13mm 14mm 17mm 14mm;' +
+      ' @bottom-left { content: ' + cssStr((info.sekolah + ' · ' + info.judul).slice(0, 90)) + '; font: 8pt Poppins, "Segoe UI", Arial, sans-serif; color: #6b7686; vertical-align: top; padding-top: 3mm; }' +
+      ' @bottom-right { content: "Halaman " counter(page) " dari " counter(pages); font: 8pt Poppins, "Segoe UI", Arial, sans-serif; color: #6b7686; vertical-align: top; padding-top: 3mm; } }\n' +
+      'html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; overflow: visible !important; display: block !important; }\n' +
+      '* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }\n' +
+      '#up-area { width: auto !important; max-width: none !important; margin: 0 !important; }\n' +
+      '#up-area .up-cover, #up-area .up-peserta, #up-area .up-ringkas, #up-area .dj-head, #up-area .opsi-item, #up-area tr, #up-area .dj-uraian, #up-area .katex-display, #up-area img, #up-area .us-kunci { break-inside: avoid; page-break-inside: avoid; }\n' +
+      '#up-area .dj-card { break-inside: avoid; page-break-inside: avoid; box-shadow: none !important; }\n' +
+      '#up-area .up-sekat, #up-area .us-petunjuk, #up-area .dj-head, #up-area .dj-label { break-after: avoid; page-break-after: avoid; }\n' +
+      '#up-area .dj-card.us-panjang { break-inside: auto; page-break-inside: auto; -webkit-box-decoration-break: clone; box-decoration-break: clone; }\n' +
+      '#up-area .dj-card.us-panjang .pertanyaan > *, #up-area .dj-card.us-panjang .dj-pembahasan > * { orphans: 2; widows: 2; }\n' +
+      '#up-area .dj-card.us-panjang .dj-pembahasan { break-inside: auto; }\n' +
+      '#up-area .dj-card.us-panjang .us-pilihan-jodoh, #up-area .dj-card.us-panjang .us-jodoh { break-inside: avoid; }\n' +
+      '#up-area .katex .katex-mathml { display: none !important; }\n' + // lapisan MathML (untuk pembaca layar) ikut tercetak oleh peramban => rumus tampil dobel dan tersalin dobel
+      '#up-area img { max-width: 100%; height: auto; max-height: 235mm; }\n' +
+      '#up-area .us-gambar-gagal { display: inline-block; padding: 1.5mm 3mm; margin: 1mm 0; border: .2mm dashed #bbb; color: #6b7686; font: italic 8.5pt Poppins, sans-serif; background: #fafbfd; }\n';
+  }
+  function salinGayaHalaman() {
+    return Array.from(document.querySelectorAll('link[rel="stylesheet"], link[rel="preload"][as="style"], style')).map((el) => {
+      if (el.tagName === 'STYLE') return el.outerHTML;
+      return el.href ? '<link rel="stylesheet" href="' + esc(el.href) + '">' : '';
+    }).join('\n');
+  }
+  function perluCaraLama() {
+    const ua = navigator.userAgent || '';
+    return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iOS mencetak seluruh halaman, bukan bingkai
+  }
+  async function tungguGayaSiap(doc) {
+    const tautan = Array.from(doc.querySelectorAll('link[rel="stylesheet"]')).filter((l) => !l.sheet);
+    if (!tautan.length) return;
+    await Promise.race([Promise.all(tautan.map((l) => new Promise((r) => { l.addEventListener('load', r); l.addEventListener('error', r); }))), tunda(10000)]);
+  }
+  // Pasang alamat gambar (diurutkan), tunggu semuanya selesai; gambar yang tetap gagal diganti keterangan singkat.
+  async function muatGambarCetak(doc, lapor) {
+    const daftar = Array.from(doc.images);
+    let selesai = 0;
+    const kerja = daftar.map((im) => new Promise((ok) => {
+      const asli = im.getAttribute('data-us-src') || '';
+      if (!asli) { selesai++; return ok(true); }
+      if (/^(data|blob):/i.test(asli) || !/^https?:/i.test(asli) && asli.indexOf('//') !== 0) { im.src = asli; im.addEventListener('load', () => ok(true)); im.addEventListener('error', () => ok(false)); if (im.complete) ok(im.naturalWidth > 0); return; }
+      const kandidat = urutanSumberGambar(asli, im.getAttribute('data-drive-id'));
+      let k = 0;
+      const selesaiSatu = (b) => { selesai++; if (lapor) lapor('Memuat gambar soal (' + Math.min(selesai, daftar.length) + '/' + daftar.length + ')...'); ok(b); };
+      const coba = () => { if (k >= kandidat.length) return selesaiSatu(false); im.src = kandidat[k++]; };
+      im.addEventListener('load', () => selesaiSatu(true));
+      im.addEventListener('error', coba);
+      coba();
+    }));
+    await Promise.race([Promise.all(kerja), tunda(30000)]);
+    let gagal = 0;
+    daftar.forEach((im) => {
+      if (im.getAttribute('data-us-src') && (!im.complete || !im.naturalWidth)) {
+        gagal++;
+        const ph = doc.createElement('div'); ph.className = 'us-gambar-gagal'; ph.textContent = '[Gambar tidak dapat dimuat ke PDF - lihat di aplikasi]';
+        im.replaceWith(ph);
+      }
+    });
+    return gagal;
+  }
+  // Menyiapkan bingkai cetak sampai siap dicetak (dipisah dari print() supaya bisa diuji).
+  async function siapkanBingkaiCetak(daftar, info, lapor, namaBerkas) {
+    const { penampung, area } = siapkanArea(daftar, info);
+    let isi = '';
+    try {
+      area.querySelectorAll('.opsi-item').forEach((it) => { const tag = it.querySelector('.dj-tag'), ik = it.querySelector('.opsi-konten'); if (tag && ik) it.insertBefore(tag, ik); });
+      renderMatika(area);
+      isi = area.innerHTML;
+    } finally { penampung.remove(); }
+    // alamat gambar disimpan dulu di data-us-src agar tidak dimuat dua kali; dipasang bertahap oleh muatGambarCetak
+    isi = isi.replace(/(<img\b[^>]*?)\ssrc=/gi, '$1 data-us-src=');
+    const html = '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><base href="' + esc(location.href) + '"><title>' + esc(namaBerkas) + '</title>' +
+      salinGayaHalaman() + '<style>' + gayaCetak(info) + '</style></head><body><div id="up-area" class="us-area">' + isi + '</div></body></html>';
+    const fr = document.createElement('iframe');
+    fr.id = 'us-bingkai-cetak'; fr.setAttribute('aria-hidden', 'true'); fr.setAttribute('tabindex', '-1');
+    fr.style.cssText = 'position:fixed;right:0;bottom:0;width:182mm;height:297mm;border:0;opacity:0;pointer-events:none;z-index:-1'; // 182 mm = lebar isi A4 setelah margin 14 mm
+    document.body.appendChild(fr);
+    const doc = fr.contentDocument; doc.open(); doc.write(html); doc.close();
+    lapor('Menyiapkan tampilan cetak...');
+    await tungguGayaSiap(doc);
+    lapor('Memuat gambar soal...');
+    const gagalGambar = await muatGambarCetak(doc, lapor);
+    try { // font rumus (KaTeX) baru diminta saat dipakai; dipaksa termuat dulu supaya tertanam di PDF dan bentuk rumus benar
+      if (doc.fonts && doc.fonts.load && doc.querySelector('.katex')) {
+        await Promise.race([Promise.all(['16px KaTeX_Main', 'italic 16px KaTeX_Math', 'bold 16px KaTeX_Main', '16px KaTeX_AMS', '16px KaTeX_Size1', '16px KaTeX_Size2'].map((f) => doc.fonts.load(f).catch(() => []))), tunda(8000)]);
+      }
+      if (doc.fonts && doc.fonts.ready) await Promise.race([doc.fonts.ready, tunda(8000)]);
+    } catch (e) { /* abaikan */ }
+    tandaiKartuPanjang(doc);
+    return { fr, doc, gagalGambar };
+  }
+  // Kartu yang tingginya lebih dari ~45% area isi satu halaman (A4 297 mm - margin 13 + 17 mm = 267 mm) boleh terbelah antar halaman;
+  // bila tidak, kartu tinggi dipindah utuh ke halaman berikutnya dan meninggalkan halaman sebelumnya hampir kosong.
+  const PX_ISI_HALAMAN = 267 * 96 / 25.4;
+  function tandaiKartuPanjang(doc) {
+    let n = 0;
+    try {
+      doc.querySelectorAll('#up-area .dj-card').forEach((k) => { if (k.getBoundingClientRect().height > PX_ISI_HALAMAN * 0.45) { k.classList.add('us-panjang'); n++; } });
+      // blok tepat sebelum gambar di dalam teks soal ikut pindah bersama gambarnya (judul kartu + kalimat soal tidak tertinggal sendirian di dasar halaman)
+      doc.querySelectorAll('#up-area .dj-card.us-panjang .pertanyaan img').forEach((im) => {
+        let blok = im; while (blok.parentElement && !blok.parentElement.classList.contains('pertanyaan')) blok = blok.parentElement;
+        const sebelum = blok.previousElementSibling;
+        if (sebelum) { sebelum.style.breakAfter = 'avoid'; sebelum.style.pageBreakAfter = 'avoid'; }
+      });
+    } catch (e) { /* abaikan */ }
+    return n;
+  }
+  async function buatPdfTeks(daftar, info, lapor) {
+    const nama = bersihNama('Soal ' + info.judul + (info.kunci ? ' - dengan Pembahasan' : ' - Soal Saja'));
+    const { fr, doc, gagalGambar } = await siapkanBingkaiCetak(daftar, info, lapor, nama);
+    lapor('Membuka dialog cetak: pilih "Simpan sebagai PDF"...');
+    const judulAsli = document.title;
+    let beres = false;
+    const bersih = () => { if (beres) return; beres = true; try { document.title = judulAsli; } catch (e) { /* abaikan */ } try { fr.remove(); } catch (e) { /* abaikan */ } };
+    const w = fr.contentWindow;
+    w.addEventListener('afterprint', () => setTimeout(bersih, 500));
+    setTimeout(bersih, 10 * 60 * 1000); // jaga-jaga bila peramban tidak mengirim afterprint
+    document.title = nama; // nama berkas bawaan di dialog "Simpan sebagai PDF"
+    await tunda(150);
+    try { w.focus(); w.print(); } catch (e) { bersih(); throw new Error('Dialog cetak tidak dapat dibuka: ' + ((e && e.message) || e)); }
+    return { cetak: true, gagalGambar, doc };
+  }
+
   /* ---------------------------------------------------------------- Word (.docx) */
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"';
   const NAVY = '0F2A52', EMAS = 'C9A24A', KREM = 'FBF4DF', HIJAU = '15803D', HIJAU_MUDA = 'E6F4EA', ABU = '555F6E';
@@ -557,6 +707,35 @@ const UnduhSoal = (() => {
     try { const r = await fetch(url, { credentials: 'omit' }); if (!r.ok) return null; return await r.arrayBuffer(); } catch (e) { return null; }
   }
 
+  // v43z412: jalur lama (server 1280 px, lalu JPEG maks. 1600 px) membuat gambar di Word kurang tajam. Di sini gambar Drive diminta
+  // langsung pada lebar 2000 px dari browser (googleusercontent mengizinkan CORS) dan dipasang sebagai data URL asli (tanpa kompresi ulang).
+  // Gagal / ditolak => gambar dibiarkan, lalu ditangani jalur lama seperti biasa. Berhenti mencoba bila 3 gambar berturut-turut gagal.
+  async function tingkatkanGambarWord(area, lapor) {
+    const daftar = Array.from(area.querySelectorAll('img')).filter((im) => !im.classList.contains('up-logo') && /^https?:/i.test(im.getAttribute('src') || ''));
+    const butir = daftar.map((im) => ({ im, id: im.getAttribute('data-drive-id') || idDriveDariSrc(im.getAttribute('src')) })).filter((b) => b.id);
+    if (!butir.length) return 0;
+    // Pendengar galat global aplikasi mengganti/menghapus <img> yang gagal dimuat; gambar ditahan dulu (piksel kosong) selama diambil
+    // ulang, dan alamat aslinya dikembalikan bila gagal supaya jalur lama (sematkanGambar_) tetap bekerja seperti biasa.
+    butir.forEach((b) => { b.asli = b.im.getAttribute('src'); b.ok = false; b.im.setAttribute('src', PIKSEL_KOSONG); });
+    let gagalBeruntun = 0, selesai = 0, berhasil = 0, i = 0;
+    const kerja = async () => {
+      while (i < butir.length && gagalBeruntun < 3) {
+        const b = butir[i++];
+        try {
+          const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+          let r; try { r = await fetch('https://lh3.googleusercontent.com/d/' + b.id + '=w' + LEBAR_GAMBAR_CETAK, { mode: 'cors', credentials: 'omit', signal: ctl.signal }); } finally { clearTimeout(t); }
+          const bl = (r && r.ok) ? await r.blob() : null;
+          if (!bl || !/^image\//i.test(bl.type) || bl.size > 6 * 1024 * 1024) throw new Error('ditolak');
+          const du = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(bl); });
+          b.im.setAttribute('src', du); b.ok = true; berhasil++; gagalBeruntun = 0;
+        } catch (e) { gagalBeruntun++; }
+        selesai++; if (lapor) lapor('Memuat gambar soal (' + Math.min(selesai, butir.length) + '/' + butir.length + ')...');
+      }
+    };
+    await Promise.all([kerja(), kerja(), kerja()]);
+    butir.forEach((b) => { if (!b.ok) b.im.setAttribute('src', b.asli); });
+    return berhasil;
+  }
   async function buatDocx(daftar, info, lapor) {
     lapor('Memuat pustaka Word...');
     await muatPustaka_('jszip');
@@ -565,6 +744,7 @@ const UnduhSoal = (() => {
       lapor('Memuat gambar soal...');
       const D = UnduhPembahasan && UnduhPembahasan._dalam;
       let gagalGambar = 0;
+      await tingkatkanGambarWord(area, lapor); // v43z412: coba ambil gambar Drive 2000 px langsung dari browser; sisanya lewat jalur lama
       if (D && D.sematkanGambar_) gagalGambar = await D.sematkanGambar_(area, (a, b) => lapor('Memuat gambar soal (' + a + '/' + b + ')...'));
       // gambar yang gagal diganti keterangan oleh sematkanGambar_ (div); logo diambil terpisah
       lapor('Menyusun berkas Word...');
@@ -628,17 +808,21 @@ const UnduhSoal = (() => {
       '<label class="us-pilih us-kecil"><input type="radio" name="us-cakupan" value="semua"' + (cakAwal === 'semua' ? ' checked' : '') + '><span class="us-pilih-kartu"><span class="us-pilih-teks"><b>Semua tipe soal</b><small>' + semua.length + ' soal, dikelompokkan per tipe</small></span></span></label>' +
       '<label class="us-pilih us-kecil' + (jumlahTab ? '' : ' us-mati') + '"><input type="radio" name="us-cakupan" value="tab"' + (cakAwal === 'tab' ? ' checked' : '') + (jumlahTab ? '' : ' disabled') + '><span class="us-pilih-kartu"><span class="us-pilih-teks"><b>Hanya tab ' + esc(labelTab(tabAktif())) + '</b><small>' + jumlahTab + ' soal pada tab yang sedang dibuka</small></span></span></label></div>' +
       '<div class="us-status" id="us-status" aria-live="polite"></div>' +
-      '<div class="us-aksi"><button type="button" class="us-btn us-batal" id="us-batal">Batal</button><button type="button" class="us-btn us-unduh ' + (pdf ? 'us-pdf' : 'us-word') + '" id="us-unduh"><span>Unduh ' + (pdf ? 'PDF' : 'Word') + '</span></button></div></div>';
+      (pdf ? '<p class="us-catatan">PDF dibuat lewat dialog cetak browser: pilih <b>Simpan sebagai PDF</b> pada bagian Tujuan. Teks bisa disalin dan gambar tetap tajam.</p>' : '') +
+      '<div class="us-aksi"><button type="button" class="us-btn us-batal" id="us-batal">Batal</button><button type="button" class="us-btn us-unduh ' + (pdf ? 'us-pdf' : 'us-word') + '" id="us-unduh"><span>Unduh ' + (pdf ? 'PDF' : 'Word') + '</span></button></div>' +
+      (pdf ? '<button type="button" class="us-lama" id="us-lama">Cara lama: langsung unduh berkas PDF (halaman berupa gambar, teks tidak bisa disalin)</button>' : '') + '</div>';
     document.body.appendChild(lap);
     $('us-tutup').onclick = tutupDialog; $('us-batal').onclick = tutupDialog;
     lap.addEventListener('mousedown', (e) => { if (e.target === lap) tutupDialog(); });
     document.addEventListener('keydown', tombolEsc, true);
-    $('us-unduh').onclick = () => {
+    const jalankan = (cara) => {
       const isi = (lap.querySelector('input[name="us-isi"]:checked') || {}).value || 'soal';
       const cakupan = (lap.querySelector('input[name="us-cakupan"]:checked') || {}).value || 'semua';
       simpanPilihan({ isi, cakupan });
-      unduh(format, { isi, cakupan });
+      unduh(format, cara ? { isi, cakupan, cara } : { isi, cakupan });
     };
+    $('us-unduh').onclick = () => jalankan('');
+    if ($('us-lama')) $('us-lama').onclick = () => jalankan('lama');
     setTimeout(() => { const f = lap.querySelector('input[name="us-isi"]:checked'); if (f) f.focus(); }, 30);
   }
 
@@ -656,7 +840,14 @@ const UnduhSoal = (() => {
     try {
       const info = infoDokumen(daftar, opsi);
       lapor('Menyiapkan dokumen...');
-      const hasil = format === 'pdf' ? await buatPdf(daftar, info, lapor) : await buatDocx(daftar, info, lapor);
+      const caraLama = format === 'pdf' && (opsi.cara === 'lama' || perluCaraLama());
+      const hasil = format === 'pdf' ? (caraLama ? await buatPdf(daftar, info, lapor) : await buatPdfTeks(daftar, info, lapor)) : await buatDocx(daftar, info, lapor);
+      if (hasil.cetak) { // v43z411: PDF teks asli dicetak browser; berkasnya disimpan lewat dialog cetak
+        toast('Dialog cetak dibuka. Pilih "Simpan sebagai PDF" pada bagian Tujuan untuk menyimpan.', 'info');
+        if (hasil.gagalGambar) toast(hasil.gagalGambar + ' gambar tidak dapat dimuat (diganti keterangan). Gambar tetap ada di aplikasi.', 'info');
+        sibuk = false; tutupDialog(); return;
+      }
+      if (format === 'pdf' && !opsi.cara && caraLama) toast('Perangkat ini memakai PDF cara lama (teks berupa gambar).', 'info');
       const nama = bersihNama('Soal ' + info.judul + (info.kunci ? ' - dengan Pembahasan' : ' - Soal Saja')) + (format === 'pdf' ? '.pdf' : '.docx');
       unduhBlobBerkas_(hasil.blob, nama);
       toast((format === 'pdf' ? 'PDF' : 'Dokumen Word') + ' berhasil dibuat: ' + daftar.length + ' soal.', 'success');
@@ -674,5 +865,5 @@ const UnduhSoal = (() => {
     }
   }
 
-  return { buka, unduh, _uji: { modelSoal, htmlDokumen, infoDokumen, buatDocx, buatPdf, latexKeOmml, siapkanArea, ambilDaftar } };
+  return { buka, unduh, _uji: { tingkatkanGambarWord, tandaiKartuPanjang, modelSoal, htmlDokumen, infoDokumen, buatDocx, buatPdf, buatPdfTeks, siapkanBingkaiCetak, urutanSumberGambar, latexKeOmml, siapkanArea, ambilDaftar } };
 })();
