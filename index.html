@@ -98,6 +98,7 @@
 <link rel="stylesheet" href="sertifikat-mewah.css?v=5">
 <link rel="stylesheet" href="mulai-simulasi.css?v=1">
 <link rel="stylesheet" href="bank-soal-mewah.css?v=2">
+<link rel="stylesheet" href="unduh-soal.css?v=1">
 <!-- Font Awesome: ikon sidebar & tombol (gaya dashboard modern) -->
 <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'">
 <!-- KaTeX: render persamaan matematika (LaTeX) di dalam soal -->
@@ -620,6 +621,16 @@
                 </label>
               </div>
               <input type="file" id="input-import-soal-docx" accept=".docx" class="hidden" onchange="Guru.importSoalDariDocx(event)">
+            </div>
+            <!-- v43z409: unduh soal sebagai PDF / Word (dialog memilih: soal saja, atau soal + kunci & pembahasan) -->
+            <div class="aksi-card us-kartu" id="us-kartu">
+              <div class="aksi-card-ico">⬇</div>
+              <div class="aksi-card-judul">Unduh Soal</div>
+              <div class="aksi-card-desc">Simpan soal Mapel ini sebagai PDF atau Word. Pilih: soal saja, atau lengkap dengan kunci &amp; pembahasan.</div>
+              <div class="us-ikon-baris">
+                <button type="button" class="us-ikon us-pdf" data-no-ikon="1" aria-label="Unduh soal sebagai PDF" onclick="UnduhSoal.buka('pdf')"><span class="us-tip" role="tooltip">Unduh PDF</span></button>
+                <button type="button" class="us-ikon us-word" data-no-ikon="1" aria-label="Unduh soal sebagai Word (.docx)" onclick="UnduhSoal.buka('word')"><span class="us-tip" role="tooltip">Unduh Word (.docx)</span></button>
+              </div>
             </div>
             <!-- Paket survei (Survei Karakter / Sulingjar) menyatu dengan soal kategori ini -->
             <div id="paket-survei-cards" style="display:contents"></div>
@@ -2442,7 +2453,7 @@
 </div>
 
 <script src="config.js"></script>
-<script src="app.js?v=170"></script>
+<script src="app.js?v=171"></script>
 <script src="filter-pemantauan.js?v=1"></script>
 <script src="filter-siswa-mewah.js?v=5"></script>
 <script src="filter-semua-mewah.js?v=2"></script>
@@ -2487,7 +2498,8 @@
 <script src="saran.js?v=3"></script>
 <script src="pengumuman.js?v=6"></script>
 <script src="pdf-susun.js?v=11"></script>
-<script src="unduh-pembahasan.js?v=20"></script>
+<script src="unduh-pembahasan.js?v=21"></script>
+<script src="unduh-soal.js?v=1"></script>
 <script src="unduh-pembahasan-portal.js?v=7"></script>
 <script src="tombol-aksi-siswa.js?v=2"></script>
 <script src="pdf-guru-rapi.js?v=13"></script>

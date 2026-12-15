@@ -1,0 +1,1031 @@
+diff -ruN -x node_modules -x '*.zip' /home/claude/asli409/BACA_DULU_v43z409.txt /home/claude/src/BACA_DULU_v43z409.txt
+--- /home/claude/asli409/BACA_DULU_v43z409.txt	1970-01-01 08:00:00.000000000 +0800
++++ /home/claude/src/BACA_DULU_v43z409.txt	2026-12-15 11:35:10.534509870 +0800
+@@ -0,0 +1,6 @@
++PERUBAHAN v43z409 (lanjutan v43z408). Tanpa SQL, server tidak berubah.
++1) Tombol Hapus di galeri Gambar Soal tidak lagi terpotong.
++2) Kartu baru "Unduh Soal" di Kelola Soal: ikon PDF dan Word (petunjuk saat disorot). Pilihan: soal saja, atau soal + kunci & pembahasan.
++BERKAS BERUBAH: app.js, index.html, sw.js, unduh-pembahasan.js
++BARU: unduh-soal.js, unduh-soal.css, tests/unduh-soal.test.mjs, CATATAN_v43z409.md, BACA_DULU_v43z409.txt
++WEB: unggah berkas di atas, tunggu Actions hijau, Ctrl+Shift+R.
+diff -ruN -x node_modules -x '*.zip' /home/claude/asli409/CATATAN_v43z409.md /home/claude/src/CATATAN_v43z409.md
+--- /home/claude/asli409/CATATAN_v43z409.md	1970-01-01 08:00:00.000000000 +0800
++++ /home/claude/src/CATATAN_v43z409.md	2026-12-15 14:38:07.620550930 +0800
+@@ -0,0 +1,21 @@
++# v43z409 — Tombol Hapus galeri tidak terpotong + Unduh Soal (PDF & Word) di Kelola Soal
++
++## 1. Tombol Hapus kepotong (galeri Gambar Soal)
++Penyebab: gaya tombol mewah (.tm) menambah medali ikon + padding lebar pada tombol kecil, sedangkan kartu galeri hanya 150 px.
++Perbaikan (app.js, Guru.pasangCssGaleri_): kartu 172 px, baris Ganti/Hapus dan ← → memakai grid sama lebar, medali ikon disembunyikan, selektor berspesifisitas tinggi supaya tidak kalah dari tombol.css. Teruji di Chrome: teks "Hapus" tampil penuh.
++
++## 2. Unduh Soal (kartu baru di Kelola Soal)
++- Kartu "Unduh Soal": dua tombol ikon timbul, PDF (merah) dan Word (biru). Disorot/difokus muncul petunjuk "Unduh PDF" / "Unduh Word (.docx)".
++- Klik -> dialog pilihan:
++  * Isi: "Soal saja" atau "Soal + kunci & pembahasan" (kunci ditandai hijau, ada kotak Pembahasan).
++  * Cakupan: semua tipe soal Mapel ini, atau hanya tab tipe yang sedang dibuka. Pilihan terakhir diingat di browser.
++- Hanya soal aktif, dikelompokkan per tipe dengan petunjuk pengerjaan.
++- PDF: mesin yang sama dengan PDF pembahasan siswa (html2pdf + PdfSusun): kartu soal tidak terbelah di tengah, rumus & gambar tampil, nomor halaman.
++- Word (.docx asli, JSZip): kop berlogo, tabel info, soal bernomor, pilihan, tabel menjodohkan, kotak jawaban essay, pembahasan berkotak. Rumus menjadi persamaan Word (OMML) yang bisa diedit; gambar tertanam; footer "Halaman x dari y".
++- Mode "Soal saja" kini punya kotak isian Nama, Kelas, Tanggal (PDF & Word); PDF >120 soal di HP meminta konfirmasi.
++- Tombol ikon PDF/Word bergaya "midnight & emas": ubin biru malam, cincin emas berputar, cahaya berwarna berdenyut di balik ikon, kilau berkala, mengapung, tooltip emas (mati otomatis bila perangkat memilih "kurangi gerakan").
++- Berkas: unduh-soal.js, unduh-soal.css (baru); index.html (kartu, link/skrip, app.js?v=171, unduh-pembahasan.js?v=21); unduh-pembahasan.js (hanya membuka objek _dalam); sw.js (hp434); app.js; tests/unduh-soal.test.mjs.
++- SERVER: tidak berubah. Tanpa SQL.
++
++## Catatan uji
++Diuji di Chrome headless: dialog, PDF (dua mode), Word (dua mode); .docx valid (XML lengkap, terbaca python-docx & LibreOffice). Persamaan Word hanya diperiksa strukturnya (LibreOffice di lingkungan uji tak punya modul Math): mohon cek sekali di Microsoft Word.
+diff -ruN -x node_modules -x '*.zip' /home/claude/asli409/app.js /home/claude/src/app.js
+--- /home/claude/asli409/app.js	2026-12-14 22:00:50.000000000 +0800
++++ /home/claude/src/app.js	2026-12-15 05:37:22.766987958 +0800
+@@ -6508,21 +6508,28 @@
+ 
+   // v43z408: gaya galeri dipasang dari sini supaya tampilan benar walau style.css di situs belum yang terbaru.
+   pasangCssGaleri_() {
+-    if (document.getElementById('css-galeri-gambar-soal')) return;
+-    const st = document.createElement('style');
+-    st.id = 'css-galeri-gambar-soal';
++    // v43z409: gaya tombol mewah (.tm) menambah medali ikon + padding lebar sehingga "Hapus" terpotong di kartu sempit.
++    // Aturan di bawah memakai spesifisitas lebih tinggi: kartu 170 px, dua tombol sama lebar (grid), medali ikon disembunyikan.
++    const NB = ':not(#_):not(#__):not(#___):not(#____)';
++    const G = '#soal-gambar-galeri';
++    const st0 = document.getElementById('css-galeri-gambar-soal');
++    if (st0 && st0.getAttribute('data-v') === '409') return;
++    const st = st0 || document.createElement('style');
++    st.id = 'css-galeri-gambar-soal'; st.setAttribute('data-v', '409');
+     st.textContent =
+-      '#soal-gambar-galeri{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:.6rem;max-width:100%}' +
+-      '#soal-gambar-galeri .soal-galeri-item{position:relative;box-sizing:border-box;width:150px;max-width:100%;border:1px solid var(--c-line,#d8dee9);border-radius:10px;padding:.35rem;background:#fff;overflow:hidden}' +
+-      '#soal-gambar-galeri .soal-galeri-item img{display:block;width:100%;max-width:100%;height:110px;min-width:0;margin:0;object-fit:contain;background:#f1f5f9;border-radius:6px}' +
+-      '#soal-gambar-galeri .soal-galeri-no{position:absolute;top:6px;left:6px;z-index:1;background:#1e3a8a;color:#fff;border-radius:999px;font-size:.68rem;min-width:1.2rem;height:1.2rem;line-height:1.2rem;text-align:center}' +
+-      '#soal-gambar-galeri .soal-galeri-aksi{display:flex;gap:.3rem;margin-top:.35rem}' +
+-      '#soal-gambar-galeri .soal-galeri-aksi button{flex:1;padding:.25rem .3rem;font-size:.74rem}' +
+-      '#soal-gambar-galeri .soal-galeri-urut{display:flex;align-items:center;gap:.3rem;margin-top:.3rem}' +
+-      '#soal-gambar-galeri .soal-galeri-urut span{flex:1;text-align:center;font-size:.68rem;color:#64748b}' +
+-      '#soal-gambar-galeri .soal-galeri-urut button{padding:.2rem .5rem;font-size:.8rem;line-height:1}' +
+-      '#soal-gambar-galeri .soal-galeri-urut button:disabled{opacity:.35;cursor:default}';
+-    document.head.appendChild(st);
++      G + '{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:.6rem;max-width:100%}' +
++      G + ' .soal-galeri-item{position:relative;box-sizing:border-box;width:172px;max-width:100%;border:1px solid var(--c-line,#d8dee9);border-radius:12px;padding:.4rem;background:#fff;overflow:hidden;box-shadow:0 6px 14px -10px rgba(18,42,82,.5)}' +
++      G + ' .soal-galeri-item img{display:block;width:100%;max-width:100%;height:110px;min-width:0;margin:0;object-fit:contain;background:#f1f5f9;border-radius:6px}' +
++      G + ' .soal-galeri-no{position:absolute;top:8px;left:8px;z-index:1;background:#1e3a8a;color:#fff;border-radius:999px;font-size:.68rem;min-width:1.2rem;height:1.2rem;line-height:1.2rem;text-align:center}' +
++      G + ' .soal-galeri-aksi' + NB + '{display:grid;grid-template-columns:1fr 1fr;gap:.35rem;margin-top:.4rem}' +
++      G + ' .soal-galeri-urut' + NB + '{display:grid;grid-template-columns:2.4rem 1fr 2.4rem;align-items:center;gap:.3rem;margin-top:.35rem}' +
++      G + ' .soal-galeri-urut span{text-align:center;font-size:.68rem;color:#64748b}' +
++      G + ' .soal-galeri-aksi button' + NB + ',' + G + ' .soal-galeri-urut button' + NB + '{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:100%;min-width:0;max-width:100%;min-height:34px;margin:0;padding:0 .25rem;gap:0;font-size:.78rem;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:clip}' +
++      G + ' .soal-galeri-aksi button > i' + NB + ',' + G + ' .soal-galeri-urut button > i' + NB + '{display:none}' +
++      G + ' .soal-galeri-urut button' + NB + '{font-size:.95rem}' +
++      G + ' .soal-galeri-aksi button' + NB + '::before,' + G + ' .soal-galeri-aksi button' + NB + '::after{display:none}' +
++      G + ' .soal-galeri-urut button:disabled' + NB + '{opacity:.35;cursor:default}';
++    if (!st.parentNode) document.head.appendChild(st);
+   },
+ 
+   // v43z408: geser urutan gambar (arah -1 = ke kiri/awal, +1 = ke kanan/akhir). Urutan ini dipakai saat soal disimpan.
+diff -ruN -x node_modules -x '*.zip' /home/claude/asli409/index.html /home/claude/src/index.html
+--- /home/claude/asli409/index.html	2026-12-14 22:00:50.000000000 +0800
++++ /home/claude/src/index.html	2026-12-15 05:45:37.674478690 +0800
+@@ -98,6 +98,7 @@
+ <link rel="stylesheet" href="sertifikat-mewah.css?v=5">
+ <link rel="stylesheet" href="mulai-simulasi.css?v=1">
+ <link rel="stylesheet" href="bank-soal-mewah.css?v=2">
++<link rel="stylesheet" href="unduh-soal.css?v=1">
+ <!-- Font Awesome: ikon sidebar & tombol (gaya dashboard modern) -->
+ <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'">
+ <!-- KaTeX: render persamaan matematika (LaTeX) di dalam soal -->
+@@ -621,6 +622,16 @@
+               </div>
+               <input type="file" id="input-import-soal-docx" accept=".docx" class="hidden" onchange="Guru.importSoalDariDocx(event)">
+             </div>
++            <!-- v43z409: unduh soal sebagai PDF / Word (dialog memilih: soal saja, atau soal + kunci & pembahasan) -->
++            <div class="aksi-card us-kartu" id="us-kartu">
++              <div class="aksi-card-ico">⬇</div>
++              <div class="aksi-card-judul">Unduh Soal</div>
++              <div class="aksi-card-desc">Simpan soal Mapel ini sebagai PDF atau Word. Pilih: soal saja, atau lengkap dengan kunci &amp; pembahasan.</div>
++              <div class="us-ikon-baris">
++                <button type="button" class="us-ikon us-pdf" data-no-ikon="1" aria-label="Unduh soal sebagai PDF" onclick="UnduhSoal.buka('pdf')"><span class="us-tip" role="tooltip">Unduh PDF</span></button>
++                <button type="button" class="us-ikon us-word" data-no-ikon="1" aria-label="Unduh soal sebagai Word (.docx)" onclick="UnduhSoal.buka('word')"><span class="us-tip" role="tooltip">Unduh Word (.docx)</span></button>
++              </div>
++            </div>
+             <!-- Paket survei (Survei Karakter / Sulingjar) menyatu dengan soal kategori ini -->
+             <div id="paket-survei-cards" style="display:contents"></div>
+           </div>
+@@ -2442,7 +2453,7 @@
+ </div>
+ 
+ <script src="config.js"></script>
+-<script src="app.js?v=170"></script>
++<script src="app.js?v=171"></script>
+ <script src="filter-pemantauan.js?v=1"></script>
+ <script src="filter-siswa-mewah.js?v=5"></script>
+ <script src="filter-semua-mewah.js?v=2"></script>
+@@ -2487,7 +2498,8 @@
+ <script src="saran.js?v=3"></script>
+ <script src="pengumuman.js?v=6"></script>
+ <script src="pdf-susun.js?v=11"></script>
+-<script src="unduh-pembahasan.js?v=20"></script>
++<script src="unduh-pembahasan.js?v=21"></script>
++<script src="unduh-soal.js?v=1"></script>
+ <script src="unduh-pembahasan-portal.js?v=7"></script>
+ <script src="tombol-aksi-siswa.js?v=2"></script>
+ <script src="pdf-guru-rapi.js?v=13"></script>
+diff -ruN -x node_modules -x '*.zip' /home/claude/asli409/sw.js /home/claude/src/sw.js
+--- /home/claude/asli409/sw.js	2026-12-14 22:00:50.000000000 +0800
++++ /home/claude/src/sw.js	2026-12-15 05:43:14.879116649 +0800
+@@ -8,7 +8,7 @@
+      supaya soal, nilai, dan jawaban ujian selalu langsung dari server.
+    Setelah mengganti file aplikasi, naikkan angka VERSI di bawah ini.
+    ============================================================================ */
+-const VERSI = 'spendaser-v2-hp433';
++const VERSI = 'spendaser-v2-hp434';
+ const CACHE_APP = VERSI + '-app';
+ const CACHE_CDN = VERSI + '-cdn';
+ 
+@@ -17,7 +17,7 @@
+   'style.css', 'anbk.css', 'mobile.css', 'tombol.css', 'hasil-mewah.css', 'popup-blokir.css', 'siswa-mewah.css', 'foto-di-ikon.css', 'pesan-dashboard.css', 'saran.css', 'siswa-halaman.css', 'pengumuman.css', 'unduh-pembahasan.css', 'unduh-pembahasan-hidup.css', 'unduh-pembahasan-portal.css', 'tombol-aksi-siswa.css', 'tombol-aksi-siswa.js', 'pdf-guru-rapi.css', 'gulir-kanan.css', 'pratinjau-gulir.css', 'pratinjau-gulir.js', 'ujian-modal.css', 'ujian-modal.js', 'memuat-mewah.css', 'survei-petunjuk.css', 'proses-mewah.css', 'dialog-mewah.css', 'blokir-mewah.css', 'blokir-bahaya.css', 'modal-mewah.css', 'rekap-hp.css', 'rapikan-hp.css', 'filter-siswa-mewah.css', 'filter-siswa-mewah.js', 'filter-semua-mewah.js', 'tombol-semua-mewah.css', 'tombol-semua-mewah.js', 'info-ikon.css', 'menu-siswa.css', 'dashboard-hp.css', 'bilah-guru.css', 'nama-guru-mewah.css', 'keterangan-mewah.css', 'kunci-perangkat-hp.css', 'alasan-blokir.css', 'naik-kelas.css', 'naik-kelas.js', 'arsip-kelas.css', 'arsip-kelas.js', 'nonaktif-siswa.css', 'nonaktif-siswa.js', 'sampah-siswa.css', 'sampah-siswa.js', 'nonaktif-ujian.css', 'nonaktif-ujian.js', 'materi.css', 'materi.js', 'jejak-materi.css', 'jejak-materi.js', 'pemeliharaan.css', 'pemeliharaan.js', 'hapus-ganda.js', 'migrasi.js', 'notif-mewah.js', 'notif-mewah.css', 'proses-mewah.js', 'info-ikon.js', 'alasan-blokir.js', 'muat-popup.js', 'menu-siswa.js',
+   'app.js', 'anbk.js', 'peringatan-cepat.js', 'survei.js', 'kunci-ujian.js', 'gangguan-berulang.js', 'leaderboard.js', 'lb-kecuali.js', 'lb-kecuali.css', 'lb-kecuali-siswa.js', 'lb-kecuali-siswa.css', 'leaderboard-survei.js',
+   'analisis-materi.js', 'perkembangan.js', 'hasil-tes.js', 'rekap-ikut.js', 'laporan-pdf.js', 'token-siswa.js', 'portal-siswa.js', 'latihan.js', 'latihan-guru.js', 'latihan-akses.js', 'latihan-akses.css', 'sertifikat.js', 'sertifikat-lokal.js', 'sertifikat-gambar.js', 'sertifikat-pdf.js', 'sertifikat-font.js', 'sertifikat.css', 'sertifikat-mewah.css', 'analisis-latihan.js', 'tombol-kembali.js',
+-  'foto-profil.js', 'tombol.js', 'hasil-mewah.js', 'popup-blokir.js', 'cepat-keputusan.js', 'cepat-keputusan.css', 'siswa-mewah.js', 'foto-di-ikon.js', 'pesan-dashboard.js', 'saran.js', 'pengumuman.js', 'pdf-susun.js', 'unduh-pembahasan.js', 'unduh-pembahasan-portal.js', 'pdf-guru-rapi.js', 'filter-pemantauan.js', 'filter-pemantauan.css', 'gulir-kanan.js', 'picker-otomatis.js', 'memuat-mewah.js', 'pwa.js', 'logo-berganti.css', 'favicon-berganti.js', 'mulai-simulasi.js', 'ikut-ujian.js', 'ikut-ujian.css', 'mulai-simulasi.css', 'bank-soal-mewah.css',
++  'foto-profil.js', 'tombol.js', 'hasil-mewah.js', 'popup-blokir.js', 'cepat-keputusan.js', 'cepat-keputusan.css', 'siswa-mewah.js', 'foto-di-ikon.js', 'pesan-dashboard.js', 'saran.js', 'pengumuman.js', 'pdf-susun.js', 'unduh-pembahasan.js', 'unduh-pembahasan-portal.js', 'pdf-guru-rapi.js', 'filter-pemantauan.js', 'filter-pemantauan.css', 'gulir-kanan.js', 'picker-otomatis.js', 'memuat-mewah.js', 'pwa.js', 'logo-berganti.css', 'favicon-berganti.js', 'mulai-simulasi.js', 'ikut-ujian.js', 'ikut-ujian.css', 'mulai-simulasi.css', 'bank-soal-mewah.css', 'unduh-soal.css', 'unduh-soal.js',
+   'icons/tutwuri.png', 'icons/smpn2.png', 'icons/favicon.ico',
+   'icons/logo-test-192.png', 'icons/logo-test-512.png', 'icons/apple-touch-icon.png'
+ ];
+diff -ruN -x node_modules -x '*.zip' /home/claude/asli409/tests/unduh-soal.test.mjs /home/claude/src/tests/unduh-soal.test.mjs
+--- /home/claude/asli409/tests/unduh-soal.test.mjs	1970-01-01 08:00:00.000000000 +0800
++++ /home/claude/src/tests/unduh-soal.test.mjs	2026-12-15 11:35:10.386223641 +0800
+@@ -0,0 +1,12 @@
++// Tes v43z409: Unduh Soal (PDF/Word) + perbaikan tombol Hapus galeri. Jalankan: node tests/unduh-soal.test.mjs
++import fs from 'fs'; import assert from 'assert';
++const rd = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
++const html = rd('index.html'), js = rd('unduh-soal.js'), app = rd('app.js'), sw = rd('sw.js'), pemb = rd('unduh-pembahasan.js');
++let n = 0; const tes = (t, f) => { f(); n++; console.log('  ok  ' + t); };
++tes('kartu Unduh Soal punya tombol PDF & Word tanpa ikon otomatis', () => { assert.ok(/id="us-kartu"/.test(html) && /UnduhSoal\.buka\('pdf'\)/.test(html) && /UnduhSoal\.buka\('word'\)/.test(html) && (html.match(/data-no-ikon="1" aria-label/g) || []).length === 2); });
++tes('petunjuk saat disorot', () => { assert.ok(/Unduh PDF<\/span>/.test(html) && /Unduh Word \(\.docx\)<\/span>/.test(html)); });
++tes('skrip & css dimuat dan di-cache', () => { assert.ok(/unduh-soal\.js/.test(html) && /unduh-soal\.css/.test(html) && /unduh-soal\.js/.test(sw) && /unduh-soal\.css/.test(sw)); });
++tes('mesin PDF dibuka dari unduh-pembahasan', () => { assert.ok(/_dalam/.test(pemb) && /UnduhPembahasan\._dalam/.test(js)); });
++tes('dua pilihan isi: soal saja / soal + pembahasan', () => { assert.ok(/value="soal"/.test(js) && /value="pembahasan"/.test(js)); });
++tes('galeri: Hapus tidak terpotong (grid + spesifisitas tinggi)', () => { assert.ok(/'409'/.test(app) && /grid-template-columns:1fr 1fr/.test(app) && /:not\(#____\)/.test(app)); });
++console.log(n + ' tes (v43z409) lulus');
+diff -ruN -x node_modules -x '*.zip' /home/claude/asli409/unduh-pembahasan.js /home/claude/src/unduh-pembahasan.js
+--- /home/claude/asli409/unduh-pembahasan.js	2026-12-13 09:02:52.000000000 +0800
++++ /home/claude/src/unduh-pembahasan.js	2026-12-15 05:39:30.245259712 +0800
+@@ -622,5 +622,11 @@
+     return hasil;
+   };
+ 
+-  return { unduh, segarkan };
++  // v43z409: bagian dalam dibuka agar unduh-soal.js (PDF soal guru) memakai mesin PDF yang sama (tanpa menyalin kode).
++  const _dalam = {
++    muatH2P, sematkanGambar_, cariPotong_, profilUnduh_, buatPdfPintar_, namaSekolah, namaBerkas,
++    setProfil: (p) => { profAktif_ = p; },
++    alasan: () => alasanCadangan_
++  };
++  return { unduh, segarkan, _dalam };
+ })();
+diff -ruN -x node_modules -x '*.zip' /home/claude/asli409/unduh-soal.css /home/claude/src/unduh-soal.css
+--- /home/claude/asli409/unduh-soal.css	1970-01-01 08:00:00.000000000 +0800
++++ /home/claude/src/unduh-soal.css	2026-12-15 14:37:11.555163248 +0800
+@@ -0,0 +1,164 @@
++/* ============================================================================
++   v43z409 — UNDUH SOAL (PDF & Word): kartu di Kelola Soal, dialog pilihan, dan gaya dokumen PDF.
++   Hanya tampilan. Rollback: hapus <link> unduh-soal.css dan kartu #us-kartu di index.html.
++   ============================================================================ */
++
++/* ---------------------------------------------------------------------------
++   A. KARTU "Unduh Soal" di Kelola Soal (dua tombol ikon timbul + petunjuk saat disorot)
++   --------------------------------------------------------------------------- */
++#guru-portal #kelola-soal-view .aksi-card.us-kartu:not(#_):not(#__) {
++  --g: #c0392b; cursor: default; overflow: visible;
++  --gl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2314284a'%3E%3Cpath d='M10.5 4h3v8h3.2L12 17.2 7.3 12h3.2z M5 19h14v2H5z'/%3E%3C/svg%3E");
++}
++#guru-portal #kelola-soal-view .aksi-card.us-kartu:hover:not(#_):not(#__) { transform: none; }
++#guru-portal #kelola-soal-view .aksi-card.us-kartu .aksi-card-ico:not(#_):not(#__)::before {
++  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath fill-rule='evenodd' d='M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M12 9h2v5.2l1.8-1.8 1.4 1.4L13 18l-4.2-4.2 1.4-1.4 1.8 1.8z'/%3E%3C/svg%3E");
++}
++#guru-portal #kelola-soal-view .aksi-card.us-kartu .aksi-card-ico:not(#_):not(#__) { --g: #b8860b; }
++.us-ikon-baris { display: flex; gap: 1.1rem; align-items: center; padding-top: 1.05rem; }
++@property --us-ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
++.us-ikon-baris .us-ikon {
++  position: relative; box-sizing: border-box; flex: none; width: 4.2rem; height: 4.2rem; margin: 0; padding: 0; cursor: pointer;
++  display: inline-flex; align-items: center; justify-content: center; border-radius: 20px; border: 2.5px solid transparent;
++  background: linear-gradient(160deg, #ffffff 0%, #fff8e8 100%) padding-box,
++              conic-gradient(from var(--us-ang), #f2c35b, var(--us-c1), #fff2c2, var(--us-c2), #f2c35b) border-box;
++  box-shadow: 0 10px 22px -8px var(--us-sh), 0 2px 6px rgba(15,42,82,.18);
++  animation: us-cincin 5s linear infinite, us-apung 3.2s ease-in-out infinite;
++  transition: transform .22s cubic-bezier(.3,1.5,.5,1), box-shadow .22s ease; -webkit-tap-highlight-color: transparent;
++}
++.us-ikon-baris .us-ikon.us-word { animation-delay: 0s, -1.6s; }
++.us-ikon-baris .us-ikon::before {
++  content: ""; width: 3rem; height: 3rem; background: var(--us-ikon) center / contain no-repeat; position: relative; z-index: 1;
++  filter: drop-shadow(0 3px 3px rgba(15,42,82,.25)); transition: transform .25s cubic-bezier(.3,1.6,.5,1);
++}
++.us-ikon-baris .us-ikon::after {
++  content: ""; position: absolute; inset: 0; border-radius: 17px; pointer-events: none; z-index: 2;
++  background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.95) 50%, transparent 65%) 220% 0 / 250% 100% no-repeat;
++  animation: us-kilau 3.6s ease-in-out infinite;
++}
++.us-ikon-baris .us-ikon.us-word::after { animation-delay: 1.2s; }
++@keyframes us-cincin { to { --us-ang: 360deg; } }
++@keyframes us-apung { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
++@keyframes us-kilau { 0% { background-position: 220% 0; } 45%, 100% { background-position: -120% 0; } }
++@keyframes us-denyut { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12) rotate(-3deg); } }
++.us-ikon-baris .us-ikon.us-pdf { --us-c1: #ff4b5c; --us-c2: #ff9a3c; --us-sh: rgba(255,75,92,.65); --us-ikon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff4b5c'/%3E%3Cstop offset='1' stop-color='%23ff9a3c'/%3E%3C/linearGradient%3E%3ClinearGradient id='p' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23eef1f7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M12 4h17l9 9v29a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z' fill='url(%23p)' stroke='%23c9d2e3' stroke-width='1.2'/%3E%3Cpath d='M29 4v7a2 2 0 0 0 2 2h7z' fill='%23ffd0c2'/%3E%3Crect x='3' y='21' width='30' height='15' rx='4' fill='url(%23a)'/%3E%3Ctext x='18' y='32' font-family='Arial,Helvetica,sans-serif' font-weight='900' font-size='11' fill='white' text-anchor='middle'%3EPDF%3C/text%3E%3Crect x='15' y='39' width='16' height='2' rx='1' fill='%23c9d2e3'/%3E%3Ccircle cx='38' cy='38' r='7' fill='%23f2c35b'/%3E%3Cpath d='M38 34v6m0 0l-2.6-2.6M38 40l2.6-2.6' stroke='white' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3C/svg%3E"); }
++.us-ikon-baris .us-ikon.us-word { --us-c1: #2f6bff; --us-c2: #27c4f5; --us-sh: rgba(47,107,255,.6); --us-ikon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232f6bff'/%3E%3Cstop offset='1' stop-color='%2327c4f5'/%3E%3C/linearGradient%3E%3ClinearGradient id='p' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23eef1f7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M12 4h17l9 9v29a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z' fill='url(%23p)' stroke='%23c9d2e3' stroke-width='1.2'/%3E%3Cpath d='M29 4v7a2 2 0 0 0 2 2h7z' fill='%23cfe3ff'/%3E%3Crect x='3' y='21' width='30' height='15' rx='4' fill='url(%23a)'/%3E%3Ctext x='18' y='32' font-family='Arial,Helvetica,sans-serif' font-weight='900' font-size='11' fill='white' text-anchor='middle'%3EDOC%3C/text%3E%3Crect x='15' y='39' width='16' height='2' rx='1' fill='%23c9d2e3'/%3E%3Ccircle cx='38' cy='38' r='7' fill='%23f2c35b'/%3E%3Cpath d='M38 34v6m0 0l-2.6-2.6M38 40l2.6-2.6' stroke='white' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3C/svg%3E"); }
++.us-ikon-baris .us-ikon:hover, .us-ikon-baris .us-ikon:focus-visible { animation-duration: 1.6s, 3.2s; transform: translateY(-5px) scale(1.07); box-shadow: 0 18px 28px -8px var(--us-sh), 0 0 0 5px rgba(242,195,91,.35); outline: none; }
++.us-ikon-baris .us-ikon:hover::before, .us-ikon-baris .us-ikon:focus-visible::before { animation: us-denyut .7s ease-in-out infinite; }
++.us-ikon-baris .us-ikon:active { transform: translateY(1px) scale(.96); transition-duration: .08s; }
++@media (prefers-reduced-motion: reduce) { .us-ikon-baris .us-ikon, .us-ikon-baris .us-ikon::after, .us-ikon-baris .us-ikon::before { animation: none !important; } }
++
++/* petunjuk saat disorot / difokus */
++.us-ikon-baris .us-ikon .us-tip {
++  position: absolute; z-index: 20; left: 50%; bottom: calc(100% + 14px); transform: translate(-50%, 6px); opacity: 0; visibility: hidden; pointer-events: none; white-space: nowrap;
++  padding: .42rem .8rem; border-radius: 10px; font-size: .76rem; font-weight: 700; letter-spacing: .01em; color: #fff3cc;
++  background: linear-gradient(180deg, #1d4577, #0f2a52); border: 1px solid #d9b45a; box-shadow: 0 10px 18px -8px rgba(15,42,82,.8), inset 0 1px 0 rgba(255,255,255,.2);
++  transition: opacity .16s ease, transform .16s ease, visibility .16s;
++}
++.us-ikon-baris .us-ikon .us-tip::after { content: ""; position: absolute; left: 50%; top: 100%; width: 10px; height: 10px; margin-top: -5px; transform: translateX(-50%) rotate(45deg); background: #0f2a52; border-right: 1px solid #d9b45a; border-bottom: 1px solid #d9b45a; }
++.us-ikon-baris .us-ikon:hover .us-tip, .us-ikon-baris .us-ikon:focus-visible .us-tip { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
++
++/* ---------------------------------------------------------------------------
++   B. DIALOG PILIHAN
++   --------------------------------------------------------------------------- */
++.us-lapisan { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(10,24,50,.58); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: us-masuk .18s ease; }
++@keyframes us-masuk { from { opacity: 0; } to { opacity: 1; } }
++@keyframes us-naik { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
++.us-dialog, .us-dialog * { box-sizing: border-box; }
++.us-dialog {
++  width: 100%; max-width: 520px; max-height: calc(100vh - 2rem); overflow: auto; padding: 1.3rem 1.3rem 1.2rem; color: #1b2433; font-family: inherit;
++  border-radius: 24px; border: 1.5px solid #d9b45a; animation: us-naik .22s ease;
++  background: radial-gradient(120% 60% at 100% 0%, rgba(242,195,91,.22), transparent 60%), linear-gradient(180deg, #fffefb 0%, #fbf6e9 100%);
++  box-shadow: 0 30px 60px -20px rgba(10,24,50,.8), 0 0 0 5px rgba(15,42,82,.9), 0 0 0 6.5px rgba(217,180,90,.7), inset 0 2px 0 rgba(255,255,255,.95);
++}
++.us-dlg-kepala { display: flex; align-items: center; gap: .9rem; margin-bottom: 1rem; padding-bottom: .9rem; border-bottom: 2px solid rgba(201,162,74,.45); }
++.us-dlg-ikon { flex: none; width: 3.2rem; height: 3.2rem; border-radius: 16px; background: linear-gradient(150deg, var(--us-a) 0%, var(--us-b) 48%, var(--us-c) 100%); border: 1.5px solid var(--us-bd); box-shadow: 0 5px 0 var(--us-d), 0 14px 18px -10px var(--us-sh), inset 0 2px 1px rgba(255,255,255,.75), inset 0 -5px 7px rgba(0,0,0,.22); position: relative; }
++.us-dlg-ikon::before { content: ""; position: absolute; inset: 0; background: var(--us-ikon) center / 64% no-repeat; filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
++.us-dlg-ikon.us-pdf, .us-unduh.us-pdf { --us-a: #ff9a8f; --us-b: #e0443b; --us-c: #a8201a; --us-d: #7e1510; --us-bd: #ffd0cb; --us-sh: rgba(198,40,40,.85); --us-ikon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff4b5c'/%3E%3Cstop offset='1' stop-color='%23ff9a3c'/%3E%3C/linearGradient%3E%3ClinearGradient id='p' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23eef1f7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M12 4h17l9 9v29a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z' fill='url(%23p)' stroke='%23c9d2e3' stroke-width='1.2'/%3E%3Cpath d='M29 4v7a2 2 0 0 0 2 2h7z' fill='%23ffd0c2'/%3E%3Crect x='3' y='21' width='30' height='15' rx='4' fill='url(%23a)'/%3E%3Ctext x='18' y='32' font-family='Arial,Helvetica,sans-serif' font-weight='900' font-size='11' fill='white' text-anchor='middle'%3EPDF%3C/text%3E%3Crect x='15' y='39' width='16' height='2' rx='1' fill='%23c9d2e3'/%3E%3Ccircle cx='38' cy='38' r='7' fill='%23f2c35b'/%3E%3Cpath d='M38 34v6m0 0l-2.6-2.6M38 40l2.6-2.6' stroke='white' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3C/svg%3E"); }
++.us-dlg-ikon.us-word, .us-unduh.us-word { --us-a: #8ec2ff; --us-b: #2f7be0; --us-c: #1546a0; --us-d: #0e3070; --us-bd: #cfe3ff; --us-sh: rgba(31,95,184,.85); --us-ikon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232f6bff'/%3E%3Cstop offset='1' stop-color='%2327c4f5'/%3E%3C/linearGradient%3E%3ClinearGradient id='p' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23eef1f7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M12 4h17l9 9v29a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z' fill='url(%23p)' stroke='%23c9d2e3' stroke-width='1.2'/%3E%3Cpath d='M29 4v7a2 2 0 0 0 2 2h7z' fill='%23cfe3ff'/%3E%3Crect x='3' y='21' width='30' height='15' rx='4' fill='url(%23a)'/%3E%3Ctext x='18' y='32' font-family='Arial,Helvetica,sans-serif' font-weight='900' font-size='11' fill='white' text-anchor='middle'%3EDOC%3C/text%3E%3Crect x='15' y='39' width='16' height='2' rx='1' fill='%23c9d2e3'/%3E%3Ccircle cx='38' cy='38' r='7' fill='%23f2c35b'/%3E%3Cpath d='M38 34v6m0 0l-2.6-2.6M38 40l2.6-2.6' stroke='white' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3C/svg%3E"); }
++.us-dlg-judul { flex: 1; min-width: 0; }
++.us-dlg-judul h3 { margin: 0; font-size: 1.12rem; line-height: 1.25; color: #14284a; font-weight: 800; }
++.us-dlg-judul p { margin: .15rem 0 0; font-size: .82rem; color: #5b6578; }
++.us-lapisan .us-tutup { flex: none; width: 2.2rem; height: 2.2rem; padding: 0; margin: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 1.3rem; line-height: 1; color: #8a6508; background: linear-gradient(180deg, #fff, #f6eee0); border: 1.5px solid #e3c377; box-shadow: 0 3px 0 #d3ad5c, inset 0 1px 0 #fff; }
++.us-lapisan .us-tutup:hover { background: linear-gradient(180deg, #fff, #ffe9ed); color: #b91c1c; }
++.us-grup { margin: 0 0 1rem; }
++.us-grup-judul { margin: 0 0 .45rem; font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #8a6508; }
++.us-pilih { display: block; position: relative; margin: 0 0 .5rem; cursor: pointer; font-weight: 400; }
++.us-pilih input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
++.us-pilih-kartu { display: flex; align-items: center; gap: .75rem; padding: .7rem .85rem; border-radius: 16px; border: 1.5px solid #e3d6b0; background: linear-gradient(180deg, #fff, #fbf8ee); box-shadow: 0 4px 0 #e6d9b3, 0 12px 16px -12px rgba(122,82,0,.6), inset 0 1px 0 #fff; transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease, background .14s ease; }
++.us-pilih:hover .us-pilih-kartu { transform: translateY(-2px); border-color: #d9b45a; }
++.us-pilih input:checked + .us-pilih-kartu { border-color: #c9962b; background: linear-gradient(180deg, #fffaf0, #fbefcb); box-shadow: 0 4px 0 #c9a24a, 0 14px 18px -12px rgba(150,100,0,.8), 0 0 0 3px rgba(242,195,91,.35), inset 0 1px 0 #fff; }
++.us-pilih input:focus-visible + .us-pilih-kartu { outline: 3px solid rgba(59,130,246,.55); outline-offset: 2px; }
++.us-pilih input:checked + .us-pilih-kartu::after { content: "\2713"; flex: none; width: 1.5rem; height: 1.5rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-size: .85rem; font-weight: 900; color: #fff; background: linear-gradient(180deg, #4ad08e, #158a56); box-shadow: 0 2px 0 #0b6944, inset 0 1px 0 rgba(255,255,255,.6); }
++.us-pilih.us-mati { opacity: .5; cursor: not-allowed; }
++.us-pilih.us-mati:hover .us-pilih-kartu { transform: none; border-color: #e3d6b0; }
++.us-pilih-ik { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 12px; background: linear-gradient(150deg, #5fa0ec, #1f5fa8); border: 1px solid rgba(255,255,255,.6); box-shadow: 0 3px 0 #14407a, inset 0 1px 0 rgba(255,255,255,.7); position: relative; }
++.us-pilih-ik::before { content: ""; position: absolute; inset: 0; background-position: center; background-repeat: no-repeat; background-size: 58%; filter: drop-shadow(0 1px 1px rgba(0,0,0,.4)); }
++.us-ik-soal::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath fill-rule='evenodd' d='M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M7 11h10v1.6H7z M7 14.5h10v1.6H7z M7 18h6v1.6H7z'/%3E%3C/svg%3E"); }
++.us-ik-kunci { background: linear-gradient(150deg, #f2c35b, #c98a0f); box-shadow: 0 3px 0 #8f6208, inset 0 1px 0 rgba(255,255,255,.7); }
++.us-ik-kunci::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M12 2a5 5 0 0 0-5 5c0 2 1.2 3.7 3 4.5V22l2-1.6 2 1.6v-3l-1.5-1.2L14 16l-1.5-1.3L14 13.4V11.5A5 5 0 0 0 12 2zm0 3a1.6 1.6 0 1 1 0 3.2A1.6 1.6 0 0 1 12 5z'/%3E%3C/svg%3E"); }
++.us-pilih-teks { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .12rem; }
++.us-pilih-teks b { font-size: .92rem; color: #14284a; }
++.us-pilih-teks small { font-size: .76rem; line-height: 1.35; color: #5b6578; }
++.us-pilih.us-kecil .us-pilih-kartu { padding: .55rem .85rem; }
++.us-status { min-height: 0; margin: 0 0 .7rem; font-size: .82rem; color: #0f2a52; text-align: center; }
++.us-status.aktif { padding: .55rem .8rem; border-radius: 12px; background: #eaf2ff; border: 1px solid #b7d0f5; font-weight: 600; }
++.us-aksi { display: flex; gap: .7rem; justify-content: flex-end; }
++.us-lapisan .us-btn { box-sizing: border-box; margin: 0; min-height: 46px; padding: 0 1.4rem; border-radius: 14px; font-size: .9rem; font-weight: 800; letter-spacing: .01em; cursor: pointer; transition: transform .14s ease, box-shadow .14s ease, filter .14s ease; }
++.us-lapisan .us-batal { color: #14284a; background: linear-gradient(180deg, #fff, #f6eee0); border: 1.5px solid #e3c377; box-shadow: 0 4px 0 #d3ad5c, inset 0 1px 0 #fff; }
++.us-lapisan .us-batal:hover { background: linear-gradient(180deg, #fff, #fff1cf); }
++.us-lapisan .us-unduh { min-width: 9.5rem; color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.35); border: 1.5px solid var(--us-bd); background: linear-gradient(180deg, var(--us-a), var(--us-b) 55%, var(--us-c)); box-shadow: 0 5px 0 var(--us-d), 0 16px 20px -12px var(--us-sh), inset 0 1px 0 rgba(255,255,255,.65); }
++.us-lapisan .us-unduh:hover:not(:disabled), .us-lapisan .us-batal:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.05); }
++.us-lapisan .us-unduh:active:not(:disabled), .us-lapisan .us-batal:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--us-d, #d3ad5c); }
++.us-lapisan .us-btn:disabled { opacity: .6; cursor: progress; }
++.us-lapisan.sibuk .us-unduh span::after { content: ""; display: inline-block; width: .9em; height: .9em; margin-left: .55rem; vertical-align: -.12em; border: 2px solid rgba(255,255,255,.55); border-top-color: #fff; border-radius: 50%; animation: us-putar .8s linear infinite; }
++@keyframes us-putar { to { transform: rotate(360deg); } }
++@media (max-width: 520px) { .us-dialog { padding: 1.05rem 1rem; border-radius: 20px; } .us-ikon-baris .us-ikon .us-tip { white-space: normal; width: max-content; max-width: 11rem; text-align: center; } }
++@media (prefers-reduced-motion: reduce) { .us-lapisan, .us-dialog, .us-lapisan.sibuk .us-unduh span::after { animation: none; } }
++
++/* ---------------------------------------------------------------------------
++   C. DOKUMEN PDF (tambahan atas gaya #up-area milik unduh-pembahasan.css)
++   --------------------------------------------------------------------------- */
++#up-area .us-tipe { color: #0f2a52; border-color: #9fb3d1; background: #eef3fb; }
++#up-area .us-petunjuk { margin: 0 0 2.5mm; font-size: 8.5pt; font-style: italic; color: #555f6e; text-align: center; }
++#up-area .us-media { margin: 1mm 0 2mm; padding: 1.2mm 2.4mm; font-size: 8.5pt; color: #555f6e; background: #f3f5f9; border: .3mm dashed #b9bec6; border-radius: 1.2mm; }
++#up-area .us-kunci { display: inline-block; margin: 2mm 0 0; padding: .8mm 3.2mm; font-size: 9pt; color: #15803d; background: #e6f4ea; border: .3mm solid #15803d; border-radius: 99px; }
++#up-area .us-kunci b { font-size: 10pt; }
++#up-area .us-jawab { min-height: 24mm; margin: 1mm 0 0; padding: 1.5mm 2.4mm; border: .3mm dashed #9aa5b5; border-radius: 1.2mm; background: #fff; }
++#up-area .us-jodoh { width: 100%; margin: 0 0 1.6mm; border-collapse: collapse; font-size: 9pt; }
++#up-area .us-jodoh th { padding: 1.2mm 2.4mm; text-align: left; font-size: 8pt; letter-spacing: .04em; color: #0f2a52; background: #eef3fb; border: .3mm solid #cfd6e0; }
++#up-area .us-jodoh td { padding: 1.6mm 2.4mm; vertical-align: middle; border: .3mm solid #cfd6e0; }
++#up-area .us-jodoh .us-no { width: 9mm; text-align: center; font-weight: 700; }
++#up-area .us-jodoh .us-jwb { width: 58mm; }
++#up-area .us-jodoh .us-jwb-kunci { background: #e6f4ea; color: #15803d; font-weight: 700; }
++#up-area .us-pilihan-jodoh { margin: 0; }
++#up-area .us-chip { display: inline-block; margin: 0 1.6mm 1.4mm 0; padding: .5mm 2.6mm; font-size: 8.5pt; border: .3mm solid #c9d1dc; border-radius: 99px; background: #fff; }
++#up-area .us-bagian { margin-top: 5mm; }
++#up-area .us-isian { margin: 0 0 3mm; }
++#up-area .us-isian .up-kotak { border-top-width: .3mm; min-height: 13mm; background: #fff; }
++
++.us-dlg-ikon { background: linear-gradient(160deg, #fff, #fff8e8) !important; border: 2px solid #e8c978 !important; box-shadow: 0 10px 20px -8px var(--us-sh), 0 2px 6px rgba(15,42,82,.15) !important; animation: us-apung 3.2s ease-in-out infinite; }
++.us-dlg-ikon::before { background-size: 76% !important; filter: drop-shadow(0 2px 2px rgba(15,42,82,.25)) !important; }
++@media (prefers-reduced-motion: reduce) { .us-dlg-ikon { animation: none; } }
++
++/* ---- v43z409 (penyempurnaan): tombol ikon "midnight & emas" lebih mewah dan elegan ---- */
++.us-ikon-baris .us-ikon {
++  border-width: 2px; border-radius: 22px;
++  background:
++    radial-gradient(70% 60% at 50% 38%, var(--us-glow) 0%, rgba(0,0,0,0) 72%) padding-box,
++    linear-gradient(155deg, #1d3f73 0%, #0f2a52 48%, #081b3a 100%) padding-box,
++    conic-gradient(from var(--us-ang), #8a6508, #f7e2a1, #c9962b, #fff6d6, #8a6508, #f2c35b, #8a6508) border-box;
++  box-shadow: 0 14px 26px -10px rgba(8,27,58,.85), 0 0 0 1px rgba(8,27,58,.35), 0 0 18px -4px var(--us-sh), inset 0 1px 0 rgba(255,255,255,.28), inset 0 -10px 18px rgba(0,0,0,.28);
++  animation: us-cincin 6s linear infinite, us-apung 3.4s ease-in-out infinite, us-cahaya 3.4s ease-in-out infinite;
++}
++.us-ikon-baris .us-ikon.us-pdf { --us-glow: rgba(255,106,92,.55); }
++.us-ikon-baris .us-ikon.us-word { --us-glow: rgba(60,150,255,.55); animation-delay: 0s, -1.7s, -1.7s; }
++.us-ikon-baris .us-ikon::before { filter: drop-shadow(0 4px 6px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(255,255,255,.18)); }
++.us-ikon-baris .us-ikon::after { border-radius: 20px; background: linear-gradient(115deg, transparent 38%, rgba(255,240,200,.75) 50%, transparent 62%) 220% 0 / 250% 100% no-repeat; }
++@keyframes us-cahaya { 0%, 100% { box-shadow: 0 14px 26px -10px rgba(8,27,58,.85), 0 0 0 1px rgba(8,27,58,.35), 0 0 14px -4px var(--us-sh), inset 0 1px 0 rgba(255,255,255,.28), inset 0 -10px 18px rgba(0,0,0,.28); } 50% { box-shadow: 0 16px 28px -10px rgba(8,27,58,.85), 0 0 0 1px rgba(8,27,58,.35), 0 0 26px 0 var(--us-sh), inset 0 1px 0 rgba(255,255,255,.28), inset 0 -10px 18px rgba(0,0,0,.28); } }
++.us-ikon-baris .us-ikon:hover, .us-ikon-baris .us-ikon:focus-visible { animation-duration: 2s, 3.4s, 1.4s; box-shadow: 0 22px 32px -10px rgba(8,27,58,.9), 0 0 0 4px rgba(242,195,91,.35), 0 0 30px 2px var(--us-sh), inset 0 1px 0 rgba(255,255,255,.35); }
++.us-ikon-baris .us-ikon .us-tip { color: #2b1c00; background: linear-gradient(180deg, #fff3c9, #f2c35b); border-color: #8a6508; text-shadow: 0 1px 0 rgba(255,255,255,.6); box-shadow: 0 12px 20px -8px rgba(8,27,58,.7), inset 0 1px 0 rgba(255,255,255,.7); letter-spacing: .02em; }
++.us-ikon-baris .us-ikon .us-tip::after { background: #f2c35b; border-color: #8a6508; }
++.us-dlg-ikon { background: radial-gradient(70% 60% at 50% 38%, var(--us-glow, rgba(255,255,255,.3)), transparent 72%), linear-gradient(155deg, #1d3f73, #081b3a) !important; border: 2px solid #d9b45a !important; border-radius: 18px; }
++.us-dlg-ikon.us-pdf { --us-glow: rgba(255,106,92,.5); } .us-dlg-ikon.us-word { --us-glow: rgba(60,150,255,.5); }
++@media (prefers-reduced-motion: reduce) { .us-ikon-baris .us-ikon { animation: none !important; } }
+diff -ruN -x node_modules -x '*.zip' /home/claude/asli409/unduh-soal.js /home/claude/src/unduh-soal.js
+--- /home/claude/asli409/unduh-soal.js	1970-01-01 08:00:00.000000000 +0800
++++ /home/claude/src/unduh-soal.js	2026-12-15 12:10:27.748307721 +0800
+@@ -0,0 +1,678 @@
++/* ============================================================================
++   v43z409 — UNDUH SOAL (PDF & Word) dari halaman Kelola Soal
++   - Kartu "Unduh Soal" di Kelola Soal berisi dua tombol ikon: PDF dan Word. Menyorot tombol memunculkan petunjuk.
++   - Klik tombol membuka dialog pilihan:
++       Isi    : "Soal saja" (naskah soal + pilihan jawaban)  atau  "Soal + kunci & pembahasan".
++       Cakupan: semua tipe soal Mapel ini, atau hanya tab tipe yang sedang dibuka.
++   - PDF  : memakai mesin PDF yang sama dengan PDF pembahasan siswa (html2pdf + PdfSusun): kartu soal tidak terbelah
++            di tengah, gambar tajam, rumus KaTeX ikut tampil.
++   - Word : berkas .docx asli (dibuat dengan JSZip): rumus menjadi persamaan Word (OMML) yang bisa diedit, gambar tertanam,
++            nomor halaman otomatis. Bila rumus tidak bisa diubah, ditulis sebagai teks.
++   Berkas ini hanya MENAMBAH. Tidak mengubah data, server, maupun alur lain. Rollback: hapus kartu #us-kartu di index.html
++   dan <link>/<script> unduh-soal.
++   ============================================================================ */
++const UnduhSoal = (() => {
++  'use strict';
++  const $ = (id) => document.getElementById(id);
++  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
++  const KUNCI_SIMPAN = 'us_pilihan_v1';
++  let sibuk = false;
++
++  /* ---------------------------------------------------------------- data */
++  const PETUNJUK = {
++    pilihan_ganda: 'Pilihlah satu jawaban yang paling tepat.',
++    checkbox: 'Pilihlah semua jawaban yang benar. (Jawaban benar lebih dari satu.)',
++    benar_salah: 'Pilihlah jawaban yang benar untuk setiap soal.',
++    menjodohkan: 'Pasangkan setiap pernyataan dengan pilihan yang sesuai.',
++    uraian: 'Jawablah dengan singkat dan jelas.'
++  };
++  const URUTAN_TIPE = ['pilihan_ganda', 'checkbox', 'benar_salah', 'menjodohkan', 'uraian'];
++  const NAMA_TIPE = { pilihan_ganda: 'Pilihan Ganda', checkbox: 'Pilihan Ganda Kompleks', benar_salah: 'Benar / Salah', menjodohkan: 'Menjodohkan', uraian: 'Uraian (Essay)' };
++  const HURUF = (i) => String.fromCharCode(65 + i);
++  const opsiObj = (o) => (o && typeof o === 'object') ? o : { teks: o || '', gambar: '' };
++
++  function mapelAktif() { return (typeof state !== 'undefined' && state.guru && state.guru.kategoriKelola) || ''; }
++  function tabAktif() { return (typeof state !== 'undefined' && state.guru && state.guru.tipeTabKelola) || 'pilihan_ganda'; }
++  function labelTab(t) { const x = (typeof TIPE_SOAL_TAB !== 'undefined' ? TIPE_SOAL_TAB : []).find((q) => q.tipe === t); return x ? x.label : (NAMA_TIPE[t] || t); }
++  function soalAktifMapel() {
++    const k = mapelAktif();
++    return ((typeof state !== 'undefined' && state.guru && state.guru.bankSoal) || [])
++      .filter((s) => (s.status || 'aktif') === 'aktif' && samaTeks_(s.kategori, k));
++  }
++  function ambilDaftar(cakupan) {
++    let d = soalAktifMapel();
++    if (cakupan === 'tab') { const t = tabAktif(); d = d.filter((s) => (s.tipe || 'pilihan_ganda') === t); }
++    const rank = (s) => { const i = URUTAN_TIPE.indexOf(s.tipe || 'pilihan_ganda'); return i < 0 ? 99 : i; };
++    return d.map((s, i) => ({ s, i })).sort((a, b) => (rank(a.s) - rank(b.s)) || (a.i - b.i)).map((x) => x.s);
++  }
++  function namaSekolah() {
++    try { const d = UnduhPembahasan._dalam; if (d && d.namaSekolah) return d.namaSekolah(); } catch (e) { /* abaikan */ }
++    return 'SMP Negeri 2 Seririt';
++  }
++  const bersihNama = (t) => String(t || '').replace(/[\\/:*?"<>|#%]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90) || 'Soal';
++
++  // Satu soal -> bentuk netral yang dipakai PDF dan Word.
++  function modelSoal(soal) {
++    const s = soalDenganOpsi_(soal);
++    const st = statusKunciSoal_(soal);
++    const kk = parseKunciJson_(soal.kunci_json);
++    const m = { tipe: s.tipe || 'pilihan_ganda', pertanyaan: s.pertanyaan || '', gambar: s.gambar || '', audio: !!s.audio, video: !!s.video, bobot: s.bobot, pembahasan: (s.pembahasan && !richTeksKosong_(s.pembahasan)) ? s.pembahasan : '', kunciAda: st.ada, kunciLabel: st.label, kunciIdx: st.indeks || [] };
++    if (m.tipe === 'menjodohkan') {
++      const o = (s.opsi && !Array.isArray(s.opsi)) ? s.opsi : {};
++      m.kiri = Array.isArray(o.kiri) ? o.kiri : [];
++      m.kanan = lengkapiKolomKategori_(Array.isArray(o.kanan) ? o.kanan : []);
++      m.kunciMap = (kk && typeof kk === 'object' && !Array.isArray(kk)) ? kk : {};
++    } else if (m.tipe === 'uraian') {
++      m.kataKunci = (kk && Array.isArray(kk.kataKunci)) ? kk.kataKunci.filter((x) => String(x).trim()).map((x) => String(x).trim()) : [];
++    } else {
++      m.opsi = (Array.isArray(s.opsi) ? s.opsi : []).map(opsiObj);
++    }
++    return m;
++  }
++
++  /* ---------------------------------------------------------------- dokumen HTML (dasar PDF dan sumber Word) */
++  function htmlKartu(m, no, kunci) {
++    let isi = '';
++    if (m.tipe === 'menjodohkan') {
++      isi += '<table class="us-jodoh"><thead><tr><th class="us-no">No</th><th>Pernyataan</th><th class="us-jwb">' + (kunci ? 'Pasangan (kunci)' : 'Pasangan jawaban') + '</th></tr></thead><tbody>' +
++        m.kiri.map((tk, i) => {
++          const j = m.kunciMap[i];
++          const teksKunci = (kunci && j !== undefined && j !== null && j !== '' && m.kanan[j] != null) ? esc(String(m.kanan[j])) : '';
++          return '<tr><td class="us-no">' + (i + 1) + '</td><td>' + esc(tk) + '</td><td class="us-jwb' + (teksKunci ? ' us-jwb-kunci' : '') + '" data-kunci="' + (teksKunci ? '1' : '') + '">' + teksKunci + '</td></tr>';
++        }).join('') + '</tbody></table>' +
++        '<div class="us-pilihan-jodoh"><span class="dj-label">Pilihan pasangan</span>' + m.kanan.map((t, j) => '<span class="us-chip" data-h="' + HURUF(j) + '">' + HURUF(j) + '. ' + esc(String(t)) + '</span>').join('') + '</div>';
++    } else if (m.tipe === 'uraian') {
++      isi += '<div class="us-jawab" data-us="jawab"><span class="dj-label">Jawaban</span></div>';
++      if (kunci) isi += m.kataKunci.length ? '<p class="dj-catatan us-kunci-teks">Kata kunci penilaian: <strong>' + m.kataKunci.map(esc).join(', ') + '</strong></p>' : '<p class="dj-catatan us-kunci-teks">Soal uraian ini dikoreksi manual (tanpa kata kunci).</p>';
++    } else {
++      isi += '<div class="opsi-list">' + m.opsi.map((o, i) => {
++        const benar = kunci && m.kunciIdx.indexOf(i) !== -1;
++        return '<div class="opsi-item opsi-readonly dj-opsi' + (benar ? ' dj-benar' : '') + '" data-benar="' + (benar ? '1' : '') + '"><span class="opsi-huruf">' + HURUF(i) + '</span>' +
++          '<span class="opsi-konten">' + kontenSoalHtml(o.teks) + (o.gambar ? tagGambarAman_(o.gambar, 'opsi-gambar-tampil', 'Gambar opsi') : '') + '</span>' + (benar ? '<span class="dj-tag">Kunci</span>' : '') + '</div>';
++      }).join('') + '</div>';
++    }
++    let kuncirRingkas = '';
++    if (kunci && m.tipe !== 'uraian') {
++      if (m.tipe === 'menjodohkan') kuncirRingkas = m.kunciAda ? '' : '<p class="dj-catatan us-kunci-teks">Kunci jawaban soal ini belum lengkap.</p>';
++      else kuncirRingkas = m.kunciAda ? '<div class="us-kunci" data-kunci="' + esc(m.kunciLabel) + '">Kunci jawaban: <b>' + esc(m.kunciLabel) + '</b></div>' : '<p class="dj-catatan us-kunci-teks">Kunci jawaban soal ini belum ditetapkan.</p>';
++    }
++    const pemb = (kunci && m.pembahasan) ? '<div class="dj-pembahasan" data-us="pembahasan"><div class="dj-label">Pembahasan</div>' + kontenSoalHtml(m.pembahasan) + '</div>' : '';
++    const media = (m.audio || m.video) ? '<p class="us-media">Catatan: soal ini memiliki ' + (m.audio && m.video ? 'audio dan video' : (m.audio ? 'audio' : 'video')) + ' yang hanya dapat diputar di aplikasi.</p>' : '';
++    return '<article class="dj-card us-soal" data-tipe="' + esc(m.tipe) + '" data-no="' + no + '" data-bobot="' + esc(m.bobot == null ? '' : m.bobot) + '">' +
++      '<header class="dj-head"><span class="dj-no">Soal ' + no + '</span><span class="dj-badge us-tipe">' + esc(labelTab(m.tipe)) + '</span>' + (m.bobot != null && m.bobot !== '' ? '<span class="dj-skor">Bobot ' + esc(m.bobot) + '</span>' : '') + '</header>' +
++      '<div class="pertanyaan" data-us="pertanyaan">' + kontenSoalHtml(m.pertanyaan) + '</div>' +
++      (m.gambar ? tagGambarAman_(m.gambar, 'gambar-soal', 'Gambar soal') : '') + media + isi + kuncirRingkas + pemb + '</article>';
++  }
++
++  function infoDokumen(daftar, opsi) {
++    const jumlah = {};
++    daftar.forEach((s) => { const t = s.tipe || 'pilihan_ganda'; jumlah[t] = (jumlah[t] || 0) + 1; });
++    const kategori = mapelAktif();
++    return {
++      judul: (typeof labelKategori === 'function' ? labelKategori(kategori) : kategori) || 'Soal',
++      jumlah, total: daftar.length, kunci: opsi.isi === 'pembahasan',
++      cakupanTeks: opsi.cakupan === 'tab' ? 'Tab ' + labelTab(tabAktif()) : 'Semua tipe soal',
++      tanggal: new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }),
++      sekolah: namaSekolah()
++    };
++  }
++
++  function htmlDokumen(daftar, info) {
++    let nomor = 0, tipeSekarang = null, kartu = '';
++    daftar.forEach((s) => {
++      const t = s.tipe || 'pilihan_ganda';
++      if (t !== tipeSekarang) {
++        tipeSekarang = t;
++        kartu += '<div class="up-sekat us-bagian" data-tipe="' + esc(t) + '">' + esc(NAMA_TIPE[t] || labelTab(t)) + '</div><div class="us-petunjuk cp-sub">' + esc(PETUNJUK[t] || '') + '</div>';
++      }
++      kartu += htmlKartu(modelSoal(s), ++nomor, info.kunci);
++    });
++    const chips = URUTAN_TIPE.filter((t) => info.jumlah[t]).map((t) => '<span class="up-chip">' + esc(NAMA_TIPE[t]) + ': ' + info.jumlah[t] + '</span>').join('');
++    return '<div id="up-isi">' +
++      '<header class="up-cover"><div class="up-cover-baris"><img class="up-logo" src="icons/tutwuri.png" alt=""><img class="up-logo" src="icons/smpn2.png" alt="">' +
++      '<div class="up-cover-t"><span class="up-eyebrow">' + (info.kunci ? 'Soal, Kunci &amp; Pembahasan' : 'Naskah Soal') + '</span><h1>' + esc(info.judul) + '</h1><p class="up-sekolah">' + esc(info.sekolah) + '</p></div></div></header>' +
++      '<section class="up-peserta"><div class="up-kotak"><span>Mata pelajaran</span><b>' + esc(info.judul) + '</b></div><div class="up-kotak"><span>Cakupan</span><b>' + esc(info.cakupanTeks) + '</b></div><div class="up-kotak up-nilai"><span>Jumlah soal</span><b>' + info.total + '</b></div></section>' +
++      '<div class="up-ringkas">' + chips + '<span class="up-chip info">' + (info.kunci ? 'Berisi kunci &amp; pembahasan' : 'Soal saja') + '</span></div>' +
++      (info.kunci ? '' : '<section class="up-peserta us-isian"><div class="up-kotak"><span>Nama</span><b>&nbsp;</b></div><div class="up-kotak"><span>Kelas</span><b>&nbsp;</b></div><div class="up-kotak"><span>Tanggal</span><b>&nbsp;</b></div></section>') +
++      kartu + '<div class="up-foot">Dicetak ' + esc(info.tanggal) + ' · ' + esc(info.sekolah) + '</div></div>';
++  }
++
++  function siapkanArea(daftar, info) {
++    const penampung = document.createElement('div');
++    penampung.style.cssText = 'position:fixed;left:-10000px;top:0;width:182mm;background:#fff';
++    const area = document.createElement('div'); area.id = 'up-area'; area.className = 'us-area';
++    area.innerHTML = htmlDokumen(daftar, info);
++    penampung.appendChild(area); document.body.appendChild(penampung);
++    return { penampung, area };
++  }
++
++  async function tungguGambar(area) {
++    const belum = Array.from(area.querySelectorAll('img')).filter((im) => !im.complete).map((im) => new Promise((r) => { im.addEventListener('load', r); im.addEventListener('error', r); }));
++    await Promise.race([Promise.all(belum), new Promise((r) => setTimeout(r, 6000))]);
++  }
++
++  /* ---------------------------------------------------------------- PDF */
++  async function buatPdf(daftar, info, lapor) {
++    const D = UnduhPembahasan && UnduhPembahasan._dalam;
++    if (!D) throw new Error('Mesin PDF tidak tersedia. Muat ulang halaman (Ctrl+Shift+R).');
++    lapor('Memuat pustaka PDF...');
++    await D.muatH2P();
++    const { penampung, area } = siapkanArea(daftar, info);
++    try {
++      // label "Kunci" sebelum teks opsi, sama seperti PDF detail jawaban
++      area.querySelectorAll('.opsi-item').forEach((it) => { const tag = it.querySelector('.dj-tag'), isi = it.querySelector('.opsi-konten'); if (tag && isi) it.insertBefore(tag, isi); });
++      renderMatika(area);
++      lapor('Memuat gambar soal...');
++      const gagalGambar = await D.sematkanGambar_(area, (a, b) => lapor('Memuat gambar soal (' + a + '/' + b + ')...'));
++      await tungguGambar(area);
++      const prof = D.profilUnduh_(); D.setProfil(prof);
++      const opt = {
++        margin: [13, 14, 18, 14], image: { type: 'jpeg', quality: prof.kualitas },
++        html2canvas: { scale: prof.skala, useCORS: true, backgroundColor: '#ffffff', logging: false },
++        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
++        pagebreak: { mode: ['css', 'legacy'], avoid: ['.dj-card', '.up-cover', '.up-peserta', '.up-sekat', '.up-ringkas', '.dj-head', '.opsi-item', '.us-jodoh tr', '.dj-uraian', '.katex-display', 'img'] }
++      };
++      const beriFooter = (pdf) => {
++        const n = pdf.internal.getNumberOfPages(), W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight();
++        for (let i = 1; i <= n; i++) {
++          pdf.setPage(i);
++          pdf.setDrawColor(201, 162, 74); pdf.setLineWidth(0.3); pdf.line(14, H - 12, W - 14, H - 12);
++          pdf.setFontSize(8); pdf.setTextColor(107, 118, 134);
++          pdf.text(String(info.sekolah + ' · ' + info.judul).slice(0, 80), 14, H - 8);
++          pdf.text('Halaman ' + i + ' dari ' + n, W - 14, H - 8, { align: 'right' });
++        }
++        try { pdf.setProperties({ title: (info.kunci ? 'Soal dan Pembahasan ' : 'Soal ') + info.judul, author: info.sekolah, creator: info.sekolah }); } catch (e) { /* abaikan */ }
++      };
++      lapor('Menyusun halaman PDF...');
++      const blob = await D.buatPdfPintar_(area, opt, beriFooter, (a, b) => lapor('Menyusun halaman PDF (' + a + '/' + b + ')...'));
++      return { blob, gagalGambar, catatan: D.alasan ? D.alasan() : '' };
++    } finally { penampung.remove(); }
++  }
++
++  /* ---------------------------------------------------------------- Word (.docx) */
++  const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"';
++  const NAVY = '0F2A52', EMAS = 'C9A24A', KREM = 'FBF4DF', HIJAU = '15803D', HIJAU_MUDA = 'E6F4EA', ABU = '555F6E';
++  const LEBAR_ISI = 9638; // twips: A4 11906 - margin 2 x 1134
++  const EMU_CM = 360000;
++  const x = (t) => String(t == null ? '' : t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
++
++  /* ---- MathML (KaTeX) -> OMML ---- */
++  const RFONT_M = '<w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math" w:cs="Cambria Math"/></w:rPr>';
++  const mrun = (t, nor, tegak) => '<m:r>' + ((nor || tegak) ? '<m:rPr>' + (nor ? '<m:nor/>' : '<m:sty m:val="p"/>') + '</m:rPr>' : '') + RFONT_M + '<m:t xml:space="preserve">' + x(t) + '</m:t></m:r>';
++  const kids = (n) => Array.from(n.childNodes);
++  function omKids(n) { return kids(n).map(omNode).join(''); }
++  function omBox(tag, n) { const e = omKids(n); return '<m:' + tag + '>' + (e || mrun('')) + '</m:' + tag + '>'; }
++  function omEls(n) { return kids(n).filter((c) => c.nodeType === 1 && c.nodeName.toLowerCase() !== 'annotation'); }
++  function omNode(n) {
++    if (n.nodeType === 3) { const t = n.textContent.replace(/\s+/g, ' '); return t.trim() ? mrun(t.trim()) : ''; }
++    if (n.nodeType !== 1) return '';
++    const nm = n.nodeName.toLowerCase(), c = omEls(n);
++    switch (nm) {
++      case 'annotation': case 'annotation-xml': case 'mspace': case 'mphantom': return '';
++      case 'mn': return mrun(n.textContent);
++      case 'mi': { const t = n.textContent; return mrun(t, false, t.length > 1 || n.getAttribute('mathvariant') === 'normal'); }
++      case 'mo': return mrun(n.textContent);
++      case 'mtext': return mrun(n.textContent, true);
++      case 'mfrac': return '<m:f><m:num>' + (c[0] ? omNode(c[0]) : mrun('')) + '</m:num><m:den>' + (c[1] ? omNode(c[1]) : mrun('')) + '</m:den></m:f>';
++      case 'msup': return '<m:sSup><m:e>' + omNode(c[0]) + '</m:e><m:sup>' + (c[1] ? omNode(c[1]) : mrun('')) + '</m:sup></m:sSup>';
++      case 'msub': return '<m:sSub><m:e>' + omNode(c[0]) + '</m:e><m:sub>' + (c[1] ? omNode(c[1]) : mrun('')) + '</m:sub></m:sSub>';
++      case 'msubsup': return '<m:sSubSup><m:e>' + omNode(c[0]) + '</m:e><m:sub>' + (c[1] ? omNode(c[1]) : mrun('')) + '</m:sub><m:sup>' + (c[2] ? omNode(c[2]) : mrun('')) + '</m:sup></m:sSubSup>';
++      case 'msqrt': return '<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/><m:e>' + (omKids(n) || mrun('')) + '</m:e></m:rad>';
++      case 'mroot': return '<m:rad><m:radPr/><m:deg>' + (c[1] ? omNode(c[1]) : '') + '</m:deg><m:e>' + (c[0] ? omNode(c[0]) : mrun('')) + '</m:e></m:rad>';
++      case 'mover': {
++        const alas = c[0] ? omNode(c[0]) : mrun(''), atas = c[1];
++        if (atas && atas.nodeName.toLowerCase() === 'mo' && n.getAttribute('accent') === 'true') return '<m:acc><m:accPr><m:chr m:val="' + x(atas.textContent) + '"/></m:accPr><m:e>' + alas + '</m:e></m:acc>';
++        return '<m:limUpp><m:e>' + alas + '</m:e><m:lim>' + (atas ? omNode(atas) : '') + '</m:lim></m:limUpp>';
++      }
++      case 'munder': return '<m:limLow><m:e>' + (c[0] ? omNode(c[0]) : mrun('')) + '</m:e><m:lim>' + (c[1] ? omNode(c[1]) : '') + '</m:lim></m:limLow>';
++      case 'munderover': return '<m:limUpp><m:e><m:limLow><m:e>' + (c[0] ? omNode(c[0]) : mrun('')) + '</m:e><m:lim>' + (c[1] ? omNode(c[1]) : '') + '</m:lim></m:limLow></m:e><m:lim>' + (c[2] ? omNode(c[2]) : '') + '</m:lim></m:limUpp>';
++      case 'mtable': {
++        const baris = c.filter((r) => /^m(tr|labeledtr)$/.test(r.nodeName.toLowerCase()));
++        return '<m:m><m:mPr><m:mcs><m:mc><m:mcPr><m:count m:val="' + Math.max(1, ...baris.map((r) => omEls(r).length)) + '"/><m:mcJc m:val="center"/></m:mcPr></m:mc></m:mcs></m:mPr>' +
++          baris.map((r) => '<m:mr>' + omEls(r).map((td) => '<m:e>' + (omKids(td) || mrun('')) + '</m:e>').join('') + '</m:mr>').join('') + '</m:m>';
++      }
++      default: return omKids(n); // math, semantics, mrow, mstyle, mpadded, menclose, dll.
++    }
++  }
++  function latexKeOmml(tex) {
++    try {
++      if (!(window.katex && typeof window.katex.renderToString === 'function')) return '';
++      const html = window.katex.renderToString(tex, { throwOnError: true, output: 'mathml' });
++      const doc = new DOMParser().parseFromString(html, 'text/html');
++      const mt = doc.querySelector('math');
++      if (!mt) return '';
++      const isi = omKids(mt);
++      return isi ? '<m:oMath>' + isi + '</m:oMath>' : '';
++    } catch (e) { return ''; }
++  }
++  function teksRumus(tex) { try { return latexKeTeks_(tex); } catch (e) { return tex; } }
++
++  /* ---- gambar ---- */
++  function dataUrlKeBytes(du) {
++    const m = /^data:([^;,]+)(;base64)?,(.*)$/i.exec(du); if (!m) return null;
++    const bin = m[2] ? atob(m[3]) : decodeURIComponent(m[3]); const b = new Uint8Array(bin.length);
++    for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i) & 255;
++    return { mime: m[1].toLowerCase(), bytes: b };
++  }
++  function muatGambarEl(src) { return new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; }); }
++  function kePng(im) {
++    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
++    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0);
++    return dataUrlKeBytes(c.toDataURL('image/png'));
++  }
++  // Mengumpulkan semua <img> di area -> peta src -> {bytes, ext, w, h}
++  async function kumpulGambar(area, ekstra) {
++    const peta = new Map();
++    const srcs = Array.from(new Set(Array.from(area.querySelectorAll('img')).map((im) => im.getAttribute('src') || '').concat(ekstra || []).filter(Boolean)));
++    for (const src of srcs) {
++      try {
++        let du = src;
++        if (!/^data:/i.test(src)) {
++          const r = await fetch(src, { credentials: 'omit' }); if (!r.ok) continue;
++          const b = await r.blob();
++          du = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(b); });
++        }
++        const im = await muatGambarEl(du); if (!im || !im.naturalWidth) continue;
++        let d = dataUrlKeBytes(du); if (!d) continue;
++        let ext = /jpe?g/.test(d.mime) ? 'jpeg' : (/png/.test(d.mime) ? 'png' : '');
++        if (!ext) { d = kePng(im); ext = 'png'; }
++        peta.set(src, { bytes: d.bytes, ext, w: im.naturalWidth, h: im.naturalHeight });
++      } catch (e) { /* gambar ini dilewati */ }
++    }
++    return peta;
++  }
++
++  function Penulis(petaGambar) {
++    const media = [], rels = [];
++    let idGambar = 100, nomorDocPr = 1;
++    const api = {
++      media, rels,
++      tambahGambar(src) {
++        const g = petaGambar.get(src); if (!g) return null;
++        let r = media.find((q) => q.src === src);
++        if (!r) { r = { src, nama: 'gambar' + (media.length + 1) + '.' + (g.ext === 'jpeg' ? 'jpg' : 'png'), id: 'rIdG' + (++idGambar), g }; media.push(r); }
++        return r;
++      },
++      runGambar(src, maksCm, maksTinggiCm) {
++        const r = api.tambahGambar(src); if (!r) return '';
++        const k = Math.min(1, (maksCm * EMU_CM) / (r.g.w * 9525), (maksTinggiCm * EMU_CM) / (r.g.h * 9525));
++        let cx = Math.max(1, Math.round(r.g.w * 9525 * k)), cy = Math.max(1, Math.round(r.g.h * 9525 * k));
++        const id = nomorDocPr++;
++        return '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:docPr id="' + id + '" name="Gambar ' + id + '" descr=""/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="' + id + '" name="' + r.nama + '"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="' + r.id + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
++      }
++    };
++    return api;
++  }
++
++  function warnaHex(v) {
++    v = String(v || '').trim().toLowerCase();
++    let m = /^#([0-9a-f]{6})$/.exec(v); if (m) return m[1].toUpperCase();
++    m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/.exec(v); if (m) return (m[1] + m[1] + m[2] + m[2] + m[3] + m[3]).toUpperCase();
++    m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(v);
++    return m ? [m[1], m[2], m[3]].map((n) => Math.min(255, +n).toString(16).padStart(2, '0')).join('').toUpperCase() : '';
++  }
++  /* ---- bangunan paragraf ---- */
++  function rpr(f) {
++    let s = '';
++    if (f.b) s += '<w:b/><w:bCs/>';
++    if (f.i) s += '<w:i/><w:iCs/>';
++    if (f.strike) s += '<w:strike/>';
++    if (f.u) s += '<w:u w:val="single"/>';
++    if (f.warna) s += '<w:color w:val="' + f.warna + '"/>';
++    if (f.sz) s += '<w:sz w:val="' + f.sz + '"/><w:szCs w:val="' + f.sz + '"/>';
++    if (f.sup) s += '<w:vertAlign w:val="superscript"/>'; else if (f.sub) s += '<w:vertAlign w:val="subscript"/>';
++    if (f.shd) s += '<w:shd w:val="clear" w:color="auto" w:fill="' + f.shd + '"/>';
++    return s ? '<w:rPr>' + s + '</w:rPr>' : '';
++  }
++  const run = (t, f) => '<w:r>' + rpr(f || {}) + '<w:t xml:space="preserve">' + x(t) + '</w:t></w:r>';
++  const tab = '<w:r><w:tab/></w:r>';
++  function ppr(o) {
++    o = o || {}; let s = '';
++    if (o.keepNext) s += '<w:keepNext/>';
++    if (o.keepLines) s += '<w:keepLines/>';
++    if (o.border) s += '<w:pBdr>' + o.border + '</w:pBdr>';
++    if (o.shd) s += '<w:shd w:val="clear" w:color="auto" w:fill="' + o.shd + '"/>';
++    if (o.tabs) s += '<w:tabs>' + o.tabs + '</w:tabs>';
++    s += '<w:spacing w:before="' + (o.before || 0) + '" w:after="' + (o.after == null ? 60 : o.after) + '"' + (o.line ? ' w:line="' + o.line + '" w:lineRule="auto"' : '') + '/>';
++    if (o.ind || o.hanging) s += '<w:ind w:left="' + (o.ind || 0) + '"' + (o.hanging ? ' w:hanging="' + o.hanging + '"' : '') + (o.right ? ' w:right="' + o.right + '"' : '') + '/>';
++    if (o.jc) s += '<w:jc w:val="' + o.jc + '"/>';
++    return s ? '<w:pPr>' + s + '</w:pPr>' : '';
++  }
++  const para = (runs, o) => '<w:p>' + ppr(o) + (runs || '') + '</w:p>';
++
++  /* ---- HTML kaya -> paragraf Word ---- */
++  const BLOK = /^(P|DIV|UL|OL|LI|TABLE|H[1-6]|BLOCKQUOTE|PRE|HR|SECTION|ARTICLE)$/;
++  function Konversi(pw) {
++    // inline -> string runs (menyisipkan "pemisah blok" lewat callback)
++    function teksRuns(t, f) {
++      let out = '', idx = 0, m; const re = /\$([^$]+)\$/g;
++      while ((m = re.exec(t))) {
++        if (m.index > idx) out += run(t.slice(idx, m.index), f);
++        const om = latexKeOmml(m[1]);
++        out += om || run(teksRumus(m[1]), f);
++        idx = re.lastIndex;
++      }
++      if (idx < t.length) out += run(t.slice(idx), f);
++      return out;
++    }
++    function gayaEl(el, f) {
++      const g = Object.assign({}, f), tg = el.nodeName;
++      if (tg === 'B' || tg === 'STRONG' || /^H[1-6]$/.test(tg)) g.b = true;
++      if (tg === 'I' || tg === 'EM') g.i = true;
++      if (tg === 'U') g.u = true;
++      if (tg === 'S' || tg === 'STRIKE') g.strike = true;
++      if (tg === 'FONT' && el.getAttribute('color')) { const h = warnaHex(el.getAttribute('color')); if (h) g.warna = h; }
++      if (tg === 'SUP') g.sup = true; if (tg === 'SUB') g.sub = true;
++      const st = el.style;
++      if (st) {
++        if (/^(bold|[6-9]00)$/.test(st.fontWeight || '')) g.b = true;
++        if (/italic/.test(st.fontStyle || '')) g.i = true;
++        if (/underline/.test(st.textDecoration || st.textDecorationLine || '')) g.u = true;
++        if (/line-through/.test(st.textDecoration || st.textDecorationLine || '')) g.strike = true;
++        if (st.color) { const h = warnaHex(st.color); if (h && h !== '000000') g.warna = h; }
++      }
++      return g;
++    }
++    // Kumpulkan isi inline dari satu simpul. Mengembalikan string runs; blok anak diserahkan lewat akumulator.
++    function walk(node, ctx, f, acc) {
++      kids(node).forEach((n) => {
++        if (n.nodeType === 3) { const t = n.textContent.replace(/[\r\n\t ]+/g, ' '); if (t) acc.runs += teksRuns(t, f); return; }
++        if (n.nodeType !== 1) return;
++        const tg = n.nodeName;
++        if (tg === 'BR') { acc.runs += '<w:r><w:br/></w:r>'; return; }
++        if (tg === 'IMG') { const g = pw.runGambar(n.getAttribute('src') || '', ctx.maksGambarCm || 15, ctx.maksTinggiCm || 11); acc.runs += g || run('[gambar]', f); return; }
++        if (tg === 'SCRIPT' || tg === 'STYLE') return;
++        if (BLOK.test(tg) && !/^(LI)$/.test(tg)) { acc.flush(); blok(n, ctx, f, acc); return; }
++        walk(n, ctx, gayaEl(n, f), acc);
++      });
++    }
++    function blok(n, ctx, f, acc) {
++      const tg = n.nodeName;
++      if (tg === 'UL' || tg === 'OL') {
++        let k = 0;
++        kids(n).filter((c) => c.nodeName === 'LI').forEach((li) => {
++          k++;
++          const sub = { runs: '', out: acc.out, flush() { if (!sub.runs) return; sub.out.push(para(sub.runs, Object.assign({}, ctx.p, { ind: (ctx.p.ind || 0) + 425 * ((ctx.lvl || 0) + 1), hanging: 425, after: 30 }))); sub.runs = ''; } };
++          const awal = (tg === 'UL' ? '•' : (n.getAttribute('type') === 'a' ? String.fromCharCode(96 + k) : k) + '.');
++          sub.runs = run(awal, f) + tab;
++          walk(li, Object.assign({}, ctx, { lvl: (ctx.lvl || 0) + 1 }), f, sub);
++          sub.flush();
++        });
++        return;
++      }
++      if (tg === 'TABLE') { acc.out.push(tabel(n, ctx)); acc.out.push(para('', { after: 40 })); return; }
++      if (tg === 'HR') { acc.out.push(para('', { border: '<w:bottom w:val="single" w:sz="4" w:space="1" w:color="BBBBBB"/>', after: 60 })); return; }
++      const g = gayaEl(n, f);
++      const sub = { runs: '', out: acc.out, flush() { if (sub.runs) { acc.out.push(ctx.emit ? ctx.emit(sub.runs, ctx.p) : para(sub.runs, ctx.p)); sub.runs = ''; } } };
++      walk(n, ctx, g, sub); sub.flush();
++    }
++    function tabel(t, ctx) {
++      const baris = Array.from(t.querySelectorAll('tr')).filter((r) => r.closest('table') === t);
++      const lebarMax = Math.max(1500, (ctx.lebar || LEBAR_ISI) - (ctx.p.ind || 0));
++      const kol = Math.max(1, ...baris.map((r) => Array.from(r.children).reduce((a, c) => a + (parseInt(c.getAttribute('colspan'), 10) || 1), 0)));
++      const w = Math.floor(lebarMax / kol);
++      const b = (n) => '<w:' + n + ' w:val="single" w:sz="4" w:space="0" w:color="9AA5B5"/>';
++      return '<w:tbl><w:tblPr><w:tblW w:w="' + (w * kol) + '" w:type="dxa"/>' + ((ctx.p.ind || 0) ? '<w:tblInd w:w="' + ctx.p.ind + '" w:type="dxa"/>' : '') + '<w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(b).join('') + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' + Array(kol).fill('<w:gridCol w:w="' + w + '"/>').join('') + '</w:tblGrid>' +
++        baris.map((r) => '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + Array.from(r.children).filter((c) => /^(TD|TH)$/.test(c.nodeName)).map((c) => {
++          const span = parseInt(c.getAttribute('colspan'), 10) || 1;
++          const isi = blokDari(c, { p: { after: 20 }, lebar: w * span - 160, maksGambarCm: Math.max(2, (w * span - 200) / 567 - 0.2), maksTinggiCm: 8 }, c.nodeName === 'TH' ? { b: true } : {}).join('') || para('', { after: 0 });
++          return '<w:tc><w:tcPr><w:tcW w:w="' + (w * span) + '" w:type="dxa"/>' + (span > 1 ? '<w:gridSpan w:val="' + span + '"/>' : '') + (c.nodeName === 'TH' ? '<w:shd w:val="clear" w:color="auto" w:fill="EEF3FB"/>' : '') + '</w:tcPr>' + isi + '</w:tc>';
++        }).join('') + '</w:tr>').join('') + '</w:tbl>';
++    }
++    // Konversi satu wadah menjadi daftar paragraf (string XML). opsi: {ind, hanging, awalan(runs), keepNext, after}
++    function blokDari(el, ctx, f0) {
++      const out = [];
++      const st = { awalan: ctx.awalan || '' };
++      const p0 = Object.assign({}, ctx.p || {});
++      // paragraf pertama yang benar-benar terbentuk memakai awalan (nomor / huruf opsi) dengan indentasi gantung
++      const emit = (runs, o) => {
++        if (st.awalan) { runs = st.awalan + runs; o = Object.assign({}, o, { hanging: ctx.hanging || 0 }); st.awalan = ''; }
++        return para(runs, o);
++      };
++      const ctxP = Object.assign({}, ctx, { p: p0, emit });
++      const acc = { runs: '', out, flush() { if (!acc.runs) return; out.push(emit(acc.runs, p0)); acc.runs = ''; } };
++      walk(el, ctxP, f0 || {}, acc);
++      acc.flush();
++      if (st.awalan) out.push(emit('', p0)); // isi kosong: tetap tulis nomor / huruf
++      return out;
++    }
++    return { blokDari, teksRuns };
++  }
++
++  /* ---- bagian-bagian dokumen ---- */
++  function bangunDokumenXml(area, info, pw, logos) {
++    const kv = Konversi(pw);
++    const body = [];
++    const IND = 567; // 1 cm: isi soal menjorok dari nomor
++    const kunci = info.kunci;
++    const batasEmas = '<w:bottom w:val="double" w:sz="6" w:space="4" w:color="' + EMAS + '"/>';
++
++    /* kop: logo - teks - logo */
++    const sel = (lebar, isi, o) => '<w:tc><w:tcPr><w:tcW w:w="' + lebar + '" w:type="dxa"/><w:vAlign w:val="center"/>' + ((o && o.shd) ? '<w:shd w:val="clear" w:color="auto" w:fill="' + o.shd + '"/>' : '') + '</w:tcPr>' + isi + '</w:tc>';
++    const logoRun = (i) => (logos[i] ? pw.runGambar(logos[i], 2.0, 2.0) : '');
++    body.push('<w:tbl><w:tblPr><w:tblW w:w="' + LEBAR_ISI + '" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="40" w:type="dxa"/><w:right w:w="40" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="1300"/><w:gridCol w:w="7038"/><w:gridCol w:w="1300"/></w:tblGrid><w:tr>' +
++      sel(1300, para(logoRun(0), { jc: 'left', after: 0 })) +
++      sel(7038, para(run(info.sekolah.toUpperCase(), { b: true, sz: 26, warna: NAVY }), { jc: 'center', after: 20 }) +
++        para(run(kunci ? 'SOAL, KUNCI DAN PEMBAHASAN' : 'NASKAH SOAL', { b: true, sz: 20, warna: 'A8821E' }), { jc: 'center', after: 20 }) +
++        para(run(info.judul, { b: true, sz: 32, warna: NAVY }), { jc: 'center', after: 0 })) +
++      sel(1300, para(logoRun(1), { jc: 'right', after: 0 })) + '</w:tr></w:tbl>');
++    body.push(para('', { border: batasEmas, after: 120 }));
++
++    /* kotak informasi */
++    const kotak = (lab, val, lebar) => sel(lebar, para(run(lab.toUpperCase(), { b: true, sz: 14, warna: '6B7686' }), { after: 0 }) + para(run(val, { b: true, sz: 22, warna: NAVY }), { after: 0 }), { shd: 'FBFAF6' });
++    const bk = (n) => '<w:' + n + ' w:val="single" w:sz="4" w:space="0" w:color="D9DFE8"/>';
++    body.push('<w:tbl><w:tblPr><w:tblW w:w="' + LEBAR_ISI + '" w:type="dxa"/><w:tblBorders>' + '<w:top w:val="single" w:sz="12" w:space="0" w:color="' + EMAS + '"/>' + ['left', 'bottom', 'right', 'insideV'].map(bk).join('') + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="3800"/><w:gridCol w:w="3638"/><w:gridCol w:w="2200"/></w:tblGrid><w:tr>' +
++      kotak('Mata pelajaran', info.judul, 3800) + kotak('Cakupan', info.cakupanTeks, 3638) + kotak('Jumlah soal', String(info.total), 2200) + '</w:tr></w:tbl>');
++    const ringkas = URUTAN_TIPE.filter((t) => info.jumlah[t]).map((t) => NAMA_TIPE[t] + ': ' + info.jumlah[t]).join('   •   ');
++    body.push(para(run(ringkas, { sz: 18, warna: ABU }) + run('   •   ' + (kunci ? 'Berisi kunci dan pembahasan' : 'Soal saja'), { sz: 18, b: true, warna: NAVY }), { before: 100, after: 160 }));
++
++    if (!kunci) {
++      const isi3 = (lab, w) => sel(w, para(run(lab.toUpperCase(), { b: true, sz: 14, warna: '6B7686' }), { after: 0 }) + para('', { after: 0, line: 360 }), { shd: 'FFFFFF' });
++      body.push('<w:tbl><w:tblPr><w:tblW w:w="' + LEBAR_ISI + '" w:type="dxa"/><w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideV'].map(bk).join('') + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="4400"/><w:gridCol w:w="2638"/><w:gridCol w:w="2600"/></w:tblGrid><w:tr>' + isi3('Nama', 4400) + isi3('Kelas', 2638) + isi3('Tanggal', 2600) + '</w:tr></w:tbl>');
++      body.push(para('', { after: 60 }));
++    }
++
++    /* isi */
++    Array.from(area.querySelector('#up-isi').children).forEach((el) => {
++      if (el.classList.contains('us-bagian')) {
++        const t = el.getAttribute('data-tipe');
++        body.push(para(run(el.textContent.toUpperCase(), { b: true, sz: 20, warna: 'FFFFFF' }), { shd: NAVY, before: 200, after: 40, keepNext: true, ind: 0, line: 300 }));
++        body.push(para(run(PETUNJUK[t] || '', { i: true, sz: 19, warna: ABU }), { after: 100, keepNext: true }));
++        return;
++      }
++      if (!el.classList.contains('us-soal')) return;
++      kartuKeWord(el, body, kv, pw, info, IND);
++    });
++    return body.join('');
++  }
++
++  function kartuKeWord(el, body, kv, pw, info, IND) {
++    const kunci = info.kunci, tipe = el.getAttribute('data-tipe'), no = el.getAttribute('data-no');
++    const q = el.querySelector('[data-us="pertanyaan"]');
++    const awal = run(no + '.', { b: true, warna: NAVY }) + tab;
++    const lebarIsi = LEBAR_ISI - IND;
++    const mkCtx = (o) => Object.assign({ p: { ind: IND, keepNext: true, after: 60 }, hanging: IND, lebar: lebarIsi, maksGambarCm: 14.5, maksTinggiCm: 11 }, o);
++    const pertanyaan = kv.blokDari(q, mkCtx({ awalan: awal, p: { ind: IND, keepNext: true, keepLines: false, before: 140, after: 60, tabs: '<w:tab w:val="left" w:pos="' + IND + '"/>' } }));
++    pertanyaan.forEach((p) => body.push(p));
++    // gambar soal (di luar teks pertanyaan)
++    Array.from(el.children).filter((c) => c.matches('img.gambar-soal')).forEach((im) => {
++      const r = pw.runGambar(im.getAttribute('src') || '', 14.5, 10);
++      body.push(para(r || run('[gambar soal tidak dapat dimuat]', { i: true, warna: ABU }), { ind: IND, after: 100, keepNext: true, jc: 'left' }));
++    });
++    const media = el.querySelector('.us-media');
++    if (media) body.push(para(run(media.textContent, { i: true, sz: 18, warna: ABU }), { ind: IND, after: 60, keepNext: true }));
++
++    if (tipe === 'menjodohkan') {
++      const baris = Array.from(el.querySelectorAll('.us-jodoh tbody tr'));
++      const w1 = 560, w3 = 3200, w2 = lebarIsi - w1 - w3 - 0;
++      const bd = (n) => '<w:' + n + ' w:val="single" w:sz="4" w:space="0" w:color="9AA5B5"/>';
++      const hdr = (t, w) => '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="EEF3FB"/></w:tcPr>' + para(run(t, { b: true, sz: 19, warna: NAVY }), { after: 20, keepNext: true }) + '</w:tc>';
++      let rows = '<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>' + hdr('No', w1) + hdr('Pernyataan', w2) + hdr(kunci ? 'Pasangan (kunci)' : 'Pasangan jawaban', w3) + '</w:tr>';
++      baris.forEach((r, i) => {
++        const td = r.children, ket = td[2].textContent.trim();
++        rows += '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="440" w:hRule="atLeast"/></w:trPr>' +
++          '<w:tc><w:tcPr><w:tcW w:w="' + w1 + '" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>' + para(run(td[0].textContent, { b: true }), { after: 20, jc: 'center', keepNext: i < baris.length - 1 }) + '</w:tc>' +
++          '<w:tc><w:tcPr><w:tcW w:w="' + w2 + '" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>' + para(run(td[1].textContent), { after: 20, keepNext: i < baris.length - 1 }) + '</w:tc>' +
++          '<w:tc><w:tcPr><w:tcW w:w="' + w3 + '" w:type="dxa"/><w:vAlign w:val="center"/>' + (ket ? '<w:shd w:val="clear" w:color="auto" w:fill="' + HIJAU_MUDA + '"/>' : '') + '</w:tcPr>' + para(ket ? run(ket, { b: true, warna: HIJAU }) : '', { after: 20, keepNext: i < baris.length - 1 }) + '</w:tc></w:tr>';
++      });
++      body.push('<w:tbl><w:tblPr><w:tblW w:w="' + lebarIsi + '" w:type="dxa"/><w:tblInd w:w="' + IND + '" w:type="dxa"/><w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(bd).join('') + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="' + w1 + '"/><w:gridCol w:w="' + w2 + '"/><w:gridCol w:w="' + w3 + '"/></w:tblGrid>' + rows + '</w:tbl>');
++      const pil = Array.from(el.querySelectorAll('.us-chip')).map((c) => c.textContent);
++      if (pil.length) body.push(para(run('Pilihan pasangan: ', { b: true, sz: 19, warna: NAVY }) + run(pil.join('     '), { sz: 19 }), { ind: IND, before: 80, after: 80 }));
++    } else if (tipe === 'uraian') {
++      const bd = (n) => '<w:' + n + ' w:val="dashed" w:sz="6" w:space="0" w:color="9AA5B5"/>';
++      body.push('<w:tbl><w:tblPr><w:tblW w:w="' + lebarIsi + '" w:type="dxa"/><w:tblInd w:w="' + IND + '" w:type="dxa"/><w:tblBorders>' + ['top', 'left', 'bottom', 'right'].map(bd).join('') + '</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="' + lebarIsi + '"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="1700" w:hRule="atLeast"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="' + lebarIsi + '" w:type="dxa"/></w:tcPr>' + para(run('Jawaban:', { i: true, sz: 17, warna: '8A93A3' }), { after: 0 }) + '</w:tc></w:tr></w:tbl>');
++      const kt = el.querySelector('.us-kunci-teks');
++      if (kunci && kt) body.push(para(run(kt.textContent, { sz: 19, warna: HIJAU, b: true }), { ind: IND, before: 60, after: 60 }));
++    } else {
++      const opsi = Array.from(el.querySelectorAll('.opsi-item'));
++      opsi.forEach((it, i) => {
++        const benar = it.getAttribute('data-benar') === '1';
++        const huruf = it.querySelector('.opsi-huruf').textContent;
++        const f = benar ? { b: true, warna: HIJAU } : {};
++        const aw = run(huruf + '.', { b: true, warna: benar ? HIJAU : NAVY }) + tab;
++        const isLast = i === opsi.length - 1;
++        const blk = kv.blokDari(it.querySelector('.opsi-konten'), { awalan: aw, hanging: 425, lebar: lebarIsi - 425, maksGambarCm: 9, maksTinggiCm: 6, p: { ind: IND + 425, after: 30, keepNext: !isLast || kunci, tabs: '<w:tab w:val="left" w:pos="' + (IND + 425) + '"/>', shd: benar ? HIJAU_MUDA : null } }, f);
++        if (benar && blk.length) blk[blk.length - 1] = blk[blk.length - 1].replace('</w:p>', run('   ✔ Kunci', { b: true, sz: 17, warna: HIJAU }) + '</w:p>');
++        blk.forEach((p) => body.push(p));
++      });
++      const kj = el.querySelector('.us-kunci');
++      if (kunci) {
++        const ktx = el.querySelector('.us-kunci-teks');
++        if (kj) body.push(para(run('Kunci jawaban: ', { b: true, sz: 20, warna: ABU }) + run(kj.getAttribute('data-kunci'), { b: true, sz: 22, warna: HIJAU }), { ind: IND, before: 60, after: 80, keepNext: false }));
++        else if (ktx) body.push(para(run(ktx.textContent, { i: true, sz: 19, warna: ABU }), { ind: IND, before: 60, after: 80 }));
++      }
++    }
++    const pemb = el.querySelector('[data-us="pembahasan"]');
++    if (kunci && pemb) {
++      const isi = kv.blokDari(pemb, { lebar: lebarIsi - 300, maksGambarCm: 13.5, maksTinggiCm: 9, p: { after: 40 } }, {});
++      // buang label "Pembahasan" bawaan (ditulis sendiri di bawah)
++      const lab = pemb.querySelector('.dj-label'); if (lab) isi.shift();
++      body.push('<w:tbl><w:tblPr><w:tblW w:w="' + lebarIsi + '" w:type="dxa"/><w:tblInd w:w="' + IND + '" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="E5CF93"/><w:left w:val="single" w:sz="24" w:space="0" w:color="' + EMAS + '"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="E5CF93"/><w:right w:val="single" w:sz="4" w:space="0" w:color="E5CF93"/></w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="80" w:type="dxa"/><w:left w:w="160" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="140" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="' + lebarIsi + '"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="' + lebarIsi + '" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="' + KREM + '"/></w:tcPr>' +
++        para(run('PEMBAHASAN', { b: true, sz: 16, warna: '8A6508' }), { after: 40, keepNext: true }) + (isi.join('') || para('', { after: 0 })) + '</w:tc></w:tr></w:tbl>');
++    }
++    body.push(para('', { after: 40, line: 120 }));
++  }
++
++  async function ambilBerkasBytes(url) {
++    try { const r = await fetch(url, { credentials: 'omit' }); if (!r.ok) return null; return await r.arrayBuffer(); } catch (e) { return null; }
++  }
++
++  async function buatDocx(daftar, info, lapor) {
++    lapor('Memuat pustaka Word...');
++    await muatPustaka_('jszip');
++    const { penampung, area } = siapkanArea(daftar, info);
++    try {
++      lapor('Memuat gambar soal...');
++      const D = UnduhPembahasan && UnduhPembahasan._dalam;
++      let gagalGambar = 0;
++      if (D && D.sematkanGambar_) gagalGambar = await D.sematkanGambar_(area, (a, b) => lapor('Memuat gambar soal (' + a + '/' + b + ')...'));
++      // gambar yang gagal diganti keterangan oleh sematkanGambar_ (div); logo diambil terpisah
++      lapor('Menyusun berkas Word...');
++      const logoSrc = ['icons/tutwuri.png', 'icons/smpn2.png'];
++      area.querySelectorAll('img.up-logo').forEach((im) => im.remove()); // logo ditangani terpisah
++      const peta = await kumpulGambar(area, logoSrc);
++      const pw = Penulis(peta);
++      const logos = logoSrc.map((s) => (peta.has(s) ? s : ''));
++      const isiXml = bangunDokumenXml(area, info, pw, logos);
++      const sect = '<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter1"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr>';
++      const docXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + NS + '><w:body>' + isiXml + sect + '</w:body></w:document>';
++      const footer = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ' + NS + '><w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="6" w:space="4" w:color="' + EMAS + '"/></w:pBdr><w:tabs><w:tab w:val="right" w:pos="' + LEBAR_ISI + '"/></w:tabs><w:spacing w:before="0" w:after="0"/></w:pPr>' +
++        run(info.sekolah + ' · ' + info.judul, { sz: 16, warna: '6B7686' }) + tab + run('Halaman ', { sz: 16, warna: '6B7686' }) +
++        '<w:r><w:rPr><w:sz w:val="16"/><w:color w:val="6B7686"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="6B7686"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="6B7686"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="6B7686"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="6B7686"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>' +
++        run(' dari ', { sz: 16, warna: '6B7686' }) +
++        '<w:r><w:rPr><w:sz w:val="16"/><w:color w:val="6B7686"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="6B7686"/></w:rPr><w:instrText xml:space="preserve"> NUMPAGES </w:instrText></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="6B7686"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="6B7686"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:sz w:val="16"/><w:color w:val="6B7686"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>';
++      const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="id-ID" w:eastAsia="en-US" w:bidi="ar-SA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="60" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:uiPriority w:val="99"/><w:semiHidden/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>';
++      const ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>';
++      const relsRoot = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>';
++      const relsDoc = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdFooter1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>' +
++        pw.media.map((r) => '<Relationship Id="' + r.id + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/' + r.nama + '"/>').join('') + '</Relationships>';
++      const iso = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
++      const core = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>' + x((info.kunci ? 'Soal dan Pembahasan ' : 'Soal ') + info.judul) + '</dc:title><dc:creator>' + x(info.sekolah) + '</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:modified></cp:coreProperties>';
++      const app = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>TKA SPENDASER</Application></Properties>';
++      const zip = new JSZip();
++      zip.file('[Content_Types].xml', ct); zip.file('_rels/.rels', relsRoot);
++      zip.file('word/document.xml', docXml); zip.file('word/styles.xml', styles); zip.file('word/footer1.xml', footer);
++      zip.file('word/_rels/document.xml.rels', relsDoc); zip.file('docProps/core.xml', core); zip.file('docProps/app.xml', app);
++      pw.media.forEach((r) => zip.file('word/media/' + r.nama, r.g.bytes));
++      const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE', compressionOptions: { level: 6 } });
++      return { blob, gagalGambar };
++    } finally { penampung.remove(); }
++  }
++
++  /* ---------------------------------------------------------------- dialog */
++  function bacaPilihan() { try { return JSON.parse(localStorage.getItem(KUNCI_SIMPAN) || '{}') || {}; } catch (e) { return {}; } }
++  function simpanPilihan(p) { try { localStorage.setItem(KUNCI_SIMPAN, JSON.stringify(p)); } catch (e) { /* abaikan */ } }
++
++  function tutupDialog() { const el = $('us-lapisan'); if (el && !sibuk) el.remove(); document.removeEventListener('keydown', tombolEsc, true); }
++  function tombolEsc(e) { if (e.key === 'Escape') tutupDialog(); }
++
++  function buka(format) {
++    if (sibuk) return;
++    const semua = ambilDaftar('semua');
++    if (!mapelAktif() || !semua.length) { toast('Belum ada soal aktif di Mapel ini untuk diunduh.', 'error'); return; }
++    const jumlahTab = ambilDaftar('tab').length;
++    const pil = bacaPilihan();
++    const isiAwal = pil.isi === 'soal' ? 'soal' : (pil.isi === 'pembahasan' ? 'pembahasan' : 'soal');
++    const cakAwal = (pil.cakupan === 'tab' && jumlahTab) ? 'tab' : 'semua';
++    const pdf = format === 'pdf';
++    const lap = document.createElement('div');
++    lap.id = 'us-lapisan'; lap.className = 'us-lapisan'; lap.setAttribute('role', 'dialog'); lap.setAttribute('aria-modal', 'true'); lap.setAttribute('aria-labelledby', 'us-judul');
++    lap.innerHTML =
++      '<div class="us-dialog"><div class="us-dlg-kepala"><span class="us-dlg-ikon ' + (pdf ? 'us-pdf' : 'us-word') + '" aria-hidden="true"></span>' +
++      '<div class="us-dlg-judul"><h3 id="us-judul">Unduh Soal sebagai ' + (pdf ? 'PDF' : 'Word') + '</h3><p>' + esc(labelKategori(mapelAktif())) + ' · ' + semua.length + ' soal aktif</p></div>' +
++      '<button type="button" class="us-tutup" aria-label="Tutup" id="us-tutup">×</button></div>' +
++      '<div class="us-grup"><div class="us-grup-judul">Isi dokumen</div>' +
++      '<label class="us-pilih"><input type="radio" name="us-isi" value="soal"' + (isiAwal === 'soal' ? ' checked' : '') + '><span class="us-pilih-kartu"><i class="us-pilih-ik us-ik-soal"></i><span class="us-pilih-teks"><b>Soal saja</b><small>Naskah soal dan pilihan jawaban, tanpa kunci. Cocok untuk dibagikan atau dicetak sebagai lembar ujian.</small></span></span></label>' +
++      '<label class="us-pilih"><input type="radio" name="us-isi" value="pembahasan"' + (isiAwal === 'pembahasan' ? ' checked' : '') + '><span class="us-pilih-kartu"><i class="us-pilih-ik us-ik-kunci"></i><span class="us-pilih-teks"><b>Soal + kunci &amp; pembahasan</b><small>Pilihan yang benar ditandai, lengkap dengan pembahasan. Cocok untuk arsip guru atau bahan belajar.</small></span></span></label></div>' +
++      '<div class="us-grup"><div class="us-grup-judul">Soal yang diunduh</div>' +
++      '<label class="us-pilih us-kecil"><input type="radio" name="us-cakupan" value="semua"' + (cakAwal === 'semua' ? ' checked' : '') + '><span class="us-pilih-kartu"><span class="us-pilih-teks"><b>Semua tipe soal</b><small>' + semua.length + ' soal, dikelompokkan per tipe</small></span></span></label>' +
++      '<label class="us-pilih us-kecil' + (jumlahTab ? '' : ' us-mati') + '"><input type="radio" name="us-cakupan" value="tab"' + (cakAwal === 'tab' ? ' checked' : '') + (jumlahTab ? '' : ' disabled') + '><span class="us-pilih-kartu"><span class="us-pilih-teks"><b>Hanya tab ' + esc(labelTab(tabAktif())) + '</b><small>' + jumlahTab + ' soal pada tab yang sedang dibuka</small></span></span></label></div>' +
++      '<div class="us-status" id="us-status" aria-live="polite"></div>' +
++      '<div class="us-aksi"><button type="button" class="us-btn us-batal" id="us-batal">Batal</button><button type="button" class="us-btn us-unduh ' + (pdf ? 'us-pdf' : 'us-word') + '" id="us-unduh"><span>Unduh ' + (pdf ? 'PDF' : 'Word') + '</span></button></div></div>';
++    document.body.appendChild(lap);
++    $('us-tutup').onclick = tutupDialog; $('us-batal').onclick = tutupDialog;
++    lap.addEventListener('mousedown', (e) => { if (e.target === lap) tutupDialog(); });
++    document.addEventListener('keydown', tombolEsc, true);
++    $('us-unduh').onclick = () => {
++      const isi = (lap.querySelector('input[name="us-isi"]:checked') || {}).value || 'soal';
++      const cakupan = (lap.querySelector('input[name="us-cakupan"]:checked') || {}).value || 'semua';
++      simpanPilihan({ isi, cakupan });
++      unduh(format, { isi, cakupan });
++    };
++    setTimeout(() => { const f = lap.querySelector('input[name="us-isi"]:checked'); if (f) f.focus(); }, 30);
++  }
++
++  async function unduh(format, opsi) {
++    if (sibuk) return;
++    const daftar = ambilDaftar(opsi.cakupan);
++    if (!daftar.length) { toast('Tidak ada soal untuk diunduh.', 'error'); return; }
++    if (format === 'pdf' && daftar.length > 120 && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '') && !window.confirm(daftar.length + ' soal akan memakan waktu dan memori di HP. Disarankan memilih Word, atau hanya satu tab. Lanjutkan PDF?')) return;
++    sibuk = true;
++    const lap = $('us-lapisan'), st = $('us-status'), btn = $('us-unduh');
++    const lapor = (t) => { if (st) { st.textContent = t; st.classList.add('aktif'); } };
++    if (lap) lap.classList.add('sibuk');
++    if (btn) btn.disabled = true;
++    ['us-batal', 'us-tutup'].forEach((id) => { const b = $(id); if (b) b.disabled = true; });
++    try {
++      const info = infoDokumen(daftar, opsi);
++      lapor('Menyiapkan dokumen...');
++      const hasil = format === 'pdf' ? await buatPdf(daftar, info, lapor) : await buatDocx(daftar, info, lapor);
++      const nama = bersihNama('Soal ' + info.judul + (info.kunci ? ' - dengan Pembahasan' : ' - Soal Saja')) + (format === 'pdf' ? '.pdf' : '.docx');
++      unduhBlobBerkas_(hasil.blob, nama);
++      toast((format === 'pdf' ? 'PDF' : 'Dokumen Word') + ' berhasil dibuat: ' + daftar.length + ' soal.', 'success');
++      if (hasil.gagalGambar) toast(hasil.gagalGambar + ' gambar tidak dapat dimuat (diganti keterangan). Gambar tetap ada di aplikasi.', 'info');
++      if (hasil.catatan) toast('PDF dibuat dengan cara cadangan. Periksa apakah ada bagian terpotong.', 'info');
++      sibuk = false; tutupDialog();
++    } catch (e) {
++      console.error(e);
++      toast((format === 'pdf' ? 'PDF' : 'Dokumen Word') + ' gagal dibuat: ' + ((e && e.message) || e), 'error');
++      sibuk = false;
++      if (lap) lap.classList.remove('sibuk');
++      if (btn) btn.disabled = false;
++      ['us-batal', 'us-tutup'].forEach((id) => { const b = $(id); if (b) b.disabled = false; });
++      if (st) st.textContent = '';
++    }
++  }
++
++  return { buka, unduh, _uji: { modelSoal, htmlDokumen, infoDokumen, buatDocx, buatPdf, latexKeOmml, siapkanArea, ambilDaftar } };
++})();

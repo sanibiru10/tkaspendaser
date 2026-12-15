@@ -622,5 +622,11 @@ const UnduhPembahasan = (() => {
     return hasil;
   };
 
-  return { unduh, segarkan };
+  // v43z409: bagian dalam dibuka agar unduh-soal.js (PDF soal guru) memakai mesin PDF yang sama (tanpa menyalin kode).
+  const _dalam = {
+    muatH2P, sematkanGambar_, cariPotong_, profilUnduh_, buatPdfPintar_, namaSekolah, namaBerkas,
+    setProfil: (p) => { profAktif_ = p; },
+    alasan: () => alasanCadangan_
+  };
+  return { unduh, segarkan, _dalam };
 })();

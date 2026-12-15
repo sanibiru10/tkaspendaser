@@ -6508,21 +6508,28 @@ const Guru = {
 
   // v43z408: gaya galeri dipasang dari sini supaya tampilan benar walau style.css di situs belum yang terbaru.
   pasangCssGaleri_() {
-    if (document.getElementById('css-galeri-gambar-soal')) return;
-    const st = document.createElement('style');
-    st.id = 'css-galeri-gambar-soal';
+    // v43z409: gaya tombol mewah (.tm) menambah medali ikon + padding lebar sehingga "Hapus" terpotong di kartu sempit.
+    // Aturan di bawah memakai spesifisitas lebih tinggi: kartu 170 px, dua tombol sama lebar (grid), medali ikon disembunyikan.
+    const NB = ':not(#_):not(#__):not(#___):not(#____)';
+    const G = '#soal-gambar-galeri';
+    const st0 = document.getElementById('css-galeri-gambar-soal');
+    if (st0 && st0.getAttribute('data-v') === '409') return;
+    const st = st0 || document.createElement('style');
+    st.id = 'css-galeri-gambar-soal'; st.setAttribute('data-v', '409');
     st.textContent =
-      '#soal-gambar-galeri{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:.6rem;max-width:100%}' +
-      '#soal-gambar-galeri .soal-galeri-item{position:relative;box-sizing:border-box;width:150px;max-width:100%;border:1px solid var(--c-line,#d8dee9);border-radius:10px;padding:.35rem;background:#fff;overflow:hidden}' +
-      '#soal-gambar-galeri .soal-galeri-item img{display:block;width:100%;max-width:100%;height:110px;min-width:0;margin:0;object-fit:contain;background:#f1f5f9;border-radius:6px}' +
-      '#soal-gambar-galeri .soal-galeri-no{position:absolute;top:6px;left:6px;z-index:1;background:#1e3a8a;color:#fff;border-radius:999px;font-size:.68rem;min-width:1.2rem;height:1.2rem;line-height:1.2rem;text-align:center}' +
-      '#soal-gambar-galeri .soal-galeri-aksi{display:flex;gap:.3rem;margin-top:.35rem}' +
-      '#soal-gambar-galeri .soal-galeri-aksi button{flex:1;padding:.25rem .3rem;font-size:.74rem}' +
-      '#soal-gambar-galeri .soal-galeri-urut{display:flex;align-items:center;gap:.3rem;margin-top:.3rem}' +
-      '#soal-gambar-galeri .soal-galeri-urut span{flex:1;text-align:center;font-size:.68rem;color:#64748b}' +
-      '#soal-gambar-galeri .soal-galeri-urut button{padding:.2rem .5rem;font-size:.8rem;line-height:1}' +
-      '#soal-gambar-galeri .soal-galeri-urut button:disabled{opacity:.35;cursor:default}';
-    document.head.appendChild(st);
+      G + '{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:.6rem;max-width:100%}' +
+      G + ' .soal-galeri-item{position:relative;box-sizing:border-box;width:172px;max-width:100%;border:1px solid var(--c-line,#d8dee9);border-radius:12px;padding:.4rem;background:#fff;overflow:hidden;box-shadow:0 6px 14px -10px rgba(18,42,82,.5)}' +
+      G + ' .soal-galeri-item img{display:block;width:100%;max-width:100%;height:110px;min-width:0;margin:0;object-fit:contain;background:#f1f5f9;border-radius:6px}' +
+      G + ' .soal-galeri-no{position:absolute;top:8px;left:8px;z-index:1;background:#1e3a8a;color:#fff;border-radius:999px;font-size:.68rem;min-width:1.2rem;height:1.2rem;line-height:1.2rem;text-align:center}' +
+      G + ' .soal-galeri-aksi' + NB + '{display:grid;grid-template-columns:1fr 1fr;gap:.35rem;margin-top:.4rem}' +
+      G + ' .soal-galeri-urut' + NB + '{display:grid;grid-template-columns:2.4rem 1fr 2.4rem;align-items:center;gap:.3rem;margin-top:.35rem}' +
+      G + ' .soal-galeri-urut span{text-align:center;font-size:.68rem;color:#64748b}' +
+      G + ' .soal-galeri-aksi button' + NB + ',' + G + ' .soal-galeri-urut button' + NB + '{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:100%;min-width:0;max-width:100%;min-height:34px;margin:0;padding:0 .25rem;gap:0;font-size:.78rem;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:clip}' +
+      G + ' .soal-galeri-aksi button > i' + NB + ',' + G + ' .soal-galeri-urut button > i' + NB + '{display:none}' +
+      G + ' .soal-galeri-urut button' + NB + '{font-size:.95rem}' +
+      G + ' .soal-galeri-aksi button' + NB + '::before,' + G + ' .soal-galeri-aksi button' + NB + '::after{display:none}' +
+      G + ' .soal-galeri-urut button:disabled' + NB + '{opacity:.35;cursor:default}';
+    if (!st.parentNode) document.head.appendChild(st);
   },
 
   // v43z408: geser urutan gambar (arah -1 = ke kiri/awal, +1 = ke kanan/akhir). Urutan ini dipakai saat soal disimpan.
