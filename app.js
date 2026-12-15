@@ -602,7 +602,8 @@ const GAYA_PRESET = [
   { id: 'sporty', nama: 'Sporty Bold', pal: { primary: '#e11d48', secondary: '#0f172a', accent: '#facc15', bg: '#f8fafc', text: '#0f172a' }, info: 'Merah tegas, sidebar navy, tombol 3D', u: { r: 6, depth: 'pop', elev: 50, bw: 2, pat: 'none', side: 'navy', float: 0, font: 'sora', hw: 800, caps: 1 } },
   { id: 'zen', nama: 'Zen Putih', pal: { primary: '#475569', secondary: '#94a3b8', accent: '#f59e0b', bg: '#fafaf9', text: '#1c1917' }, info: 'Sangat minimalis, abu-abu tenang', u: { r: 14, depth: 'line', bw: 1, pat: 'none', side: 'light', float: 0, font: 'sora', hw: 600, dens: 110 } },
   { id: 'royal', nama: 'Royal Gold', mode: 'dark', pal: { primary: '#e0b04c', secondary: '#6d5bd0', accent: '#f08a5d', bg: '#14112b', text: '#f3efe2' }, info: 'Gelap ungu tua dengan aksen emas', u: { r: 8, depth: 'glow', elev: 40, bw: 1, pat: 'mesh', side: 'dark', float: 0, font: 'fraunces', hw: 700 } },
-  { id: 'pantai', nama: 'Pantai Biru', pal: { primary: '#0891b2', secondary: '#f59e0b', accent: '#fb7185', bg: '#effcff', text: '#083344' }, info: 'Biru laut, gelombang, sidebar pastel', u: { r: 20, depth: 'soft', elev: 50, grad: 55, pat: 'waves', side: 'tint', float: 1, font: 'baloo', hw: 700 } }
+  { id: 'pantai', nama: 'Pantai Biru', pal: { primary: '#0891b2', secondary: '#f59e0b', accent: '#fb7185', bg: '#effcff', text: '#083344' }, info: 'Biru laut, gelombang, sidebar pastel', u: { r: 20, depth: 'soft', elev: 50, grad: 55, pat: 'waves', side: 'tint', float: 1, font: 'baloo', hw: 700 } },
+  { id: 'burgundi', nama: 'Burgundi Mewah', pal: { primary: '#7a1f3d', secondary: '#4a1024', accent: '#c9a24b', bg: '#fbf5f0', text: '#2b1218' }, info: 'Merah anggur pekat, sidebar burgundi, aksen emas, huruf serif', u: { r: 12, depth: 'layer', elev: 48, bw: 1, grad: 30, pat: 'mesh', side: 'solid', float: 0, font: 'fraunces', hw: 700 } },
 ];
 const GAYA_BY_ID = Object.fromEntries(GAYA_PRESET.map(g => [g.id, g]));
 

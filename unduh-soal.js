@@ -1,5 +1,5 @@
 /* ============================================================================
-   v43z409 — UNDUH SOAL (PDF & Word) dari halaman Kelola Soal  (v43z413: gambar PDF diperkecil; v43z414: gambar lebih kecil, muat ulang otomatis, Word ikut dirapikan; v43z415: gambar pembahasan Word, ulang gambar Word, pesan gagal gambar)
+   v43z409 — UNDUH SOAL (PDF & Word) dari halaman Kelola Soal  (v43z413: gambar PDF diperkecil; v43z414: gambar lebih kecil, muat ulang otomatis, Word ikut dirapikan; v43z415: gambar pembahasan Word, ulang gambar Word, pesan gagal gambar; v43z416: tabel Menjodohkan Benar/Salah berkotak centang di PDF; v43z417: sama di Word; v43z420: rapikanTeksArea juga dipakai PDF pembahasan; v43z419: deret angka tidak dianggap desimal; v43z418: satuan berpangkat (m2 -> m²), koma desimal di rumus, opsi Pilihan Ganda Kompleks berupa kotak, rumus di soal Menjodohkan Word)
    - Kartu "Unduh Soal" di Kelola Soal berisi dua tombol ikon: PDF dan Word. Menyorot tombol memunculkan petunjuk.
    - Klik tombol membuka dialog pilihan:
        Isi    : "Soal saja" (naskah soal + pilihan jawaban)  atau  "Soal + kunci & pembahasan".
@@ -30,6 +30,49 @@ const UnduhSoal = (() => {
   const NAMA_TIPE = { pilihan_ganda: 'Pilihan Ganda', checkbox: 'Pilihan Ganda Kompleks', benar_salah: 'Benar / Salah', menjodohkan: 'Menjodohkan', uraian: 'Uraian (Essay)' };
   const HURUF = (i) => String.fromCharCode(65 + i);
   const opsiObj = (o) => (o && typeof o === 'object') ? o : { teks: o || '', gambar: '' };
+
+  /* ---------------------------------------------------------------- v43z418: satuan berpangkat dan koma desimal di rumus */
+  // Teks soal sering memuat satuan ditulis datar: "240 m2", "cm3", "kg/m3". Di dokumen unduhan ditulis berpangkat (m², cm³).
+  // Aturan hati-hati agar variabel seperti "m2" (massa ke-2) tidak ikut berubah:
+  //   - satuan panjang bertingkat (km, hm, dam, dm, cm, mm) berubah bila tidak menempel pada huruf lain;
+  //   - "m" saja hanya berubah bila didahului angka ("20 m2"), "(" atau "/" ("kg/m3"), kata "dalam/satuan/per/dari", atau bila itu seluruh teksnya;
+  //   - "m^2" / "cm^3" (tanda pangkat diketik) juga diubah. Bagian di dalam $...$ (rumus) tidak disentuh.
+  const PANGKAT_UNICODE = { '2': '\u00b2', '3': '\u00b3' };
+  const RE_SATUAN = /(^|[^A-Za-z0-9_\u00b2\u00b3])(\d[\d.,]*[ \u00a0]*)?(km|hm|dam|dm|cm|mm|m)(\^)?([23])(?![A-Za-z0-9_\u00b2\u00b3])/g;
+  function pangkatSatuanBagian(t) {
+    return String(t).replace(RE_SATUAN, (semua, pra, angka, sat, caret, p, posisi, utuh) => {
+      if (sat === 'm' && !angka) {
+        const awal = posisi + pra.length, sebelum = utuh.slice(0, awal);
+        const konteksSatuan = pra === '(' || pra === '/' || /(?:^|[\s(])(?:dalam|satuan|per|dari)[ \u00a0]+$/i.test(sebelum) || String(utuh).trim() === sat + (caret || '') + p;
+        if (!konteksSatuan) return semua;
+      }
+      return pra + (angka || '') + sat + PANGKAT_UNICODE[p];
+    });
+  }
+  // Koma desimal Indonesia di dalam rumus: "3,5" dalam $...$ ditulis KaTeX/Word sebagai "3 , 5" (koma dianggap pemisah daftar).
+  // "{,}" membuatnya koma desimal biasa. Yang sudah "{,}" tidak berubah.
+  // Satu koma di antara dua angka = desimal. Deret tiga angka atau lebih ("1,2,3,4") tidak diubah (itu daftar/koordinat, bukan desimal).
+  const komaDesimalRumus = (tex) => String(tex).replace(/\d+(?:,\d+)+/g, (d) => (d.split(',').length === 2 ? d.replace(',', '{,}') : d));
+  // Satu teks (satu simpul teks): bagian di luar $...$ -> satuan berpangkat; bagian di dalam $...$ -> koma desimal.
+  function rapikanTeksSoal(t) {
+    // bagian TEPAT setelah rumus (mis. "$20 \\times 14$ m2") dianggap didahului angka, jadi "m2" di sana juga dianggap satuan
+    return String(t).split(/(\$[^$]+\$)/).map((b, i) => (i % 2 ? '$' + komaDesimalRumus(b.slice(1, -1)) + '$' : (i > 0 ? pangkatSatuanBagian('0' + b).slice(1) : pangkatSatuanBagian(b)))).join('');
+  }
+  // Dipakai di siapkanArea (PDF cetak, PDF cara lama, dan Word): data soal di aplikasi TIDAK diubah, hanya salinan dokumen unduhan.
+  function rapikanTeksArea(root) {
+    let n = 0;
+    try {
+      const pj = root.ownerDocument.createTreeWalker(root, 4), daftar = [];
+      let nd; while ((nd = pj.nextNode())) daftar.push(nd);
+      daftar.forEach((nd2) => {
+        const ibu = nd2.parentElement;
+        if (!ibu || (ibu.closest && ibu.closest('.katex, script, style'))) return;
+        const baru = rapikanTeksSoal(nd2.nodeValue);
+        if (baru !== nd2.nodeValue) { nd2.nodeValue = baru; n++; }
+      });
+    } catch (e) { /* abaikan: teks dibiarkan apa adanya */ }
+    return n;
+  }
 
   function mapelAktif() { return (typeof state !== 'undefined' && state.guru && state.guru.kategoriKelola) || ''; }
   function tabAktif() { return (typeof state !== 'undefined' && state.guru && state.guru.tipeTabKelola) || 'pilihan_ganda'; }
@@ -78,7 +121,7 @@ const UnduhSoal = (() => {
         m.kiri.map((tk, i) => {
           const j = m.kunciMap[i];
           const teksKunci = (kunci && j !== undefined && j !== null && j !== '' && m.kanan[j] != null) ? esc(String(m.kanan[j])) : '';
-          return '<tr><td class="us-no">' + (i + 1) + '</td><td>' + esc(tk) + '</td><td class="us-jwb' + (teksKunci ? ' us-jwb-kunci' : '') + '" data-kunci="' + (teksKunci ? '1' : '') + '">' + teksKunci + '</td></tr>';
+          return '<tr><td class="us-no">' + (i + 1) + '</td><td>' + esc(tk) + '</td><td class="us-jwb' + (teksKunci ? ' us-jwb-kunci' : '') + '" data-kunci="' + (teksKunci ? '1' : '') + '" data-kj="' + (teksKunci ? esc(String(j)) : '') + '">' + teksKunci + '</td></tr>';
         }).join('') + '</tbody></table>' +
         '<div class="us-pilihan-jodoh"><span class="dj-label">Pilihan pasangan</span>' + m.kanan.map((t, j) => '<span class="us-chip" data-h="' + HURUF(j) + '">' + HURUF(j) + '. ' + esc(String(t)) + '</span>').join('') + '</div>';
     } else if (m.tipe === 'uraian') {
@@ -87,13 +130,16 @@ const UnduhSoal = (() => {
     } else {
       isi += '<div class="opsi-list">' + m.opsi.map((o, i) => {
         const benar = kunci && m.kunciIdx.indexOf(i) !== -1;
-        return '<div class="opsi-item opsi-readonly dj-opsi' + (benar ? ' dj-benar' : '') + '" data-benar="' + (benar ? '1' : '') + '"><span class="opsi-huruf">' + HURUF(i) + '</span>' +
+        // v43z418: Pilihan Ganda Kompleks memakai kotak (kosong; pada dokumen kunci, kotak benar terisi hijau bertanda centang), bukan huruf A-D
+        const penanda = m.tipe === 'checkbox' ? '<span class="opsi-huruf us-opsi-kotak" data-kotak="1"><span class="us-kotak' + (benar ? ' us-kotak-isi' : '') + '"></span></span>' : '<span class="opsi-huruf">' + HURUF(i) + '</span>';
+        return '<div class="opsi-item opsi-readonly dj-opsi' + (benar ? ' dj-benar' : '') + '" data-benar="' + (benar ? '1' : '') + '">' + penanda +
           '<span class="opsi-konten">' + kontenSoalHtml(o.teks) + (o.gambar ? tagGambarAman_(o.gambar, 'opsi-gambar-tampil', 'Gambar opsi') : '') + '</span>' + (benar ? '<span class="dj-tag">Kunci</span>' : '') + '</div>';
       }).join('') + '</div>';
     }
     let kuncirRingkas = '';
     if (kunci && m.tipe !== 'uraian') {
       if (m.tipe === 'menjodohkan') kuncirRingkas = m.kunciAda ? '' : '<p class="dj-catatan us-kunci-teks">Kunci jawaban soal ini belum lengkap.</p>';
+      else if (m.tipe === 'checkbox' && m.kunciAda) kuncirRingkas = ''; // v43z418: opsi tanpa huruf, jadi "Kunci jawaban: A, C" dihapus; kotak benar sudah bertanda centang hijau
       else kuncirRingkas = m.kunciAda ? '<div class="us-kunci" data-kunci="' + esc(m.kunciLabel) + '">Kunci jawaban: <b>' + esc(m.kunciLabel) + '</b></div>' : '<p class="dj-catatan us-kunci-teks">Kunci jawaban soal ini belum ditetapkan.</p>';
     }
     const pemb = (kunci && m.pembahasan) ? '<div class="dj-pembahasan" data-us="pembahasan"><div class="dj-label">Pembahasan</div>' + kontenSoalHtml(m.pembahasan) + '</div>' : '';
@@ -142,6 +188,7 @@ const UnduhSoal = (() => {
     penampung.style.cssText = 'position:fixed;left:-10000px;top:0;width:182mm;background:#fff';
     const area = document.createElement('div'); area.id = 'up-area'; area.className = 'us-area';
     area.innerHTML = htmlDokumen(daftar, info);
+    rapikanTeksArea(area); // v43z418
     penampung.appendChild(area); document.body.appendChild(penampung);
     return { penampung, area };
   }
@@ -327,6 +374,7 @@ const UnduhSoal = (() => {
     try {
       area.querySelectorAll('.opsi-item').forEach((it) => { const tag = it.querySelector('.dj-tag'), ik = it.querySelector('.opsi-konten'); if (tag && ik) it.insertBefore(tag, ik); });
       renderMatika(area);
+      jodohKeKotak(area); // v43z416
       isi = area.innerHTML;
     } finally { penampung.remove(); }
     // alamat gambar disimpan dulu di data-us-src agar tidak dimuat dua kali; dipasang bertahap oleh muatGambarCetak
@@ -351,6 +399,46 @@ const UnduhSoal = (() => {
     ukurGambarCetak(doc);
     tandaiKartuPanjang(doc);
     return { fr, doc, gagalGambar };
+  }
+  // v43z417: pilihan pasangan pendek (2-4 pilihan, tiap label maks. 20 huruf, mis. Benar / Salah) -> daftar label; selain itu null.
+  // Dipakai bersama oleh PDF (jodohKeKotak) dan Word (jodohKotakWord) agar keduanya memakai syarat yang sama.
+  function labelPilihanPendek(chips) {
+    const label = chips.map((c) => c.textContent.replace(/^[A-Z]\.\s*/, '').trim());
+    return (chips.length < 2 || chips.length > 4 || label.some((t) => !t || t.length > 20)) ? null : label;
+  }
+  const judulKolomPilihan = (t, j) => (/^(benar|salah)$/i.test(t) ? t : (String.fromCharCode(65 + j) + '. ' + t));
+  // v43z416: soal Menjodohkan dengan pilihan pasangan pendek (2-4 pilihan, mis. Benar / Salah) dicetak seperti tabel soal profesional:
+  // satu kolom per pilihan dengan kotak centang kosong (soal saja) atau kotak terisi hijau pada pilihan yang benar (dengan kunci).
+  // Pilihan yang panjang tetap memakai tabel "Pasangan jawaban" + daftar pilihan seperti sebelumnya. Hanya PDF cetak; Word tidak berubah.
+  function jodohKeKotak(area) {
+    let n = 0;
+    try {
+      area.querySelectorAll('.us-jodoh').forEach((tb) => {
+        const kartu = tb.closest('.dj-card') || tb.parentNode;
+        const daftarPil = kartu.querySelector('.us-pilihan-jodoh');
+        const chips = daftarPil ? Array.from(daftarPil.querySelectorAll('.us-chip')) : [];
+        const label = labelPilihanPendek(chips);
+        if (!label) return;
+        const d = tb.ownerDocument, baru = (tag, cls, teks) => { const e = d.createElement(tag); if (cls) e.className = cls; if (teks != null) e.textContent = teks; return e; };
+        const hr = tb.querySelector('thead tr'), thLama = hr && hr.querySelector('.us-jwb');
+        if (!hr || !thLama) return;
+        label.forEach((t, j) => { hr.insertBefore(baru('th', 'us-opt', judulKolomPilihan(t, j)), thLama); });
+        thLama.remove();
+        tb.querySelectorAll('tbody tr').forEach((tr) => {
+          const sel = tr.querySelector('.us-jwb'); if (!sel) return;
+          const kj = sel.getAttribute('data-kj');
+          label.forEach((t, j) => {
+            const benar = kj !== null && kj !== '' && String(kj) === String(j);
+            const td = baru('td', 'us-opt' + (benar ? ' us-opt-benar' : ''));
+            td.appendChild(baru('span', 'us-kotak' + (benar ? ' us-kotak-isi' : '')));
+            tr.insertBefore(td, sel);
+          });
+          sel.remove();
+        });
+        daftarPil.remove(); n++;
+      });
+    } catch (e) { /* abaikan: tabel lama tetap dipakai */ }
+    return n;
   }
   // v43z413: ukuran tampil tiap gambar soal. Lebar maksimum = min(lebar batas, akar(luas / rasio), tinggi batas / rasio); gambar yang aslinya
   // lebih kecil tidak diperbesar. Hanya mengubah max-width / max-height (gambar tidak pernah terdistorsi).
@@ -415,7 +503,29 @@ const UnduhSoal = (() => {
   const RFONT_M = '<w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math" w:cs="Cambria Math"/></w:rPr>';
   const mrun = (t, nor, tegak) => '<m:r>' + ((nor || tegak) ? '<m:rPr>' + (nor ? '<m:nor/>' : '<m:sty m:val="p"/>') + '</m:rPr>' : '') + RFONT_M + '<m:t xml:space="preserve">' + x(t) + '</m:t></m:r>';
   const kids = (n) => Array.from(n.childNodes);
-  function omKids(n) { return kids(n).map(omNode).join(''); }
+  // v43z418: KaTeX memecah "3{,}5" menjadi 3 , 5 dan "10^{8}" menjadi 1 lalu 0^{8}; Word menampilkan "3 , 5" (spasi di sekitar koma) dan
+  // menempelkan pangkat hanya pada angka terakhir. Di sini angka-koma-angka digabung menjadi satu angka dan basis pangkatnya utuh.
+  const mnEl = (e) => !!e && e.nodeType === 1 && e.nodeName.toLowerCase() === 'mn';
+  const komaDesimalEl = (e) => !!e && e.nodeType === 1 && e.nodeName.toLowerCase() === 'mo' && e.textContent === ',' && e.getAttribute('lspace') === '0em' && e.getAttribute('rspace') === '0em';
+  const skripBasisMn = (e) => !!e && e.nodeType === 1 && /^(msup|msub|msubsup)$/.test(e.nodeName.toLowerCase()) && mnEl(omEls(e)[0]);
+  function omSkripBasis(e, awalan) {
+    const c = omEls(e), nm = e.nodeName.toLowerCase(), basis = '<m:e>' + mrun(awalan + c[0].textContent, /,/.test(awalan)) + '</m:e>', ambil = (q) => (q ? omNode(q) : mrun(''));
+    if (nm === 'msup') return '<m:sSup>' + basis + '<m:sup>' + ambil(c[1]) + '</m:sup></m:sSup>';
+    if (nm === 'msub') return '<m:sSub>' + basis + '<m:sub>' + ambil(c[1]) + '</m:sub></m:sSub>';
+    return '<m:sSubSup>' + basis + '<m:sub>' + ambil(c[1]) + '</m:sub><m:sup>' + ambil(c[2]) + '</m:sup></m:sSubSup>';
+  }
+  function omKids(n) { return omDaftar(kids(n)); }
+  function omDaftar(c) {
+    let out = '';
+    for (let i = 0; i < c.length; i++) {
+      const a = c[i], b = c[i + 1], d = c[i + 2];
+      if (mnEl(a) && komaDesimalEl(b) && mnEl(d)) { out += mrun(a.textContent + ',' + d.textContent, true); i += 2; continue; }
+      if (mnEl(a) && komaDesimalEl(b) && skripBasisMn(d)) { out += omSkripBasis(d, a.textContent + ','); i += 2; continue; }
+      if (mnEl(a) && skripBasisMn(b)) { out += omSkripBasis(b, a.textContent); i += 1; continue; }
+      out += omNode(a);
+    }
+    return out;
+  }
   function omBox(tag, n) { const e = omKids(n); return '<m:' + tag + '>' + (e || mrun('')) + '</m:' + tag + '>'; }
   function omEls(n) { return kids(n).filter((c) => c.nodeType === 1 && c.nodeName.toLowerCase() !== 'annotation'); }
   function omNode(n) {
@@ -434,12 +544,24 @@ const UnduhSoal = (() => {
       case 'msubsup': return '<m:sSubSup><m:e>' + omNode(c[0]) + '</m:e><m:sub>' + (c[1] ? omNode(c[1]) : mrun('')) + '</m:sub><m:sup>' + (c[2] ? omNode(c[2]) : mrun('')) + '</m:sup></m:sSubSup>';
       case 'msqrt': return '<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/><m:e>' + (omKids(n) || mrun('')) + '</m:e></m:rad>';
       case 'mroot': return '<m:rad><m:radPr/><m:deg>' + (c[1] ? omNode(c[1]) : '') + '</m:deg><m:e>' + (c[0] ? omNode(c[0]) : mrun('')) + '</m:e></m:rad>';
+      case 'mrow': { // v43z418: \left( ... \right) -> pembatas Word (m:d) supaya kurung ikut membesar; sebelumnya kurung kecil di samping pecahan tinggi
+        const f = c[0];
+        if (c.length >= 2 && f && f.nodeName.toLowerCase() === 'mo' && f.getAttribute('fence') === 'true') {
+          const l = c[c.length - 1], tutup = (c.length >= 3 && l.nodeName.toLowerCase() === 'mo' && l.getAttribute('fence') === 'true') ? l : null;
+          const isi = omDaftar(tutup ? c.slice(1, -1) : c.slice(1));
+          return '<m:d><m:dPr><m:begChr m:val="' + x(f.textContent) + '"/><m:endChr m:val="' + x(tutup ? tutup.textContent : '') + '"/></m:dPr><m:e>' + (isi || mrun('')) + '</m:e></m:d>';
+        }
+        return omDaftar(kids(n));
+      }
       case 'mover': {
         const alas = c[0] ? omNode(c[0]) : mrun(''), atas = c[1];
+        if (atas && atas.nodeName.toLowerCase() === 'mo' && n.getAttribute('accent') === 'true' && /^[\u203e\u00af\u0305\u2015]$/.test(atas.textContent)) return '<m:bar><m:barPr><m:pos m:val="top"/></m:barPr><m:e>' + alas + '</m:e></m:bar>'; // \overline{AB}: garis di atas SELURUH basis (dahulu hanya tanda kecil di atas huruf pertama)
+        if (atas && atas.nodeName.toLowerCase() === 'mo' && n.getAttribute('accent') === 'true' && atas.getAttribute('stretchy') === 'true' && /^[\u2192\u2190\u2194\u21d2\u21d0\u21d4]$/.test(atas.textContent)) return '<m:groupChr><m:groupChrPr><m:chr m:val="' + x(atas.textContent) + '"/><m:pos m:val="top"/><m:vertJc m:val="bot"/></m:groupChrPr><m:e>' + alas + '</m:e></m:groupChr>'; // \overrightarrow{AB}
         if (atas && atas.nodeName.toLowerCase() === 'mo' && n.getAttribute('accent') === 'true') return '<m:acc><m:accPr><m:chr m:val="' + x(atas.textContent) + '"/></m:accPr><m:e>' + alas + '</m:e></m:acc>';
         return '<m:limUpp><m:e>' + alas + '</m:e><m:lim>' + (atas ? omNode(atas) : '') + '</m:lim></m:limUpp>';
       }
-      case 'munder': return '<m:limLow><m:e>' + (c[0] ? omNode(c[0]) : mrun('')) + '</m:e><m:lim>' + (c[1] ? omNode(c[1]) : '') + '</m:lim></m:limLow>';
+      case 'munder': if (n.getAttribute('accentunder') === 'true' && c[1] && /^[\u203e\u00af\u0332\u2015_]$/.test(c[1].textContent)) return '<m:bar><m:barPr><m:pos m:val="bot"/></m:barPr><m:e>' + (c[0] ? omNode(c[0]) : mrun('')) + '</m:e></m:bar>'; // \underline{AB}
+        return '<m:limLow><m:e>' + (c[0] ? omNode(c[0]) : mrun('')) + '</m:e><m:lim>' + (c[1] ? omNode(c[1]) : '') + '</m:lim></m:limLow>';
       case 'munderover': return '<m:limUpp><m:e><m:limLow><m:e>' + (c[0] ? omNode(c[0]) : mrun('')) + '</m:e><m:lim>' + (c[1] ? omNode(c[1]) : '') + '</m:lim></m:limLow></m:e><m:lim>' + (c[2] ? omNode(c[2]) : '') + '</m:lim></m:limUpp>';
       case 'mtable': {
         const baris = c.filter((r) => /^m(tr|labeledtr)$/.test(r.nodeName.toLowerCase()));
@@ -531,14 +653,15 @@ const UnduhSoal = (() => {
   /* ---- bangunan paragraf ---- */
   function rpr(f) {
     let s = '';
+    if (f.font) s += '<w:rFonts w:ascii="' + f.font + '" w:hAnsi="' + f.font + '" w:eastAsia="' + f.font + '" w:cs="' + f.font + '"/>';
     if (f.b) s += '<w:b/><w:bCs/>';
     if (f.i) s += '<w:i/><w:iCs/>';
     if (f.strike) s += '<w:strike/>';
-    if (f.u) s += '<w:u w:val="single"/>';
     if (f.warna) s += '<w:color w:val="' + f.warna + '"/>';
     if (f.sz) s += '<w:sz w:val="' + f.sz + '"/><w:szCs w:val="' + f.sz + '"/>';
-    if (f.sup) s += '<w:vertAlign w:val="superscript"/>'; else if (f.sub) s += '<w:vertAlign w:val="subscript"/>';
+    if (f.u) s += '<w:u w:val="single"/>'; // v43z418: urutan elemen sesuai skema OOXML (color, sz, u, shd, vertAlign)
     if (f.shd) s += '<w:shd w:val="clear" w:color="auto" w:fill="' + f.shd + '"/>';
+    if (f.sup) s += '<w:vertAlign w:val="superscript"/>'; else if (f.sub) s += '<w:vertAlign w:val="subscript"/>';
     return s ? '<w:rPr>' + s + '</w:rPr>' : '';
   }
   const run = (t, f) => '<w:r>' + rpr(f || {}) + '<w:t xml:space="preserve">' + x(t) + '</w:t></w:r>';
@@ -719,7 +842,9 @@ const UnduhSoal = (() => {
     const media = el.querySelector('.us-media');
     if (media) body.push(para(run(media.textContent, { i: true, sz: 18, warna: ABU }), { ind: IND, after: 60, keepNext: true }));
 
-    if (tipe === 'menjodohkan') {
+    if (tipe === 'menjodohkan' && labelPilihanPendek(Array.from(el.querySelectorAll('.us-chip')))) {
+      jodohKotakWord(el, body, kunci, lebarIsi, IND, kv); // v43z417 (v43z418: kv agar rumus $...$ di pernyataan menjadi persamaan)
+    } else if (tipe === 'menjodohkan') {
       const baris = Array.from(el.querySelectorAll('.us-jodoh tbody tr'));
       const w1 = 560, w3 = 3200, w2 = lebarIsi - w1 - w3 - 0;
       const bd = (n) => '<w:' + n + ' w:val="single" w:sz="4" w:space="0" w:color="9AA5B5"/>';
@@ -729,12 +854,12 @@ const UnduhSoal = (() => {
         const td = r.children, ket = td[2].textContent.trim();
         rows += '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="440" w:hRule="atLeast"/></w:trPr>' +
           '<w:tc><w:tcPr><w:tcW w:w="' + w1 + '" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>' + para(run(td[0].textContent, { b: true }), { after: 20, jc: 'center', keepNext: i < baris.length - 1 }) + '</w:tc>' +
-          '<w:tc><w:tcPr><w:tcW w:w="' + w2 + '" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>' + para(run(td[1].textContent), { after: 20, keepNext: i < baris.length - 1 }) + '</w:tc>' +
-          '<w:tc><w:tcPr><w:tcW w:w="' + w3 + '" w:type="dxa"/><w:vAlign w:val="center"/>' + (ket ? '<w:shd w:val="clear" w:color="auto" w:fill="' + HIJAU_MUDA + '"/>' : '') + '</w:tcPr>' + para(ket ? run(ket, { b: true, warna: HIJAU }) : '', { after: 20, keepNext: i < baris.length - 1 }) + '</w:tc></w:tr>';
+          '<w:tc><w:tcPr><w:tcW w:w="' + w2 + '" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>' + para(kv.teksRuns(td[1].textContent, {}), { after: 20, keepNext: i < baris.length - 1 }) + '</w:tc>' +
+          '<w:tc><w:tcPr><w:tcW w:w="' + w3 + '" w:type="dxa"/><w:vAlign w:val="center"/>' + (ket ? '<w:shd w:val="clear" w:color="auto" w:fill="' + HIJAU_MUDA + '"/>' : '') + '</w:tcPr>' + para(ket ? kv.teksRuns(ket, { b: true, warna: HIJAU }) : '', { after: 20, keepNext: i < baris.length - 1 }) + '</w:tc></w:tr>';
       });
       body.push('<w:tbl><w:tblPr><w:tblW w:w="' + lebarIsi + '" w:type="dxa"/><w:tblInd w:w="' + IND + '" w:type="dxa"/><w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(bd).join('') + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="' + w1 + '"/><w:gridCol w:w="' + w2 + '"/><w:gridCol w:w="' + w3 + '"/></w:tblGrid>' + rows + '</w:tbl>');
       const pil = Array.from(el.querySelectorAll('.us-chip')).map((c) => c.textContent);
-      if (pil.length) body.push(para(run('Pilihan pasangan: ', { b: true, sz: 19, warna: NAVY }) + run(pil.join('     '), { sz: 19 }), { ind: IND, before: 80, after: 80 }));
+      if (pil.length) body.push(para(run('Pilihan pasangan: ', { b: true, sz: 19, warna: NAVY }) + kv.teksRuns(pil.join('     '), { sz: 19 }), { ind: IND, before: 80, after: 80 }));
     } else if (tipe === 'uraian') {
       const bd = (n) => '<w:' + n + ' w:val="dashed" w:sz="6" w:space="0" w:color="9AA5B5"/>';
       body.push('<w:tbl><w:tblPr><w:tblW w:w="' + lebarIsi + '" w:type="dxa"/><w:tblInd w:w="' + IND + '" w:type="dxa"/><w:tblBorders>' + ['top', 'left', 'bottom', 'right'].map(bd).join('') + '</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="' + lebarIsi + '"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="1700" w:hRule="atLeast"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="' + lebarIsi + '" w:type="dxa"/></w:tcPr>' + para(run('Jawaban:', { i: true, sz: 17, warna: '8A93A3' }), { after: 0 }) + '</w:tc></w:tr></w:tbl>');
@@ -744,9 +869,10 @@ const UnduhSoal = (() => {
       const opsi = Array.from(el.querySelectorAll('.opsi-item'));
       opsi.forEach((it, i) => {
         const benar = it.getAttribute('data-benar') === '1';
-        const huruf = it.querySelector('.opsi-huruf').textContent;
+        const kotakOpsi = tipe === 'checkbox'; // v43z418: kotak (bukan huruf A-D); dengan kunci, kotak benar bertanda centang hijau
+        const huruf = kotakOpsi ? '' : it.querySelector('.opsi-huruf').textContent;
         const f = benar ? { b: true, warna: HIJAU } : {};
-        const aw = run(huruf + '.', { b: true, warna: benar ? HIJAU : NAVY }) + tab;
+        const aw = (kotakOpsi ? run(benar ? '\u2611' : '\u2610', { font: 'Segoe UI Symbol', sz: 26, warna: benar ? HIJAU : '5B6B82' }) : run(huruf + '.', { b: true, warna: benar ? HIJAU : NAVY })) + tab;
         const isLast = i === opsi.length - 1;
         const blk = kv.blokDari(it.querySelector('.opsi-konten'), { awalan: aw, hanging: 425, lebar: lebarIsi - 425, maksGambarCm: 9, maksTinggiCm: 6, p: { ind: IND + 425, after: 30, keepNext: !isLast || kunci, tabs: '<w:tab w:val="left" w:pos="' + (IND + 425) + '"/>', shd: benar ? HIJAU_MUDA : null } }, f);
         if (benar && blk.length) blk[blk.length - 1] = blk[blk.length - 1].replace('</w:p>', run('   ✔ Kunci', { b: true, sz: 17, warna: HIJAU }) + '</w:p>');
@@ -768,6 +894,30 @@ const UnduhSoal = (() => {
         para(run('PEMBAHASAN', { b: true, sz: 16, warna: '8A6508' }), { after: 40, keepNext: true }) + (isi.join('') || para('', { after: 0 })) + '</w:tc></w:tr></w:tbl>');
     }
     body.push(para('', { after: 40, line: 120 }));
+  }
+
+  // v43z417: Word - soal Menjodohkan dengan pilihan pendek (mis. Benar / Salah) memakai kolom per pilihan dengan kotak centang
+  // (kosong; dengan kunci: kotak benar bertanda centang hijau dan selnya hijau muda), sama seperti PDF.
+  function jodohKotakWord(el, body, kunci, lebarIsi, IND, kv) {
+    const teks = (t) => ((kv && kv.teksRuns) ? kv.teksRuns(t, {}) : run(t)); // v43z418: rumus $...$ di pernyataan
+    const label = labelPilihanPendek(Array.from(el.querySelectorAll('.us-chip')));
+    const baris = Array.from(el.querySelectorAll('.us-jodoh tbody tr'));
+    const w1 = 560, wo = 1250, w2 = lebarIsi - w1 - wo * label.length;
+    const bd = (n) => '<w:' + n + ' w:val="single" w:sz="4" w:space="0" w:color="9AA5B5"/>';
+    const tc = (w, shd, isi) => '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (shd ? '<w:shd w:val="clear" w:color="auto" w:fill="' + shd + '"/>' : '') + '<w:vAlign w:val="center"/></w:tcPr>' + isi + '</w:tc>';
+    const hdr = (t, w, jc) => tc(w, 'EEF3FB', para(run(t, { b: true, sz: 19, warna: NAVY }), { after: 20, keepNext: true, jc: jc || 'left' }));
+    let rows = '<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>' + hdr('No', w1, 'center') + hdr('Pernyataan', w2) + label.map((t, j) => hdr(judulKolomPilihan(t, j), wo, 'center')).join('') + '</w:tr>';
+    baris.forEach((r, i) => {
+      const td = r.children, kj = td[2] ? td[2].getAttribute('data-kj') : '', keep = i < baris.length - 1;
+      rows += '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="440" w:hRule="atLeast"/></w:trPr>' +
+        tc(w1, '', para(run(td[0].textContent, { b: true }), { after: 20, jc: 'center', keepNext: keep })) +
+        tc(w2, '', para(teks(td[1].textContent), { after: 20, keepNext: keep })) +
+        label.map((t, j) => {
+          const benar = !!kunci && kj !== null && kj !== '' && String(kj) === String(j);
+          return tc(wo, benar ? HIJAU_MUDA : '', para(run(benar ? '\u2611' : '\u2610', { font: 'Segoe UI Symbol', sz: 28, b: benar, warna: benar ? HIJAU : '5B6B82' }), { after: 20, jc: 'center', keepNext: keep }));
+        }).join('') + '</w:tr>';
+    });
+    body.push('<w:tbl><w:tblPr><w:tblW w:w="' + lebarIsi + '" w:type="dxa"/><w:tblInd w:w="' + IND + '" w:type="dxa"/><w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(bd).join('') + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="' + w1 + '"/><w:gridCol w:w="' + w2 + '"/>' + label.map(() => '<w:gridCol w:w="' + wo + '"/>').join('') + '</w:tblGrid>' + rows + '</w:tbl>');
   }
 
   async function ambilBerkasBytes(url) {
@@ -947,5 +1097,5 @@ const UnduhSoal = (() => {
     }
   }
 
-  return { buka, unduh, _uji: { tingkatkanGambarWord, ukurGambarCetak, tandaiKartuPanjang, modelSoal, htmlDokumen, infoDokumen, buatDocx, buatPdf, buatPdfTeks, siapkanBingkaiCetak, urutanSumberGambar, latexKeOmml, siapkanArea, ambilDaftar } };
+  return { buka, unduh, rapikanTeksArea, _uji: { rapikanTeksSoal, rapikanTeksArea, jodohKeKotak, tingkatkanGambarWord, ukurGambarCetak, tandaiKartuPanjang, modelSoal, htmlDokumen, infoDokumen, buatDocx, buatPdf, buatPdfTeks, siapkanBingkaiCetak, urutanSumberGambar, latexKeOmml, siapkanArea, ambilDaftar } };
 })();

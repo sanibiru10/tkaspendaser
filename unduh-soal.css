@@ -132,6 +132,13 @@
 #up-area .us-jodoh .us-jwb { width: 58mm; }
 #up-area .us-jodoh .us-jwb-kunci { background: #e6f4ea; color: #15803d; font-weight: 700; }
 #up-area .us-pilihan-jodoh { margin: 0; }
+/* v43z416: Menjodohkan pilihan pendek (Benar / Salah) = kolom kotak centang */
+#up-area .us-jodoh th.us-opt { width: 22mm; padding: 1.2mm 1mm; text-align: center; font-size: 8.5pt; font-weight: 700; letter-spacing: 0; }
+#up-area .us-jodoh td.us-opt { width: 22mm; padding: 1.6mm 1mm; text-align: center; }
+#up-area .us-jodoh .us-opt-benar { background: #e6f4ea; }
+#up-area .us-kotak { display: inline-block; position: relative; box-sizing: border-box; width: 4.4mm; height: 4.4mm; vertical-align: middle; border: .35mm solid #5b6b82; border-radius: .8mm; background: #fff; }
+#up-area .us-kotak-isi { background: #15803d; border-color: #15803d; }
+#up-area .us-kotak-isi::after { content: ''; position: absolute; left: 1.35mm; top: .35mm; width: 1.2mm; height: 2.4mm; border: solid #fff; border-width: 0 .5mm .5mm 0; transform: rotate(45deg); }
 #up-area .us-chip { display: inline-block; margin: 0 1.6mm 1.4mm 0; padding: .5mm 2.6mm; font-size: 8.5pt; border: .3mm solid #c9d1dc; border-radius: 99px; background: #fff; }
 #up-area .us-bagian { margin-top: 5mm; }
 #up-area .us-isian { margin: 0 0 3mm; }
@@ -168,3 +175,6 @@
 .us-dialog .us-lama { display: block; margin: 10px auto 2px; padding: 4px 8px; border: 0; background: none; cursor: pointer; font: 500 11.5px/1.4 inherit; color: #6b7686; text-decoration: underline; text-underline-offset: 2px; text-align: center; }
 .us-dialog .us-lama:hover { color: #0f2a52; }
 .us-lapisan.sibuk .us-lama { display: none; }
+/* v43z418: opsi Pilihan Ganda Kompleks = kotak (kosong; pada dokumen kunci, kotak benar terisi hijau bertanda centang), bukan lingkaran berhuruf */
+#up-area .opsi-huruf.us-opsi-kotak { width: 5mm; height: 5mm; margin: .3mm 2.2mm 0 0; padding: 0; line-height: 0; border: 0; border-radius: 0; background: transparent; }
+#up-area .opsi-huruf.us-opsi-kotak .us-kotak { display: block; margin: .3mm 0 0 .3mm; }

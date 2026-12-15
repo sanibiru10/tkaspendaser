@@ -562,6 +562,7 @@ const UnduhPembahasan = (() => {
       penampung = document.createElement('div');
       penampung.style.cssText = 'position:fixed;left:-10000px;top:0;width:182mm;background:#fff';
       const area = document.createElement('div'); area.id = 'up-area'; area.innerHTML = htmlDokumen(meta, items, ExamEngine.detailFilter);
+      try { if (typeof UnduhSoal !== 'undefined' && UnduhSoal.rapikanTeksArea) UnduhSoal.rapikanTeksArea(area); } catch (e) { /* v43z420: satuan berpangkat dan koma desimal rumus; gagal = teks apa adanya */ }
       penampung.appendChild(area); document.body.appendChild(penampung);
       // letakkan label (Jawaban Anda / Kunci) sebelum teks opsi, sama seperti cetak detail guru
       area.querySelectorAll('.opsi-item').forEach((it) => { const tag = it.querySelector('.dj-tag'), isi = it.querySelector('.opsi-konten'); if (tag && isi) it.insertBefore(tag, isi); });

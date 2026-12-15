@@ -1,0 +1,47 @@
+/* v43z422: halaman SOAL dan SURVEI selalu tampil warna asli TKA (Pusmendik), apa pun tema yang dipilih guru.
+   anbk.css sudah menimpa variabel warna utama di .anbk-page; berkas ini mengunci SISA variabel tema (bayangan, fokus input, ukuran sudut, dsb.)
+   ke nilai preset "TKA Pusmendik" untuk elemen halaman soal, survei, dan dua dialognya (kumpul/kirim). Dibuat dari perhitungan bawaan aplikasi (petaVar). */
+#ujian-screen.anbk-page,
+#survei-screen.anbk-page,
+#modal-kumpul.anbk-page,
+#overlay-kirim.anbk-page {
+  --c-hero-fg: #212529;
+  --c-hero-fg-soft: rgba(33,37,41,0.72);
+  --c-on-sidebar: #ffffff;
+  --c-shadow: 55,77,98;
+  --c-sidebar: #102132;
+  --c-warn-ink: #8b6311;
+  --clay: 0 1px 2px rgba(55,77,98,0.051), 0 6px 17px rgba(55,77,98,0.082);
+  --r-xl: 28px;
+  --radius: 14px;
+  --radius-lg: 24px;
+  --shadow: 0 1px 2px rgba(55,77,98,0.051), 0 6px 17px rgba(55,77,98,0.082);
+  --ui-bf: none;
+  --ui-btn-bw: 1px;
+  --ui-caps: none;
+  --ui-card-bd: 0 solid transparent;
+  --ui-d: 1;
+  --ui-hero-bg: linear-gradient(120deg, #cbe0fd, #aaccfd);
+  --ui-hls: -.01em;
+  --ui-hw: 600;
+  --ui-in-focus: 0 0 0 3px rgba(13,110,253,0.28);
+  --ui-in-shadow: none;
+  --ui-nav-act-bg: #0d6efd;
+  --ui-nav-act-fg: #ffffff;
+  --ui-nav-act-sh: 0 8px 20px -8px rgba(55,77,98,0.38);
+  --ui-nav-ico-act-bg: rgba(255,255,255,0.18);
+  --ui-nav-ico-act-fg: #ffffff;
+  --ui-nav-ico-bg: rgba(255,255,255,0.1);
+  --ui-nav-ico-fg: #ffffff;
+  --ui-nav-ol: none;
+  --ui-neu-pressed: none;
+  --ui-page-size: auto;
+  --ui-r-badge: 999px;
+  --ui-r-nav: 999px;
+  --ui-r-sm: 8px;
+  --ui-shell-gap: 0px;
+  --ui-side-bd: 0;
+  --ui-side-bg: #102132;
+  --ui-side-r: 0px;
+  --ui-side-shadow: none;
+}
