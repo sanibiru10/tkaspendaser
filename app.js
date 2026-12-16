@@ -8130,7 +8130,7 @@ const Guru = {
       </tr></thead><tbody>` +
       data.map(s => `<tr>
         <td>${s.nomor}</td>
-        <td style="max-width:260px" title="${escapeHtml_(teksSoalPolos_(s.pertanyaan))}">${pratinjauSoalHtml_(s.pertanyaan, 70)}</td>
+        <td style="max-width:260px;overflow-wrap:anywhere" title="${escapeHtml_(teksSoalPolos_(soalSpasiBlok_(s.pertanyaan)))}">${pratinjauSoalHtml_(soalSpasiBlok_(s.pertanyaan), 70)}</td>
         <td>${labelTipe(s.tipe)}</td>
         <td>${labelKesulitan(s.tingkatKesulitanGuru)}</td>
         <td>${s.jumlahBenar}</td>
@@ -8205,9 +8205,17 @@ const Guru = {
     // v43z425: bila isinya sama persis dengan yang sedang tampil, jangan digambar ulang (tidak berkedip, kartu yang terbuka tidak menutup sendiri)
     if (cont._ssHtml === html && cont._ssAwal && cont.firstChild === cont._ssAwal) return;
     const terbuka = new Set(Array.from(cont.querySelectorAll('details[open][data-sk]')).map(d => d.getAttribute('data-sk')));
+    const terisi = new Map(); // v43z429: soal lengkap yang sudah tampil disimpan dulu agar tidak berkedip "Memuat..." / gambar dimuat ulang
+    cont.querySelectorAll('details[open][data-sk]').forEach(d => { const b = d.querySelector('.ss-lengkap'); if (b && b.getAttribute('data-ss') === 'ada') terisi.set(d.getAttribute('data-sk'), b.innerHTML); });
     cont.innerHTML = html;
     cont._ssHtml = html; cont._ssAwal = cont.firstChild;
-    if (terbuka.size) cont.querySelectorAll('details[data-sk]').forEach(d => { if (terbuka.has(d.getAttribute('data-sk'))) d.open = true; });
+    if (terbuka.size) cont.querySelectorAll('details[data-sk]').forEach(d => {
+      const k = d.getAttribute('data-sk');
+      if (!terbuka.has(k)) return;
+      const isi = terisi.get(k), b = d.querySelector('.ss-lengkap'), tk = d.querySelector('.ss-teks');
+      if (isi && b) { b.innerHTML = isi; b.setAttribute('data-ss', 'ada'); if (tk) tk.style.display = 'none'; }
+      d.open = true;
+    });
   },
 
   async unduhSoalSeringSalah() {
@@ -8352,13 +8360,25 @@ const Guru = {
   async _bankSS_(rows) {
     const peta = () => { const m = new Map(); (state.guru.bankSoal || []).forEach((b) => m.set(String(b.id), b)); return m; };
     let m = peta();
-    const kurang = rows.some((r) => r.soalId && !m.has(String(r.soalId)));
-    if (kurang && Date.now() - (Guru._bankSSWaktu || 0) > 60000) {
+    const hilang = () => rows.some((r) => r.soalId && !m.has(String(r.soalId)));
+    if (hilang() && Date.now() - (Guru._bankSSWaktu || 0) > 60000) {
       Guru._bankSSWaktu = Date.now();
       try {
         const res = await api('getBankSoal', { guruId: state.user.id });
         if (res && res.ok && Array.isArray(res.data)) { state.guru.bankSoal = res.data; m = peta(); }
       } catch (e) { /* abaikan: tampilan teks tetap ada */ }
+    }
+    // v43z429: peringkat dihitung dari seluruh Bank Soal, jadi soal yang dibuat guru lain bisa ikut. Dicari di seluruh Bank Soal
+    // (disimpan terpisah, tidak menimpa daftar Bank Soal guru ini), paling sering sekali per menit.
+    if (hilang()) {
+      if (Date.now() - (Guru._bankSemuaWaktu || 0) > 60000) {
+        Guru._bankSemuaWaktu = Date.now();
+        try {
+          const res = await api('getBankSoal', {});
+          if (res && res.ok && Array.isArray(res.data)) { Guru._bankSemua = new Map(); res.data.forEach((b) => Guru._bankSemua.set(String(b.id), b)); }
+        } catch (e) { /* abaikan */ }
+      }
+      if (Guru._bankSemua) rows.forEach((r) => { const b = r.soalId && Guru._bankSemua.get(String(r.soalId)); if (b && !m.has(String(r.soalId))) m.set(String(r.soalId), b); });
     }
     return m;
   },
@@ -8372,7 +8392,7 @@ const Guru = {
     const peta = await Guru._bankSS_([{ soalId: sid }]);
     const soal = peta.get(sid);
     const tidak = (pesan) => { box.innerHTML = pesan ? '<p class="subtitle" style="margin:.2rem 0 .5rem;font-style:italic">' + pesan + '</p>' : ''; box.setAttribute('data-ss', 'tidak'); };
-    if (!soal || typeof UnduhSoal === 'undefined' || !UnduhSoal.kartuHtml) { tidak('Data soal lengkap tidak ditemukan di Bank Soal (mungkin sudah dihapus), jadi hanya teks pertanyaan yang tampil.'); return; }
+    if (!soal || typeof UnduhSoal === 'undefined' || !UnduhSoal.kartuHtml) { tidak('Data soal lengkap tidak ditemukan di Bank Soal, jadi hanya teks pertanyaan yang tampil.'); return; }
     try {
       box.innerHTML = UnduhSoal.kartuHtml(soal, Number(d.getAttribute('data-no')) || 1);
       UnduhSoal.rapikanTeksArea(box);
@@ -8414,13 +8434,13 @@ const Guru = {
         });
       });
       const t = Guru._susunanSeringSalah_();
-      const info = UnduhSoal.infoSering(daftar, { cakupanTeks: t.info[0][1] + ' · ' + data.length + ' soal teratas', stat, namaBerkas: t.nama + '-lengkap' });
+      const info = UnduhSoal.infoSering(daftar, { cakupanTeks: t.info[0][1] + ' · ' + (maks ? data.length + ' soal teratas' : 'seluruh peringkat (' + data.length + ' soal)'), stat, namaBerkas: t.nama + '-lengkap' });
       const hasil = await UnduhSoal.unduhDaftar(format, daftar, info, lapor);
       if (hasil.sibuk) { toast('Unduhan soal lain sedang berjalan. Coba lagi sebentar.', 'info'); return; }
       if (hasil.cetak) toast('Dialog cetak dibuka. Pilih "Simpan sebagai PDF" pada bagian Tujuan untuk menyimpan.', 'info');
       else toast((format === 'pdf' ? 'PDF' : 'Dokumen Word') + ' lengkap berhasil dibuat: ' + data.length + ' soal.', 'success');
       if (hasil.gagalGambar) toast(hasil.gagalGambar + ' gambar tidak dapat dimuat (diganti keterangan). Gambar tetap ada di aplikasi. Google Drive kadang menolak sementara: coba unduh ulang beberapa menit lagi.', 'info');
-      if (hilang) toast(hilang + ' soal tidak ditemukan di Bank Soal (mungkin sudah dihapus): hanya teks pertanyaannya yang dimuat.', 'info');
+      if (hilang) toast(hilang + ' soal tidak ditemukan di Bank Soal: hanya teks pertanyaannya yang dimuat.', 'info');
     } catch (e) {
       console.error(e);
       toast((format === 'pdf' ? 'PDF' : 'Dokumen Word') + ' lengkap gagal dibuat: ' + ((e && e.message) || e), 'error');
@@ -8439,7 +8459,7 @@ const Guru = {
     const rows = data.map(s => {
       const persen = parseFloat(String(s.persenBenar).replace('%', ''));
       return [
-        s.nomor, String(teksSoalPolos_(s.pertanyaan)), labelTipe(s.tipe), labelKesulitan(s.tingkatKesulitanGuru),
+        s.nomor, String(teksSoalPolos_(soalSpasiBlok_(s.pertanyaan))), labelTipe(s.tipe), labelKesulitan(s.tingkatKesulitanGuru),
         Number(s.jumlahBenar) || 0, Number(s.jumlahSebagianBenar) || 0, Number(s.jumlahSalah) || 0, Number(s.jumlahKosong) || 0,
         isNaN(persen) ? '' : persen, labelOto[s.kesulitanOtomatis] || s.kesulitanOtomatis
       ];
