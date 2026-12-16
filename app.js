@@ -1072,6 +1072,45 @@ function buatDocxSederhana_(items) {
   return buatZipSederhana_(files);
 }
 
+// v43z425: Word (.docx) berisi kop sekolah, keterangan, dan satu tabel landscape (font kecil, kepala tabel berwarna, nomor halaman).
+// Dipakai tombol "Unduh Word" di Soal Paling Sering Salah. Memakai buatZipSederhana_ yang sudah ada; tidak mengubah buatDocxSederhana_.
+function buatDocxTabelLaporan_(o) {
+  const enc = new TextEncoder();
+  const bersih = (x) => xmlEscape_(String(x == null ? '' : x).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, ''));
+  const LEBAR = 15138; // A4 landscape 16838 - margin 2 x 850
+  const tot = o.cols.reduce((a, c) => a + c[1], 0);
+  const lebar = o.cols.map((c) => Math.floor(c[1] / tot * LEBAR));
+  const run = (teks, rpr) => `<w:r>${rpr ? '<w:rPr>' + rpr + '</w:rPr>' : ''}<w:t xml:space="preserve">${bersih(teks)}</w:t></w:r>`;
+  const para = (isi, ppr) => `<w:p>${ppr ? '<w:pPr>' + ppr + '</w:pPr>' : ''}${isi}</w:p>`;
+  const sel = (teks, i, kepala, loreng) => {
+    const jc = o.cols[i][2] === 'c' ? '<w:jc w:val="center"/>' : '';
+    const shd = kepala ? '<w:shd w:val="clear" w:color="auto" w:fill="1D4F8C"/>' : (loreng ? '<w:shd w:val="clear" w:color="auto" w:fill="F5F7FA"/>' : '');
+    let rpr = kepala ? '<w:b/><w:color w:val="FFFFFF"/>' : '';
+    if (!kepala && i === o.cols.length - 1) { const pr = parseFloat(teks) || 0; rpr = '<w:b/><w:color w:val="' + (pr >= 60 ? 'C0504D' : pr >= 30 ? 'B7791F' : '2F855A') + '"/>'; }
+    return `<w:tc><w:tcPr><w:tcW w:w="${lebar[i]}" w:type="dxa"/>${shd}<w:vAlign w:val="${kepala ? 'center' : 'top'}"/></w:tcPr>${para(run(teks, rpr), jc)}</w:tc>`;
+  };
+  const kepalaTabel = `<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>${o.cols.map((c, i) => sel(c[0], i, true, false)).join('')}</w:tr>`;
+  const isiTabel = o.baris.map((b, r) => `<w:tr><w:trPr><w:cantSplit/></w:trPr>${b.map((v, i) => sel(v, i, false, r % 2 === 1)).join('')}</w:tr>`).join('');
+  const bd = (n) => `<w:${n} w:val="single" w:sz="4" w:space="0" w:color="C9D0DA"/>`;
+  const tabel = `<w:tbl><w:tblPr><w:tblW w:w="${LEBAR}" w:type="dxa"/><w:tblBorders>${bd('top')}${bd('left')}${bd('bottom')}${bd('right')}${bd('insideH')}${bd('insideV')}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="70" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${lebar.map((w) => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${kepalaTabel}${isiTabel}</w:tbl>`;
+  const info = o.info.map(([k, v]) => para(run(k, '<w:b/>') + run(': ' + v), '<w:spacing w:after="20"/>')).join('');
+  const body = para(run(o.sekolah, '<w:b/><w:sz w:val="28"/>'), '<w:spacing w:after="0"/>')
+    + para(run('Sistem Ujian Online (CBT)', '<w:color w:val="6C757D"/>'), '<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="4" w:color="1D4F8C"/></w:pBdr><w:spacing w:after="160"/>')
+    + para(run(o.judul, '<w:b/><w:sz w:val="26"/>'), '<w:spacing w:after="80"/>') + info + para('', '<w:spacing w:after="80"/>') + tabel;
+  const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const dok = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document ${NS}><w:body>${body}<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="850" w:right="850" w:bottom="850" w:left="850" w:header="450" w:footer="450" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const gaya = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="18"/><w:szCs w:val="18"/><w:lang w:val="id-ID"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
+  const kaki = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:ftr ${NS}><w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="${LEBAR}"/></w:tabs></w:pPr>${run(o.kakiKiri || '', '<w:color w:val="6C757D"/><w:sz w:val="16"/>')}<w:r><w:tab/></w:r>${run('Halaman ', '<w:color w:val="6C757D"/><w:sz w:val="16"/>')}<w:fldSimple w:instr=" PAGE "><w:r><w:rPr><w:color w:val="6C757D"/><w:sz w:val="16"/></w:rPr><w:t>1</w:t></w:r></w:fldSimple>${run(' dari ', '<w:color w:val="6C757D"/><w:sz w:val="16"/>')}<w:fldSimple w:instr=" NUMPAGES "><w:r><w:rPr><w:color w:val="6C757D"/><w:sz w:val="16"/></w:rPr><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>`;
+  const ct = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+  const relsDok = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>`;
+  return buatZipSederhana_([
+    { name: '[Content_Types].xml', content: enc.encode(ct) }, { name: '_rels/.rels', content: enc.encode(rels) },
+    { name: 'word/document.xml', content: enc.encode(dok) }, { name: 'word/styles.xml', content: enc.encode(gaya) },
+    { name: 'word/footer1.xml', content: enc.encode(kaki) }, { name: 'word/_rels/document.xml.rels', content: enc.encode(relsDok) }
+  ]);
+}
+
 function unduhDocx_(filename, items) {
   const bytes = buatDocxSederhana_(items);
   const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
@@ -8111,11 +8150,13 @@ const Guru = {
     const ujianId = document.getElementById('pilih-ujian-analisis').value;
     if (cakupan === 'ujian' && !ujianId) { state.guru._seringSalah = null; cont.innerHTML = '<p class="subtitle">Pilih ujian di atas terlebih dahulu.</p>'; return false; }
     const seq = Guru._ssSeq = (Guru._ssSeq || 0) + 1; // abaikan balasan lama bila cakupan diganti cepat-cepat
-    cont.innerHTML = '<p class="subtitle">Memuat...</p>';
+    // v43z425: penarikan otomatis tiap 8 detik (state._pollAktif) tidak lagi menampilkan "Memuat..." / mengosongkan tabel
+    const senyap = state._pollAktif === true && !!state.guru._seringSalah;
+    if (!senyap) cont.innerHTML = '<p class="subtitle">Memuat...</p>';
     const abaikanCp = Guru.abaikanCepatAnalisis_();
     const res = await api('getSoalSeringSalah', cakupan === 'ujian' ? { ujianId, guruId: state.user.id, abaikanCepat: abaikanCp } : { jenis: cakupan, guruId: state.user.id, abaikanCepat: abaikanCp });
     if (seq !== Guru._ssSeq) return false;
-    if (!res.ok) return gagalMuat_(cont, 'Gagal memuat: ' + res.error);
+    if (!res.ok) { if (senyap) return false; return gagalMuat_(cont, 'Gagal memuat: ' + res.error); } // v43z425: gagal saat penarikan otomatis -> tabel lama tetap tampil
     state.guru._seringSalah = res;
     state.guru._seringSalahCakupan = cakupan;
     Guru.renderSoalSeringSalah();
@@ -8126,6 +8167,7 @@ const Guru = {
     const cont = document.getElementById('tabel-sering-salah');
     const res = state.guru._seringSalah;
     if (!cont || !res) return;
+    Guru._pasangRincianSS_(cont); // v43z427: klik pertanyaan -> soal lengkap (gambar, opsi, kunci, pembahasan)
     const semua = res.soal || [];
     const cakupan = state.guru._seringSalahCakupan || 'ujian';
     if (!res.totalPeserta || !semua.length) { cont.innerHTML = '<p class="subtitle">Belum ada siswa yang menyelesaikan ujian pada cakupan ini, atau jawaban sesinya tidak bisa dicocokkan dengan soal, jadi peringkat belum bisa dihitung.</p>'; return; }
@@ -8136,14 +8178,15 @@ const Guru = {
     const baris = data.map((s, i) => {
       const persen = Number(s.persenBelumBenar) || 0;
       const warna = persen >= 60 ? '#c0504d' : persen >= 30 ? '#d9962b' : '#4f9a6b';
-      const rincian = `<div style="margin-top:8px;padding:8px 10px;background:rgba(0,0,0,.035);border-radius:8px;font-size:.92em;line-height:1.5">
-          <div>${pratinjauSoalHtml_(s.pertanyaan, 4000)}</div>
+      const rincian = `<div class="ss-rincian" style="margin-top:8px;padding:8px 10px;background:rgba(0,0,0,.035);border-radius:8px;font-size:.92em;line-height:1.5;overflow-wrap:anywhere">
+          <div class="ss-lengkap"></div>
+          <div class="ss-teks">${pratinjauSoalHtml_(soalSpasiBlok_(s.pertanyaan), 4000)}</div>
           <div style="margin-top:6px;color:#666">Soal no. ${s.nomor}${s.topik ? ' · Topik: ' + escapeHtml_(s.topik) : ''}${s.subkategori ? ' · ' + escapeHtml_(s.subkategori) : ''} · Sulit (Guru): ${labelKesulitan(s.tingkatKesulitanGuru)} · Salah ${s.persenSalah}%</div>
         </div>`;
       return `<tr>
         <td>${i + 1}</td>
-        <td style="max-width:340px"><details><summary style="cursor:pointer">${pratinjauSoalHtml_(s.pertanyaan, 90)}</summary>${rincian}</details></td>
-        ${banyakUjian ? `<td>${escapeHtml_(s.ujian)}<div style="color:#888;font-size:.85em">No. ${s.nomor}</div></td>` : `<td>${s.nomor}</td>`}
+        <td style="max-width:340px;min-width:220px;overflow-wrap:anywhere;word-break:break-word"><details data-sk="${escapeHtml_(String(s.ujian || '') + '|' + s.nomor)}" data-sid="${escapeHtml_(String(s.soalId || ''))}" data-no="${escapeHtml_(String(s.nomor))}"><summary style="cursor:pointer">${pratinjauSoalHtml_(soalSpasiBlok_(s.pertanyaan), 90)}</summary>${rincian}</details></td>
+        ${banyakUjian ? `<td style="overflow-wrap:anywhere">${escapeHtml_(s.ujian)}<div style="color:#888;font-size:.85em">No. ${s.nomor}</div></td>` : `<td>${s.nomor}</td>`}
         <td>${escapeHtml_(s.topik || '-')}</td>
         <td>${labelTipe(s.tipe)}</td>
         <td>${s.peserta}</td>
@@ -8154,11 +8197,17 @@ const Guru = {
         <td style="min-width:120px"><strong>${persen}%</strong><div style="background:#e8e8e8;border-radius:6px;height:7px;margin-top:4px"><div style="width:${Math.min(100, persen)}%;height:7px;border-radius:6px;background:${warna}"></div></div></td>
       </tr>`;
     }).join('');
-    cont.innerHTML = `<p class="subtitle">Cakupan: <strong>${namaCakupan}</strong>${banyakUjian ? ' (' + res.jumlahUjian + ' ujian)' : ''}, dari <strong>${res.totalPeserta}</strong> pengerjaan yang sudah selesai.${(res.abaikanCepat === undefined && Guru.abaikanCepatAnalisis_()) ? ' <span style="color:#b7791f">⚠ Server belum diperbarui (v43z327): pilihan abaikan belum berlaku.</span>' : ''}${res.nCepat ? ` <span title="Diblokir karena terlalu cepat, belum disahkan guru">⏳ ${res.nCepat} pengerjaan yang ditinjau guru ${res.abaikanCepat ? '<b>tidak diikutkan</b>' : '<b>diikutkan</b>'}.</span>` : ''}
+    const html = `<p class="subtitle">Cakupan: <strong>${namaCakupan}</strong>${banyakUjian ? ' (' + res.jumlahUjian + ' ujian)' : ''}, dari <strong>${res.totalPeserta}</strong> pengerjaan yang sudah selesai.${(res.abaikanCepat === undefined && Guru.abaikanCepatAnalisis_()) ? ' <span style="color:#b7791f">⚠ Server belum diperbarui (v43z327): pilihan abaikan belum berlaku.</span>' : ''}${res.nCepat ? ` <span title="Diblokir karena terlalu cepat, belum disahkan guru">⏳ ${res.nCepat} pengerjaan yang ditinjau guru ${res.abaikanCepat ? '<b>tidak diikutkan</b>' : '<b>diikutkan</b>'}.</span>` : ''}
         Menampilkan ${data.length} dari ${semua.length} soal, diurutkan dari yang paling banyak belum benar.</p>
       <table class="ledger"><thead><tr>
         <th>#</th><th>Pertanyaan</th><th>${banyakUjian ? 'Ujian' : 'No'}</th><th>Topik</th><th>Tipe</th><th>Peserta</th><th>Benar</th><th>Sebagian</th><th>Salah</th><th>Kosong</th><th>% Belum Benar</th>
       </tr></thead><tbody>${baris}</tbody></table>`;
+    // v43z425: bila isinya sama persis dengan yang sedang tampil, jangan digambar ulang (tidak berkedip, kartu yang terbuka tidak menutup sendiri)
+    if (cont._ssHtml === html && cont._ssAwal && cont.firstChild === cont._ssAwal) return;
+    const terbuka = new Set(Array.from(cont.querySelectorAll('details[open][data-sk]')).map(d => d.getAttribute('data-sk')));
+    cont.innerHTML = html;
+    cont._ssHtml = html; cont._ssAwal = cont.firstChild;
+    if (terbuka.size) cont.querySelectorAll('details[data-sk]').forEach(d => { if (terbuka.has(d.getAttribute('data-sk'))) d.open = true; });
   },
 
   async unduhSoalSeringSalah() {
@@ -8167,11 +8216,219 @@ const Guru = {
     if (!data.length) { toast('Tidak ada data untuk diunduh.', 'error'); return; }
     const cakupan = state.guru._seringSalahCakupan || 'ujian';
     const headers = ['Peringkat', 'Ujian', 'No Soal', 'Pertanyaan', 'Topik', 'Tipe', 'Peserta', 'Benar', 'Sebagian Benar', 'Salah', 'Kosong', 'Persen Belum Benar (%)', 'Persen Salah (%)'];
-    const rows = data.map((s, i) => [i + 1, String(s.ujian || ''), s.nomor, String(teksSoalPolos_(s.pertanyaan)), String(s.topik || ''), labelTipe(s.tipe),
+    const rows = data.map((s, i) => [i + 1, String(s.ujian || ''), s.nomor, String(teksSoalPolos_(soalSpasiBlok_(s.pertanyaan))), String(s.topik || ''), labelTipe(s.tipe),
       Number(s.peserta) || 0, Number(s.benar) || 0, Number(s.sebagian) || 0, Number(s.salah) || 0, Number(s.kosong) || 0, Number(s.persenBelumBenar) || 0, Number(s.persenSalah) || 0]);
     const nama = cakupan === 'ujian' ? namaUjianUntukFile_('pilih-ujian-analisis') : cakupan;
     const ok = await unduhXlsxRapi_('soal-sering-salah-' + nama + '.xlsx', 'Soal Sering Salah', headers, rows, [10, 30, 9, 60, 24, 16, 9, 9, 15, 9, 9, 20, 16], catatanCepatExcel_(res.nCepat, res.abaikanCepat));
     if (ok) toast(`${rows.length} soal berhasil diunduh.`, 'success');
+  },
+
+  // ---------------- v43z425: UNDUH PDF & WORD untuk Soal Paling Sering Salah ----------------
+  // Isi sama dengan tombol Excel: seluruh peringkat pada cakupan yang aktif (bukan hanya "10 soal teratas" yang tampil).
+  _susunanSeringSalah_() {
+    const res = state.guru._seringSalah;
+    const data = (res && res.soal) || [];
+    if (!data.length) return null;
+    const cakupan = state.guru._seringSalahCakupan || 'ujian';
+    const banyak = cakupan !== 'ujian';
+    const sel = document.getElementById('pilih-ujian-analisis');
+    const namaUjian = sel && sel.selectedIndex >= 0 ? String(sel.options[sel.selectedIndex].text || '').trim() : '';
+    const namaCakupan = cakupan === 'literasi' ? 'Seluruh soal Literasi (semua ujian)' : cakupan === 'numerasi' ? 'Seluruh soal Numerasi (semua ujian)' : 'Ujian: ' + (namaUjian || '-');
+    const info = [
+      ['Cakupan', namaCakupan + (banyak && res.jumlahUjian ? ' - ' + res.jumlahUjian + ' ujian' : '')],
+      ['Pengerjaan selesai', String(res.totalPeserta || 0)],
+      ['Urutan', 'Paling banyak belum benar (salah + sebagian benar + kosong)'],
+      ['Jumlah soal', String(data.length) + ' soal (seluruh peringkat)']
+    ];
+    if (Number(res.nCepat) > 0) info.push(['Catatan', res.nCepat + ' pengerjaan yang ditinjau guru ' + (res.abaikanCepat ? 'tidak diikutkan' : 'diikutkan') + ' dalam data ini']);
+    const cols = (banyak ? [['#', 5, 'c'], ['Ujian', 22], ['No', 5, 'c']] : [['#', 5, 'c'], ['No', 6, 'c']])
+      .concat([['Pertanyaan', 62], ['Topik', 24], ['Tipe', 18], ['Peserta', 11, 'c'], ['Benar', 9, 'c'], ['Sebagian', 12, 'c'], ['Salah', 9, 'c'], ['Kosong', 10, 'c'], ['% Belum Benar', 17, 'c']]);
+    const baris = data.map((s, i) => {
+      const depan = banyak ? [String(i + 1), String(s.ujian || '-'), String(s.nomor)] : [String(i + 1), String(s.nomor)];
+      return depan.concat([potongTeks_(teksSoalPolos_(soalSpasiBlok_(s.pertanyaan)), 320), String(s.topik || '-'), String(labelTipe(s.tipe)),
+        String(Number(s.peserta) || 0), String(Number(s.benar) || 0), String(Number(s.sebagian) || 0), String(Number(s.salah) || 0), String(Number(s.kosong) || 0),
+        (Number(s.persenBelumBenar) || 0) + '%']);
+    });
+    const nama = 'soal-sering-salah-' + String(cakupan === 'ujian' ? namaUjianUntukFile_('pilih-ujian-analisis') : cakupan).replace(/\s+/g, '-');
+    return { judul: 'Soal Paling Sering Salah', nama, info, cols, baris };
+  },
+
+  async unduhSoalSeringSalahPdf() {
+    if (Guru._bentukUnduhSS_() === 'lengkap') return Guru._unduhLengkapSS_('pdf'); // v43z427
+    const t = Guru._susunanSeringSalah_();
+    if (!t) { toast('Tidak ada data untuk diunduh.', 'error'); return; }
+    try { await muatPustaka_('jspdf'); } catch (e) { toast('Pustaka PDF tidak dapat dimuat. Memakai jendela cetak: pilih "Simpan sebagai PDF".', 'info'); Guru._cetakSeringSalah_(t); return; }
+    try {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
+      const W = 297, H = 210, M = 12, ISI = W - 2 * M, LH = 4.2, PAD = 1.5;
+      const { namaSekolah } = Guru._identitasSekolah_();
+      const waktu = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
+      // jsPDF bawaan hanya memuat huruf Latin: simbol matematika diganti padanannya agar tidak menjadi tanda tanya
+      const PETA = { '√': 'akar ', '≤': '<=', '≥': '>=', '≠': '!=', '≈': '~', '−': '-', 'π': 'pi', '∠': 'sudut ', '⁰': '^0', '⁴': '^4', '⁵': '^5', '⁶': '^6', '⁷': '^7', '⁸': '^8', '⁹': '^9' };
+      const pdfTeks = (x) => String(x == null ? '' : x).replace(/[√≤≥≠≈−π∠⁰⁴⁵⁶⁷⁸⁹]/g, (m) => PETA[m]).replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\u2026/g, '...').replace(/[^\x09\x0A\x0D\x20-\x7E\u00A0-\u00FF]/g, '?');
+      const teks = (x, px, py, o) => doc.text(pdfTeks(x), px, py, o);
+      let y = M;
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(31, 42, 55); teks(namaSekolah, M, y + 4);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(108, 117, 125); teks('Sistem Ujian Online (CBT)', M, y + 9);
+      doc.setDrawColor(29, 79, 140); doc.setLineWidth(0.6); doc.line(M, y + 12, W - M, y + 12); y += 19;
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(12.5); doc.setTextColor(31, 42, 55); teks(t.judul, M, y); y += 6; doc.setFontSize(9);
+      t.info.forEach(([k, v]) => { doc.setFont('helvetica', 'bold'); teks(k, M, y); doc.setFont('helvetica', 'normal'); const ls = doc.splitTextToSize(pdfTeks(': ' + v), ISI - 36); doc.text(ls, M + 36, y); y += LH * ls.length; });
+      y += 3;
+      const tot = t.cols.reduce((a, c) => a + c[1], 0), kali = ISI / tot, cols = t.cols.map((c) => ({ t: c[0], w: c[1] * kali, a: c[2] }));
+      const kepala = () => {
+        doc.setFillColor(29, 79, 140); doc.rect(M, y, ISI, 7, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(255, 255, 255);
+        let x = M; cols.forEach((c) => { c.x = x; teks(c.t, c.a === 'c' ? x + c.w / 2 : x + PAD, y + 4.7, { align: c.a === 'c' ? 'center' : 'left' }); x += c.w; }); y += 7;
+      };
+      kepala();
+      t.baris.forEach((b, i) => {
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
+        const lines = b.map((v, ci) => doc.splitTextToSize(pdfTeks(v), cols[ci].w - 2 * PAD));
+        const n = Math.max.apply(null, lines.map((l) => l.length)), tinggi = n * LH + 2 * PAD - 0.6;
+        if (y + tinggi > H - 14) { doc.addPage(); y = M; kepala(); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); }
+        if (i % 2) { doc.setFillColor(249, 250, 252); doc.rect(M, y, ISI, tinggi, 'F'); }
+        doc.setDrawColor(222, 226, 230); doc.setLineWidth(0.15); doc.line(M, y + tinggi, M + ISI, y + tinggi);
+        lines.forEach((ls, ci) => {
+          const c = cols[ci];
+          if (ci === cols.length - 1) { const pr = parseFloat(b[ci]) || 0; if (pr >= 60) doc.setTextColor(192, 80, 77); else if (pr >= 30) doc.setTextColor(183, 121, 31); else doc.setTextColor(47, 133, 90); doc.setFont('helvetica', 'bold'); }
+          else { doc.setTextColor(31, 42, 55); doc.setFont('helvetica', 'normal'); }
+          ls.forEach((ln, li) => doc.text(ln, c.a === 'c' ? c.x + c.w / 2 : c.x + PAD, y + PAD + 2.8 + li * LH, { align: c.a === 'c' ? 'center' : 'left' }));
+        });
+        y += tinggi;
+      });
+      const hal = doc.getNumberOfPages();
+      for (let i = 1; i <= hal; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(108, 117, 125); teks('Dicetak dari ' + namaSekolah + ' - ' + waktu, M, H - 7); teks('Halaman ' + i + ' dari ' + hal, W - M, H - 7, { align: 'right' }); }
+      doc.save(t.nama + '.pdf');
+      toast('PDF berhasil diunduh (' + t.baris.length + ' soal).', 'success');
+    } catch (e) {
+      console.warn('PDF Soal Sering Salah gagal, memakai jendela cetak:', e);
+      toast('PDF gagal dibuat. Memakai jendela cetak: pilih "Simpan sebagai PDF".', 'info');
+      Guru._cetakSeringSalah_(t);
+    }
+  },
+
+  _cetakSeringSalah_(t) {
+    const esc = escapeHtml_;
+    const { namaSekolah, kop } = Guru._identitasSekolah_();
+    const waktu = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
+    const html = `${kop}<h2 class="cp-judul">${esc(t.judul)}</h2><p>${t.info.map(([a, b]) => `<b>${esc(a)}</b>: ${esc(b)}`).join('<br>')}</p><table class="pg-print"><thead><tr>${t.cols.map((c) => `<th>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${t.baris.map((b) => '<tr>' + b.map((v) => `<td>${esc(v)}</td>`).join('') + '</tr>').join('')}</tbody></table><footer class="cp-foot"><span>Dicetak dari ${esc(namaSekolah)}</span><span>${esc(waktu)}</span></footer>`;
+    Guru._cetakArea_(html, t.judul);
+  },
+
+  unduhSoalSeringSalahWord() {
+    if (Guru._bentukUnduhSS_() === 'lengkap') return Guru._unduhLengkapSS_('word'); // v43z427
+    const t = Guru._susunanSeringSalah_();
+    if (!t) { toast('Tidak ada data untuk diunduh.', 'error'); return; }
+    try {
+      const { namaSekolah } = Guru._identitasSekolah_();
+      const waktu = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
+      const bytes = buatDocxTabelLaporan_({ sekolah: namaSekolah, judul: t.judul, info: t.info, cols: t.cols, baris: t.baris, kakiKiri: 'Dicetak dari ' + namaSekolah + ' - ' + waktu });
+      unduhBlobBerkas_(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), t.nama + '.docx');
+      toast('Word berhasil diunduh (' + t.baris.length + ' soal).', 'success');
+    } catch (e) {
+      console.warn('Word Soal Sering Salah gagal:', e);
+      toast('Word gagal dibuat: ' + (e && e.message ? e.message : e), 'error');
+    }
+  },
+
+  // ---------------- v43z427: SOAL LENGKAP (gambar, opsi, kunci, pembahasan) di Soal Paling Sering Salah ----------------
+  // Data soal lengkap diambil dari Bank Soal (getBankSoal) lewat soalId, jadi server (cbt-api) tidak perlu diubah.
+  _bentukUnduhSS_() { const el = document.getElementById('ss-bentuk-unduh'); return el && el.value === 'ringkas' ? 'ringkas' : 'lengkap'; },
+
+  _pasangRincianSS_(cont) {
+    if (!document.getElementById('ss-css')) {
+      const st = document.createElement('style'); st.id = 'ss-css';
+      st.textContent = '#tabel-sering-salah td:has(details[open]) { max-width: 720px !important; min-width: min(540px, 100%) !important; }\n' +
+        '#tabel-sering-salah .ss-lengkap .dj-card { margin: .6rem 0 0; box-shadow: none; }\n' +
+        '#tabel-sering-salah .ss-lengkap img { max-width: 100%; height: auto; }';
+      document.head.appendChild(st);
+    }
+    if (cont._ssToggle || typeof cont.addEventListener !== 'function') return;
+    cont._ssToggle = true;
+    cont.addEventListener('toggle', (e) => { const d = e.target; if (d && d.tagName === 'DETAILS' && d.open && d.hasAttribute('data-sid')) Guru._isiRincianSS_(d); }, true);
+  },
+
+  // Peta id soal -> baris Bank Soal. Bank Soal diambil sekali bila belum ada / ada soal yang belum ditemukan (dibatasi 1x per menit).
+  async _bankSS_(rows) {
+    const peta = () => { const m = new Map(); (state.guru.bankSoal || []).forEach((b) => m.set(String(b.id), b)); return m; };
+    let m = peta();
+    const kurang = rows.some((r) => r.soalId && !m.has(String(r.soalId)));
+    if (kurang && Date.now() - (Guru._bankSSWaktu || 0) > 60000) {
+      Guru._bankSSWaktu = Date.now();
+      try {
+        const res = await api('getBankSoal', { guruId: state.user.id });
+        if (res && res.ok && Array.isArray(res.data)) { state.guru.bankSoal = res.data; m = peta(); }
+      } catch (e) { /* abaikan: tampilan teks tetap ada */ }
+    }
+    return m;
+  },
+
+  async _isiRincianSS_(d) {
+    const box = d.querySelector('.ss-lengkap');
+    if (!box || box.getAttribute('data-ss')) return;
+    box.setAttribute('data-ss', 'muat');
+    box.innerHTML = '<p class="subtitle" style="margin:.4rem 0">Memuat soal lengkap...</p>';
+    const sid = d.getAttribute('data-sid') || '';
+    const peta = await Guru._bankSS_([{ soalId: sid }]);
+    const soal = peta.get(sid);
+    const tidak = (pesan) => { box.innerHTML = pesan ? '<p class="subtitle" style="margin:.2rem 0 .5rem;font-style:italic">' + pesan + '</p>' : ''; box.setAttribute('data-ss', 'tidak'); };
+    if (!soal || typeof UnduhSoal === 'undefined' || !UnduhSoal.kartuHtml) { tidak('Data soal lengkap tidak ditemukan di Bank Soal (mungkin sudah dihapus), jadi hanya teks pertanyaan yang tampil.'); return; }
+    try {
+      box.innerHTML = UnduhSoal.kartuHtml(soal, Number(d.getAttribute('data-no')) || 1);
+      UnduhSoal.rapikanTeksArea(box);
+      renderMatika(box);
+      box.setAttribute('data-ss', 'ada');
+      const teks = d.querySelector('.ss-teks'); if (teks) teks.style.display = 'none'; // teks polos tidak perlu lagi bila soal lengkap tampil
+    } catch (e) { console.warn('Soal lengkap gagal ditampilkan:', e); tidak('Soal lengkap tidak dapat ditampilkan; teks pertanyaan tetap tersedia.'); }
+  },
+
+  async _unduhLengkapSS_(format) {
+    if (Guru._ssSibukUnduh) return;
+    const res = state.guru._seringSalah;
+    const semua = (res && res.soal) || [];
+    if (!semua.length) { toast('Tidak ada data untuk diunduh.', 'error'); return; }
+    if (typeof UnduhSoal === 'undefined' || !UnduhSoal.unduhDaftar) { toast('Fitur unduhan lengkap belum termuat. Muat ulang halaman (Ctrl+Shift+R).', 'error'); return; }
+    const maks = Number((document.getElementById('jumlah-sering-salah') || {}).value) || 0; // 0 = semua; mengikuti pilihan jumlah di layar
+    const data = maks ? semua.slice(0, maks) : semua;
+    if (data.length > 50 && !window.confirm(data.length + ' soal lengkap (dengan gambar dan pembahasan) akan memakan waktu dan memori' + (format === 'pdf' ? '. Disarankan memilih Word, atau jumlah soal yang lebih sedikit' : '') + '. Lanjutkan?')) return;
+    const ids = ['ss-btn-pdf', 'ss-btn-word'];
+    const btn = document.getElementById(format === 'pdf' ? 'ss-btn-pdf' : 'ss-btn-word');
+    const awal = btn ? btn.innerHTML : '';
+    const lapor = (t) => { if (btn) btn.textContent = String(t).length > 36 ? String(t).slice(0, 35) + '…' : t; };
+    Guru._ssSibukUnduh = true;
+    ids.forEach((id) => { const b = document.getElementById(id); if (b) b.disabled = true; });
+    try {
+      lapor('Menyiapkan soal...');
+      const peta = await Guru._bankSS_(data);
+      const banyak = (state.guru._seringSalahCakupan || 'ujian') !== 'ujian';
+      const koma = (v) => String(Number(v) || 0).replace('.', ',');
+      let hilang = 0;
+      const daftar = [], stat = [];
+      data.forEach((r, i) => {
+        let soal = peta.get(String(r.soalId)), ket = '';
+        if (!soal) { hilang++; ket = ' · (data soal lengkap tidak ditemukan di Bank Soal; hanya teks pertanyaan)'; soal = { id: r.soalId, tipe: r.tipe || 'pilihan_ganda', pertanyaan: r.pertanyaan || '', opsi_json: '[]', kunci_json: '' }; }
+        daftar.push(soal);
+        stat.push({
+          judul: 'Peringkat ' + (i + 1), persen: Number(r.persenBelumBenar) || 0,
+          teks: (banyak ? String(r.ujian || '-') + ' · ' : '') + 'No. ' + r.nomor + ' · Peserta ' + (Number(r.peserta) || 0) + ' · Benar ' + (Number(r.benar) || 0) + ' · Sebagian ' + (Number(r.sebagian) || 0) + ' · Salah ' + (Number(r.salah) || 0) + ' · Kosong ' + (Number(r.kosong) || 0) + ' · Belum benar ' + koma(r.persenBelumBenar) + '%' + (r.topik ? ' · Topik: ' + r.topik : '') + ket
+        });
+      });
+      const t = Guru._susunanSeringSalah_();
+      const info = UnduhSoal.infoSering(daftar, { cakupanTeks: t.info[0][1] + ' · ' + data.length + ' soal teratas', stat, namaBerkas: t.nama + '-lengkap' });
+      const hasil = await UnduhSoal.unduhDaftar(format, daftar, info, lapor);
+      if (hasil.sibuk) { toast('Unduhan soal lain sedang berjalan. Coba lagi sebentar.', 'info'); return; }
+      if (hasil.cetak) toast('Dialog cetak dibuka. Pilih "Simpan sebagai PDF" pada bagian Tujuan untuk menyimpan.', 'info');
+      else toast((format === 'pdf' ? 'PDF' : 'Dokumen Word') + ' lengkap berhasil dibuat: ' + data.length + ' soal.', 'success');
+      if (hasil.gagalGambar) toast(hasil.gagalGambar + ' gambar tidak dapat dimuat (diganti keterangan). Gambar tetap ada di aplikasi. Google Drive kadang menolak sementara: coba unduh ulang beberapa menit lagi.', 'info');
+      if (hilang) toast(hilang + ' soal tidak ditemukan di Bank Soal (mungkin sudah dihapus): hanya teks pertanyaannya yang dimuat.', 'info');
+    } catch (e) {
+      console.error(e);
+      toast((format === 'pdf' ? 'PDF' : 'Dokumen Word') + ' lengkap gagal dibuat: ' + ((e && e.message) || e), 'error');
+    } finally {
+      Guru._ssSibukUnduh = false;
+      ids.forEach((id) => { const b = document.getElementById(id); if (b) b.disabled = false; });
+      if (btn) btn.innerHTML = awal;
+    }
   },
 
   async unduhAnalisisSoalCSV() {
@@ -9692,6 +9949,11 @@ function pratinjauSoalHtml_(html, maks) {
     out += gambarRumus(b.v); sisa -= panjang;
   }
   return out + (terpotong ? '…' : '');
+}
+// v43z425: sisipkan spasi di akhir tiap blok (paragraf, judul, daftar, baris baru) supaya teks soal yang berisi
+// beberapa blok (mis. "Bacalah teks berikut!" + judul teks + isi) tidak menempel menjadi satu kata saat HTML dijadikan teks polos.
+function soalSpasiBlok_(html) {
+  return String(html == null ? '' : html).replace(/(<\/(?:p|div|li|h[1-6]|tr|td|th|table|ul|ol|blockquote|section|article|figure|figcaption|pre)\s*>|<br\s*\/?>)/gi, ' $1');
 }
 function unduhTeksSebagaiFile_(teks, namaFile) {
   const blob = new Blob(['\ufeff' + teks], { type: 'text/csv;charset=utf-8;' }); // BOM supaya Excel baca UTF-8 dgn benar

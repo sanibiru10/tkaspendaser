@@ -1144,7 +1144,15 @@
       <div class="panel" id="panel-soal-sering-salah">
         <div class="toolbar">
           <h3 style="margin:0">Soal Paling Sering Salah</h3>
-          <button class="secondary" onclick="Guru.unduhSoalSeringSalah()">⬇ Unduh Excel (.xlsx)</button>
+          <div class="toolbar-actions">
+            <button class="secondary" onclick="Guru.unduhSoalSeringSalah()">⬇ Unduh Excel (.xlsx)</button>
+            <select id="ss-bentuk-unduh" title="Bentuk unduhan PDF dan Word" aria-label="Bentuk unduhan PDF dan Word">
+              <option value="lengkap">PDF/Word: Lengkap (gambar, kunci, pembahasan)</option>
+              <option value="ringkas">PDF/Word: Ringkas (tabel)</option>
+            </select>
+            <button type="button" class="secondary" id="ss-btn-pdf" onclick="Guru.unduhSoalSeringSalahPdf()" title="Unduh PDF sesuai bentuk yang dipilih. Lengkap: mengikuti jumlah soal yang tampil. Ringkas: seluruh peringkat."><i class="fa-solid fa-file-pdf"></i> Unduh PDF</button>
+            <button type="button" class="secondary" id="ss-btn-word" onclick="Guru.unduhSoalSeringSalahWord()" title="Unduh Word (.docx) sesuai bentuk yang dipilih. Lengkap: mengikuti jumlah soal yang tampil. Ringkas: seluruh peringkat."><i class="fa-solid fa-file-word"></i> Unduh Word</button>
+          </div>
         </div>
         <p class="subtitle">Peringkat soal yang paling banyak <strong>belum benar</strong> (salah + sebagian benar + kosong). Pilih cakupannya: ujian yang dipilih di atas,
           atau seluruh soal <strong>Literasi</strong> / <strong>Numerasi</strong> dari semua ujiannya. Klik pertanyaan untuk melihat rinciannya.</p>
@@ -2454,7 +2462,7 @@
 </div>
 
 <script src="config.js"></script>
-<script src="app.js?v=172"></script>
+<script src="app.js?v=175"></script>
 <script src="filter-pemantauan.js?v=1"></script>
 <script src="filter-siswa-mewah.js?v=5"></script>
 <script src="filter-semua-mewah.js?v=2"></script>
@@ -2500,7 +2508,7 @@
 <script src="pengumuman.js?v=6"></script>
 <script src="pdf-susun.js?v=11"></script>
 <script src="unduh-pembahasan.js?v=23"></script>
-<script src="unduh-soal.js?v=11"></script>
+<script src="unduh-soal.js?v=12"></script>
 <script src="unduh-pembahasan-portal.js?v=7"></script>
 <script src="tombol-aksi-siswa.js?v=2"></script>
 <script src="pdf-guru-rapi.js?v=13"></script>

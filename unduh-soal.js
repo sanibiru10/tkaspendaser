@@ -114,7 +114,11 @@ const UnduhSoal = (() => {
   }
 
   /* ---------------------------------------------------------------- dokumen HTML (dasar PDF dan sumber Word) */
-  function htmlKartu(m, no, kunci) {
+  // v43z427: strip statistik peringkat (hanya dipakai dokumen "Soal Paling Sering Salah"; null = tidak ada, tampilan lama)
+  function htmlStat(st) {
+    return '<div class="us-stat" data-us="stat" data-persen="' + esc(st.persen) + '" style="margin:.5mm 0 2.2mm;padding:1.6mm 3mm;border-radius:2mm;background:#fdf2f2;border:.25mm solid #f0c9c9;font:600 8.5pt Poppins,\'Segoe UI\',Arial,sans-serif;color:#7a1f1f;line-height:1.5"><b>' + esc(st.judul) + '</b> &middot; ' + esc(st.teks) + '</div>';
+  }
+  function htmlKartu(m, no, kunci, stat) {
     let isi = '';
     if (m.tipe === 'menjodohkan') {
       isi += '<table class="us-jodoh"><thead><tr><th class="us-no">No</th><th>Pernyataan</th><th class="us-jwb">' + (kunci ? 'Pasangan (kunci)' : 'Pasangan jawaban') + '</th></tr></thead><tbody>' +
@@ -145,7 +149,7 @@ const UnduhSoal = (() => {
     const pemb = (kunci && m.pembahasan) ? '<div class="dj-pembahasan" data-us="pembahasan"><div class="dj-label">Pembahasan</div>' + kontenSoalHtml(m.pembahasan) + '</div>' : '';
     const media = (m.audio || m.video) ? '<p class="us-media">Catatan: soal ini memiliki ' + (m.audio && m.video ? 'audio dan video' : (m.audio ? 'audio' : 'video')) + ' yang hanya dapat diputar di aplikasi.</p>' : '';
     return '<article class="dj-card us-soal" data-tipe="' + esc(m.tipe) + '" data-no="' + no + '" data-bobot="' + esc(m.bobot == null ? '' : m.bobot) + '">' +
-      '<header class="dj-head"><span class="dj-no">Soal ' + no + '</span><span class="dj-badge us-tipe">' + esc(labelTab(m.tipe)) + '</span>' + (m.bobot != null && m.bobot !== '' ? '<span class="dj-skor">Bobot ' + esc(m.bobot) + '</span>' : '') + '</header>' +
+      '<header class="dj-head"><span class="dj-no">Soal ' + no + '</span><span class="dj-badge us-tipe">' + esc(labelTab(m.tipe)) + '</span>' + (m.bobot != null && m.bobot !== '' ? '<span class="dj-skor">Bobot ' + esc(m.bobot) + '</span>' : '') + '</header>' + (stat ? htmlStat(stat) : '') +
       '<div class="pertanyaan" data-us="pertanyaan">' + kontenSoalHtml(m.pertanyaan) + '</div>' +
       (m.gambar ? tagGambarAman_(m.gambar, 'gambar-soal', 'Gambar soal') : '') + media + isi + kuncirRingkas + pemb + '</article>';
   }
@@ -167,17 +171,18 @@ const UnduhSoal = (() => {
     let nomor = 0, tipeSekarang = null, kartu = '';
     daftar.forEach((s) => {
       const t = s.tipe || 'pilihan_ganda';
-      if (t !== tipeSekarang) {
+      if (t !== tipeSekarang && !info.sering) { // v43z427: dokumen peringkat berurutan menurut peringkat, tanpa sekat per tipe
         tipeSekarang = t;
         kartu += '<div class="up-sekat us-bagian" data-tipe="' + esc(t) + '">' + esc(NAMA_TIPE[t] || labelTab(t)) + '</div><div class="us-petunjuk cp-sub">' + esc(PETUNJUK[t] || '') + '</div>';
       }
-      kartu += htmlKartu(modelSoal(s), ++nomor, info.kunci);
+      const no = ++nomor;
+      kartu += htmlKartu(modelSoal(s), no, info.kunci, info.sering ? info.sering.stat[no - 1] : null);
     });
     const chips = URUTAN_TIPE.filter((t) => info.jumlah[t]).map((t) => '<span class="up-chip">' + esc(NAMA_TIPE[t]) + ': ' + info.jumlah[t] + '</span>').join('');
     return '<div id="up-isi">' +
       '<header class="up-cover"><div class="up-cover-baris"><img class="up-logo" src="icons/tutwuri.png" alt=""><img class="up-logo" src="icons/smpn2.png" alt="">' +
-      '<div class="up-cover-t"><span class="up-eyebrow">' + (info.kunci ? 'Soal, Kunci &amp; Pembahasan' : 'Naskah Soal') + '</span><h1>' + esc(info.judul) + '</h1><p class="up-sekolah">' + esc(info.sekolah) + '</p></div></div></header>' +
-      '<section class="up-peserta"><div class="up-kotak"><span>Mata pelajaran</span><b>' + esc(info.judul) + '</b></div><div class="up-kotak"><span>Cakupan</span><b>' + esc(info.cakupanTeks) + '</b></div><div class="up-kotak up-nilai"><span>Jumlah soal</span><b>' + info.total + '</b></div></section>' +
+      '<div class="up-cover-t"><span class="up-eyebrow">' + (info.eyebrow ? esc(info.eyebrow) : (info.kunci ? 'Soal, Kunci &amp; Pembahasan' : 'Naskah Soal')) + '</span><h1>' + esc(info.judul) + '</h1><p class="up-sekolah">' + esc(info.sekolah) + '</p></div></div></header>' +
+      '<section class="up-peserta"><div class="up-kotak"><span>' + esc(info.labelKotak1 || 'Mata pelajaran') + '</span><b>' + esc(info.nilaiKotak1 != null ? info.nilaiKotak1 : info.judul) + '</b></div><div class="up-kotak"><span>Cakupan</span><b>' + esc(info.cakupanTeks) + '</b></div><div class="up-kotak up-nilai"><span>Jumlah soal</span><b>' + info.total + '</b></div></section>' +
       '<div class="up-ringkas">' + chips + '<span class="up-chip info">' + (info.kunci ? 'Berisi kunci &amp; pembahasan' : 'Soal saja') + '</span></div>' +
       (info.kunci ? '' : '<section class="up-peserta us-isian"><div class="up-kotak"><span>Nama</span><b>&nbsp;</b></div><div class="up-kotak"><span>Kelas</span><b>&nbsp;</b></div><div class="up-kotak"><span>Tanggal</span><b>&nbsp;</b></div></section>') +
       kartu + '<div class="up-foot">Dicetak ' + esc(info.tanggal) + ' · ' + esc(info.sekolah) + '</div></div>';
@@ -477,7 +482,7 @@ const UnduhSoal = (() => {
     return n;
   }
   async function buatPdfTeks(daftar, info, lapor) {
-    const nama = bersihNama('Soal ' + info.judul + (info.kunci ? ' - dengan Pembahasan' : ' - Soal Saja'));
+    const nama = info.namaBerkas || bersihNama('Soal ' + info.judul + (info.kunci ? ' - dengan Pembahasan' : ' - Soal Saja'));
     const { fr, doc, gagalGambar } = await siapkanBingkaiCetak(daftar, info, lapor, nama);
     lapor('Membuka dialog cetak: pilih "Simpan sebagai PDF"...');
     const judulAsli = document.title;
@@ -793,7 +798,7 @@ const UnduhSoal = (() => {
     body.push('<w:tbl><w:tblPr><w:tblW w:w="' + LEBAR_ISI + '" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="40" w:type="dxa"/><w:right w:w="40" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="1300"/><w:gridCol w:w="7038"/><w:gridCol w:w="1300"/></w:tblGrid><w:tr>' +
       sel(1300, para(logoRun(0), { jc: 'left', after: 0 })) +
       sel(7038, para(run(info.sekolah.toUpperCase(), { b: true, sz: 26, warna: NAVY }), { jc: 'center', after: 20 }) +
-        para(run(kunci ? 'SOAL, KUNCI DAN PEMBAHASAN' : 'NASKAH SOAL', { b: true, sz: 20, warna: 'A8821E' }), { jc: 'center', after: 20 }) +
+        para(run(info.eyebrow ? String(info.eyebrow).toUpperCase() : (kunci ? 'SOAL, KUNCI DAN PEMBAHASAN' : 'NASKAH SOAL'), { b: true, sz: 20, warna: 'A8821E' }), { jc: 'center', after: 20 }) +
         para(run(info.judul, { b: true, sz: 32, warna: NAVY }), { jc: 'center', after: 0 })) +
       sel(1300, para(logoRun(1), { jc: 'right', after: 0 })) + '</w:tr></w:tbl>');
     body.push(para('', { border: batasEmas, after: 120 }));
@@ -802,7 +807,7 @@ const UnduhSoal = (() => {
     const kotak = (lab, val, lebar) => sel(lebar, para(run(lab.toUpperCase(), { b: true, sz: 14, warna: '6B7686' }), { after: 0 }) + para(run(val, { b: true, sz: 22, warna: NAVY }), { after: 0 }), { shd: 'FBFAF6' });
     const bk = (n) => '<w:' + n + ' w:val="single" w:sz="4" w:space="0" w:color="D9DFE8"/>';
     body.push('<w:tbl><w:tblPr><w:tblW w:w="' + LEBAR_ISI + '" w:type="dxa"/><w:tblBorders>' + '<w:top w:val="single" w:sz="12" w:space="0" w:color="' + EMAS + '"/>' + ['left', 'bottom', 'right', 'insideV'].map(bk).join('') + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="3800"/><w:gridCol w:w="3638"/><w:gridCol w:w="2200"/></w:tblGrid><w:tr>' +
-      kotak('Mata pelajaran', info.judul, 3800) + kotak('Cakupan', info.cakupanTeks, 3638) + kotak('Jumlah soal', String(info.total), 2200) + '</w:tr></w:tbl>');
+      kotak(info.labelKotak1 || 'Mata pelajaran', info.nilaiKotak1 != null ? info.nilaiKotak1 : info.judul, 3800) + kotak('Cakupan', info.cakupanTeks, 3638) + kotak('Jumlah soal', String(info.total), 2200) + '</w:tr></w:tbl>');
     const ringkas = URUTAN_TIPE.filter((t) => info.jumlah[t]).map((t) => NAMA_TIPE[t] + ': ' + info.jumlah[t]).join('   •   ');
     body.push(para(run(ringkas, { sz: 18, warna: ABU }) + run('   •   ' + (kunci ? 'Berisi kunci dan pembahasan' : 'Soal saja'), { sz: 18, b: true, warna: NAVY }), { before: 100, after: 160 }));
 
@@ -831,6 +836,8 @@ const UnduhSoal = (() => {
     const q = el.querySelector('[data-us="pertanyaan"]');
     const awal = run(no + '.', { b: true, warna: NAVY }) + tab;
     const lebarIsi = LEBAR_ISI - IND;
+    const stEl = el.querySelector('[data-us="stat"]'); // v43z427: strip statistik peringkat (dokumen Soal Paling Sering Salah)
+    if (stEl) body.push(para(run(stEl.textContent, { b: true, sz: 17, warna: '7A1F1F' }), { shd: 'FDF2F2', before: 160, after: 20, keepNext: true }));
     const mkCtx = (o) => Object.assign({ p: { ind: IND, keepNext: true, after: 60 }, hanging: IND, lebar: lebarIsi, maksGambarCm: 11, maksTinggiCm: 11, luasGambarCm2: 70 }, o);
     const pertanyaan = kv.blokDari(q, mkCtx({ awalan: awal, p: { ind: IND, keepNext: true, keepLines: false, before: 140, after: 60, tabs: '<w:tab w:val="left" w:pos="' + IND + '"/>' } }));
     pertanyaan.forEach((p) => body.push(p));
@@ -1097,5 +1104,32 @@ const UnduhSoal = (() => {
     }
   }
 
-  return { buka, unduh, rapikanTeksArea, _uji: { rapikanTeksSoal, rapikanTeksArea, jodohKeKotak, tingkatkanGambarWord, ukurGambarCetak, tandaiKartuPanjang, modelSoal, htmlDokumen, infoDokumen, buatDocx, buatPdf, buatPdfTeks, siapkanBingkaiCetak, urutanSumberGambar, latexKeOmml, siapkanArea, ambilDaftar } };
+  /* ---------------------------------------------------------------- v43z427: dokumen "Soal Paling Sering Salah" (Analisis Soal) */
+  // Memakai mesin PDF dan Word yang sama dengan Unduh Soal; soal diurutkan menurut peringkat (bukan per tipe) dan tiap kartu diberi strip statistik.
+  // daftar = baris Bank Soal; o = { cakupanTeks, stat: [{ judul, teks, persen }], namaBerkas }.
+  function infoSering(daftar, o) {
+    const jumlah = {};
+    daftar.forEach((s) => { const t = s.tipe || 'pilihan_ganda'; jumlah[t] = (jumlah[t] || 0) + 1; });
+    return {
+      judul: 'Soal Paling Sering Salah', jumlah, total: daftar.length, kunci: true, cakupanTeks: o.cakupanTeks,
+      tanggal: new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }), sekolah: namaSekolah(),
+      eyebrow: 'Analisis Soal \u00b7 Kunci & Pembahasan', labelKotak1: 'Dokumen', nilaiKotak1: 'Analisis Soal',
+      namaBerkas: bersihNama(o.namaBerkas || 'Soal Paling Sering Salah'), sering: { stat: o.stat || [] }
+    };
+  }
+  async function unduhDaftar(format, daftar, info, lapor) {
+    lapor = lapor || function () {};
+    if (sibuk) return { sibuk: true };
+    sibuk = true;
+    try {
+      const caraLama = format === 'pdf' && perluCaraLama();
+      const hasil = format === 'pdf' ? (caraLama ? await buatPdf(daftar, info, lapor) : await buatPdfTeks(daftar, info, lapor)) : await buatDocx(daftar, info, lapor);
+      if (!hasil.cetak) unduhBlobBerkas_(hasil.blob, info.namaBerkas + (format === 'pdf' ? '.pdf' : '.docx'));
+      return { cetak: !!hasil.cetak, caraLama, gagalGambar: hasil.gagalGambar || 0, catatan: hasil.catatan || '' };
+    } finally { sibuk = false; }
+  }
+  // Satu kartu soal lengkap (teks, gambar, opsi, kunci, pembahasan) untuk tampilan layar.
+  function kartuHtml(soal, no) { return htmlKartu(modelSoal(soal), no, true, null); }
+
+  return { buka, unduh, rapikanTeksArea, _uji: { rapikanTeksSoal, rapikanTeksArea, jodohKeKotak, tingkatkanGambarWord, ukurGambarCetak, tandaiKartuPanjang, modelSoal, htmlDokumen, infoDokumen, buatDocx, buatPdf, buatPdfTeks, siapkanBingkaiCetak, urutanSumberGambar, latexKeOmml, siapkanArea, ambilDaftar }, kartuHtml, infoSering, unduhDaftar };
 })();
