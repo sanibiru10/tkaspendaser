@@ -8370,7 +8370,9 @@ const Guru = {
     }
     // v43z429: peringkat dihitung dari seluruh Bank Soal, jadi soal yang dibuat guru lain bisa ikut. Dicari di seluruh Bank Soal
     // (disimpan terpisah, tidak menimpa daftar Bank Soal guru ini), paling sering sekali per menit.
-    if (hilang()) {
+    // v43z431: di Mode Server, server selalu membatasi getBankSoal ke guru yang login (guruId diambil dari sesi), jadi permintaan
+    // kedua ini tidak akan mengembalikan soal guru lain. Pencarian di seluruh Bank Soal hanya berguna di Mode Lokal.
+    if (hilang() && !(typeof modeServerAktif === 'function' && modeServerAktif())) {
       if (Date.now() - (Guru._bankSemuaWaktu || 0) > 60000) {
         Guru._bankSemuaWaktu = Date.now();
         try {
