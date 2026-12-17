@@ -30,7 +30,7 @@
 <!-- PERFORMA: sambungan ke CDN dibuka lebih awal, dan CSS pihak ketiga (ikon & KaTeX)
      dimuat TANPA memblokir tampilan halaman login (dulu halaman kosong sampai keduanya selesai diunduh). -->
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="stylesheet" href="style.css?v=74">
+<link rel="stylesheet" href="style.css?v=76">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap">
@@ -1933,11 +1933,11 @@
     <div id="dsw-list"></div>
     <div id="dsw-survei" class="hidden"></div>
     <div class="modal-close-row dsw-aksi">
-      <button type="button" class="secondary" id="dsw-prev" onclick="Guru.pindahDetailSiswa(-1)"><i class="fa-solid fa-arrow-left"></i> Sebelumnya</button>
+      <button type="button" class="secondary" id="dsw-prev" onclick="Guru.pindahDetailSiswa(-1)" title="Siswa sebelumnya" aria-label="Siswa sebelumnya"><i class="fa-solid fa-arrow-left"></i><span class="dsw-t"> Sebelumnya</span></button>
       <span class="dsw-posisi" id="dsw-posisi"></span>
-      <button type="button" class="secondary" id="dsw-next" onclick="Guru.pindahDetailSiswa(1)">Berikutnya <i class="fa-solid fa-arrow-right"></i></button>
-      <button type="button" class="secondary" onclick="Guru.cetakDetailSiswa()" title="Cetak atau simpan sebagai PDF untuk diberikan ke siswa"><i class="fa-solid fa-print"></i> Cetak / PDF</button>
-      <button type="button" onclick="Guru.tutupDetailSiswa()">Tutup</button>
+      <button type="button" class="secondary" id="dsw-next" onclick="Guru.pindahDetailSiswa(1)" title="Siswa berikutnya" aria-label="Siswa berikutnya"><span class="dsw-t">Berikutnya </span><i class="fa-solid fa-arrow-right"></i></button>
+      <button type="button" class="secondary" onclick="Guru.cetakDetailSiswa()" title="Cetak atau simpan sebagai PDF untuk diberikan ke siswa" aria-label="Cetak atau simpan PDF"><i class="fa-solid fa-print"></i><span class="dsw-t"> Cetak / PDF</span></button>
+      <button type="button" onclick="Guru.tutupDetailSiswa()" title="Tutup" aria-label="Tutup"><i class="fa-solid fa-xmark dsw-ikon-tutup"></i><span class="dsw-t">Tutup</span></button>
     </div>
   </div>
 </div>
@@ -1954,11 +1954,11 @@
     </div>
     <div id="dsv-isi"></div>
     <div class="modal-close-row dsw-aksi">
-      <button type="button" class="secondary" id="dsv-prev" onclick="Survei.pindahDetail(-1)"><i class="fa-solid fa-arrow-left"></i> Sebelumnya</button>
+      <button type="button" class="secondary" id="dsv-prev" onclick="Survei.pindahDetail(-1)" title="Siswa sebelumnya" aria-label="Siswa sebelumnya"><i class="fa-solid fa-arrow-left"></i><span class="dsw-t"> Sebelumnya</span></button>
       <span class="dsw-posisi" id="dsv-posisi"></span>
-      <button type="button" class="secondary" id="dsv-next" onclick="Survei.pindahDetail(1)">Berikutnya <i class="fa-solid fa-arrow-right"></i></button>
-      <button type="button" class="secondary" onclick="Survei.cetakDetail()" title="Cetak atau simpan PDF untuk berkas guru BK (bersifat rahasia)"><i class="fa-solid fa-print"></i> Cetak / PDF</button>
-      <button type="button" onclick="Survei.tutupDetail()">Tutup</button>
+      <button type="button" class="secondary" id="dsv-next" onclick="Survei.pindahDetail(1)" title="Siswa berikutnya" aria-label="Siswa berikutnya"><span class="dsw-t">Berikutnya </span><i class="fa-solid fa-arrow-right"></i></button>
+      <button type="button" class="secondary" onclick="Survei.cetakDetail()" title="Cetak atau simpan PDF untuk berkas guru BK (bersifat rahasia)" aria-label="Cetak atau simpan PDF"><i class="fa-solid fa-print"></i><span class="dsw-t"> Cetak / PDF</span></button>
+      <button type="button" onclick="Survei.tutupDetail()" title="Tutup" aria-label="Tutup"><i class="fa-solid fa-xmark dsw-ikon-tutup"></i><span class="dsw-t">Tutup</span></button>
     </div>
   </div>
 </div>
