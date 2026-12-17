@@ -712,7 +712,21 @@ const Survei = (function () {
   // v43z340: saat Pratinjau (guru) ukuran font hanya berlaku selama pratinjau; tidak disimpan ke penyimpanan browser (milik siswa)
   function skala(i) { skalaIdx = i; if (!S.pratinjau) { try { localStorage.setItem('cbt_skala_survei', String(i)); } catch (e) { /* abaikan */ } } terapkanSkala(); }
 
-  function simpanSementara() { if (S.pratinjau) return; try { sessionStorage.setItem('cbt_survei_' + S.sesiId, JSON.stringify({ j: S.jawaban, d: S.detik, r: S.ragu })); } catch (e) { } }
+  // v43z443: selain di perangkat, draf survei juga disalin ke server (paling cepat tiap 6 detik setelah ada perubahan, dan saat aplikasi disembunyikan),
+  // supaya isian sebagian tidak hilang bila HP mati / rusak / siswa pindah HP. Gagal kirim tidak mengganggu siswa; dicoba lagi pada perubahan berikutnya.
+  let drafTimer = null, drafPerlu = false, drafMengirim = false;
+  async function kirimDrafServer() {
+    drafTimer = null;
+    if (!drafPerlu || drafMengirim || S.pratinjau || S.kirimBusy || !S.sesiId || !state.user || state.user.role !== 'siswa') return;
+    drafMengirim = true;
+    const draf = JSON.stringify({ j: S.jawaban, d: S.detik, r: S.ragu, t: S.tMulaiWaktu || 0 });
+    const lewatMs = S.tMulaiWaktu ? Math.max(0, Date.now() - S.tMulaiWaktu) : 0;   // v43z445: lama survei berjalan menurut HP ini (bukan jamnya), supaya HP lain tidak terpengaruh selisih jam
+    try { const r = await api('simpanDrafSurvei', { _senyap: true, sesiId: S.sesiId, siswaId: state.user.id, draf, lewatMs }); if (r && r.ok) drafPerlu = false; } catch (e) { /* dicoba lagi nanti */ }
+    drafMengirim = false;
+  }
+  function jadwalkanDraf() { drafPerlu = true; if (!drafTimer) drafTimer = setTimeout(kirimDrafServer, 6000); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden && drafPerlu) { clearTimeout(drafTimer); kirimDrafServer(); } });
+  function simpanSementara() { if (S.pratinjau) return; try { localStorage.setItem('cbt_survei_' + S.sesiId, JSON.stringify({ j: S.jawaban, d: S.detik, r: S.ragu })); } catch (e) { } jadwalkanDraf(); }
   function pilihId(id, n) {
     S.jawaban[id] = n;
     const p = hlm()[S.idx];
@@ -794,7 +808,7 @@ const Survei = (function () {
   }
   function mulaiWaktu() {
     if (!(S.durasiMenit > 0) || S.timerId) return;
-    if (!S.tMulaiWaktu) { S.tMulaiWaktu = Date.now(); try { sessionStorage.setItem(KUNCI_WAKTU(), String(S.tMulaiWaktu)); } catch (e) { /* abaikan */ } }
+    if (!S.tMulaiWaktu) { S.tMulaiWaktu = Date.now(); try { sessionStorage.setItem(KUNCI_WAKTU(), String(S.tMulaiWaktu)); } catch (e) { /* abaikan */ } } if (!S.pratinjau) jadwalkanDraf(); // v43z444
     S.batasWaktu = S.tMulaiWaktu + S.durasiMenit * 60000;
     tampilWaktu();
     S.timerId = setInterval(tampilWaktu, 1000);
@@ -881,17 +895,22 @@ const Survei = (function () {
       const btn = $('sv-btn-kirim'); if (btn) { btn.disabled = true; btn.textContent = 'Mengirim...'; }
       tampilKirimSurvei(); overlayTampil = true;
       let res = null;
+      const kiriman = { sesiId: S.sesiId, siswaId: state.user.id, jenis: S.jenis, jawaban: JSON.stringify(S.jawaban), durasiDetik: durasi, kualitas: JSON.stringify({ baik: kualitas.baik, alasan: kualitas.alasan, rataDetik: kualitas.rataDetik, nilai: kualitas.nilai, komponen: kualitas.komponen }) };
+      if (typeof KirimTertunda !== 'undefined') KirimTertunda.simpan('survei', kiriman); // v43z442
       for (let k = 1; k <= 4; k++) {
-        try { res = await api('simpanSurvei', { sesiId: S.sesiId, siswaId: state.user.id, jenis: S.jenis, jawaban: JSON.stringify(S.jawaban), durasiDetik: durasi, kualitas: JSON.stringify({ baik: kualitas.baik, alasan: kualitas.alasan, rataDetik: kualitas.rataDetik, nilai: kualitas.nilai, komponen: kualitas.komponen }) }); } catch (e) { res = null; }
+        try { res = await api('simpanSurvei', kiriman); } catch (e) { res = null; }
         if (res && res.ok) break;
         if (k < 4) gagalKirimSurvei(k + 1);
         await new Promise(r => setTimeout(r, 900 * k));
       }
+      if (typeof KirimTertunda !== 'undefined') KirimTertunda.hasil('survei', kiriman.sesiId, res, true);
       if (!res || !res.ok) { sembunyikanKirimSurvei(); overlayTampil = false; toast((res && res.error) || 'Survei belum terkirim. Periksa koneksi lalu coba lagi.', 'error'); if (btn) { btn.disabled = false; btn.textContent = 'SELESAI SURVEI'; } return; }
-      try { sessionStorage.removeItem('cbt_survei_' + S.sesiId); sessionStorage.removeItem(KUNCI_WAKTU()); } catch (e) { }
+      drafPerlu = false; clearTimeout(drafTimer); drafTimer = null; // v43z443
+      try { localStorage.removeItem('cbt_survei_' + S.sesiId); sessionStorage.removeItem(KUNCI_WAKTU()); } catch (e) { }
       hentikanWaktu();
       S.kualitasAkhir = { baik: kualitas.baik, alasan: kualitas.alasan, rataDetik: kualitas.rataDetik, nilai: kualitas.nilai, komponen: kualitas.komponen };
       await suksesKirimSurvei(); sembunyikanKirimSurvei(); overlayTampil = false;
+      if (typeof res.feedbackTertunda === 'boolean') S.feedbackWajib = res.feedbackTertunda; // v43z439: server menentukan (sekali per hari)
       S.selesai && S.selesai(res);
     } finally { if (overlayTampil) sembunyikanKirimSurvei(); S.kirimBusy = false; }
   }
@@ -902,11 +921,16 @@ const Survei = (function () {
     if (S.pratinjau) tutupPratinjau(); // jaga-jaga: pratinjau guru tidak boleh tersisa saat siswa mengisi
     let info = null;
     try { info = await api('getSurveiSesi', { sesiId: state.sesiId, siswaId: state.user.id }); } catch (e) { info = null; }
+    if (info && info.ok && info.sudah && info.feedbackTertunda && typeof FeedbackSurvei !== 'undefined') { await FeedbackSurvei.wajib({ sesiId: state.sesiId }); return; } // v43z439: feedback belum dikirim (halaman dimuat ulang / ganti HP)
     if (!info || !info.ok || !info.jenis || info.sudah || !JENIS[info.jenis]) return;
-    let simpan = null; try { simpan = JSON.parse(sessionStorage.getItem('cbt_survei_' + state.sesiId) || 'null'); } catch (e) { }
+    let simpan = null; try { simpan = JSON.parse(localStorage.getItem('cbt_survei_' + state.sesiId) || 'null'); } catch (e) { }
+    // v43z443: draf dari server (HP lain / data perangkat hilang) dipakai bila lebih lengkap daripada yang ada di perangkat ini
+    try { const ds = info.draf ? JSON.parse(info.draf) : null; if (ds && ds.j && typeof ds.j === 'object' && (!simpan || !simpan.j || Object.keys(ds.j).length > Object.keys(simpan.j).length)) simpan = ds; } catch (e) { /* draf rusak: abaikan */ }
     hentikanWaktu();
     let tMulaiSimpan = 0; try { tMulaiSimpan = parseInt(sessionStorage.getItem('cbt_survei_t_' + state.sesiId), 10) || 0; } catch (e) { }
-    Object.assign(S, { durasiMenit: Math.max(0, Math.floor(Number(info.durasiMenit)) || 0), tMulaiWaktu: tMulaiSimpan, batasWaktu: 0, timerId: null, waktuHabis: false, jenis: info.jenis, set: bangunSet(info.jenis, info.set), sesiId: state.sesiId, jawaban: (simpan && simpan.j) || {}, detik: (simpan && simpan.d) || {}, idx: 0, tahap: 'intro', mulai: Date.now(), tMasuk: 0, diingatkan: false, cepatBeruntun: 0, pengingat: 0, kirimBusy: false, dikunjungi: {}, ragu: (simpan && simpan.r) || {}, tampilHasil: !!info.tampilHasil });
+    // v43z445: HP lain / tab baru: lama survei berjalan dihitung server (info.lewatMs), jadi tidak bergantung pada jam HP. Draf lama tanpa itu memakai waktu mulai di draf (seperti v43z444). Kalau sudah lewat durasi, hitung mundur mulai baru.
+    try { const ds2 = info.draf ? JSON.parse(info.draf) : null, dm = Math.floor(Number(info.durasiMenit)) || 0, lw = Number(info.lewatMs) || 0; if (!tMulaiSimpan && dm > 0) { if (lw > 0) { if (lw < dm * 60000) tMulaiSimpan = Date.now() - lw; } else if (ds2 && Number(ds2.t) > 0 && Date.now() >= Number(ds2.t) && Date.now() < Number(ds2.t) + dm * 60000) tMulaiSimpan = Number(ds2.t); if (tMulaiSimpan) { try { sessionStorage.setItem('cbt_survei_t_' + state.sesiId, String(tMulaiSimpan)); } catch (e) { } } } } catch (e) { /* abaikan */ }
+    Object.assign(S, { durasiMenit: Math.max(0, Math.floor(Number(info.durasiMenit)) || 0), tMulaiWaktu: tMulaiSimpan, batasWaktu: 0, timerId: null, waktuHabis: false, jenis: info.jenis, set: bangunSet(info.jenis, info.set), sesiId: state.sesiId, jawaban: (simpan && simpan.j) || {}, detik: (simpan && simpan.d) || {}, idx: 0, tahap: 'intro', mulai: Date.now(), tMasuk: 0, diingatkan: false, cepatBeruntun: 0, pengingat: 0, kirimBusy: false, dikunjungi: {}, ragu: (simpan && simpan.r) || {}, tampilHasil: !!info.tampilHasil, feedbackWajib: !!info.feedbackWajib });
     const sc = $('survei-screen'); if (!sc) return;
     try { KumpulUI.sembunyikanSemua(); } catch (e) { }
     UI.tampilkan('survei-screen');
@@ -947,7 +971,11 @@ const Survei = (function () {
       $('sv-progres').textContent = 'Selesai';
       $('sv-body').innerHTML = `<div class="sv-pad sv-hasil"><p class="sv-p sv-sukses"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Survei Anda sudah terkirim. Terima kasih.</p>${htmlKesungguhan(contoh ? contoh.kualitas : S.kualitasAkhir, false)}${indeks}</div>`;
       $('sv-nav').innerHTML = `<span></span><button type="button" class="anbk-btn anbk-btn-primary" id="sv-btn-lanjut"><span>LIHAT HASIL TES</span> <i class="fa-solid fa-circle-chevron-right"></i></button><span></span>`;
-      $('sv-btn-lanjut').onclick = () => resolve();
+      $('sv-btn-lanjut').onclick = () => { // v43z437: siswa wajib memberi feedback sebelum nilai tampil (tidak berlaku di Pratinjau guru)
+        if (contoh || S.pratinjau || !S.feedbackWajib || typeof FeedbackSurvei === 'undefined') { resolve(); return; } // feedbackWajib: saklar "Feedback Siswa Setelah Survei" di Ubah Ujian
+        const b = $('sv-btn-lanjut'); if (b) b.disabled = true;
+        FeedbackSurvei.wajib({ sesiId: S.sesiId }).then(resolve, resolve);
+      };
       if (!S.pratinjau) window.scrollTo(0, 0);
     });
   }

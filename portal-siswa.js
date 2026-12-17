@@ -306,12 +306,15 @@ const PortalSiswa = (function () {
     PS.memuat = true; PS.galat = '';
     if (!PS.data) renderView();
     try {
+      if (typeof KirimTertunda !== 'undefined') await KirimTertunda.kirim(); // v43z442: jangan tagih survei yang sebenarnya tinggal dikirim
       const [a, b] = await Promise.all([api('getPortalSiswa', { siswaId: state.user.id }), api('getAnalisisMateri', { siswaId: state.user.id })]);
       if (!a || !a.ok) { PS.galat = (a && a.error) || 'Gagal memuat data.'; }
       else { PS.data = a; PS.am = (b && b.ok) ? b : { ujian: [], sesi: [], tersembunyi: [] }; PS.waktu = Date.now(); turunan(); }
     } catch (e) { PS.galat = 'Gagal memuat data.'; }
     PS.memuat = false;
     renderView();
+    // v43z439: tagih feedback survei yang belum terkirim; setelah dikirim, nilai dimuat ulang
+    if (!PS.galat && typeof FeedbackSurvei !== 'undefined') FeedbackSurvei.tagih(PS.data, () => muat(true));
   }
 
   // ---------------- kerangka ----------------
@@ -783,7 +786,7 @@ const PortalSiswa = (function () {
   function kembaliBeranda() { PS.nav = []; buka('dashboard', undefined, true); }
   // Dari layar token (Mulai Simulasi) kembali ke halaman portal yang terakhir dibuka.
   function bukaTerakhir() { buka(PS.view || 'dashboard', undefined, true); }
-  function segarkan() { PS.fotoLb = {}; PS.fotoLbMinta = {}; if (PS.view === 'latihan' && typeof Latihan !== 'undefined') Latihan.segarkan(); if (typeof IkutUjian !== 'undefined') IkutUjian.lupakan(); muat(true); }
+  function segarkan() { if (typeof FeedbackSurvei !== 'undefined') FeedbackSurvei.lupakanTunda(); PS.fotoLb = {}; PS.fotoLbMinta = {}; if (PS.view === 'latihan' && typeof Latihan !== 'undefined') Latihan.segarkan(); if (typeof IkutUjian !== 'undefined') IkutUjian.lupakan(); muat(true); }
   function mulaiSimulasi() { if (_konfirmasi) _konfirmasi(); }
   function toggleMenuUser(ev) { if (typeof Anbk !== 'undefined') Anbk.menuUser(ev); }
 

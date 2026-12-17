@@ -46,6 +46,7 @@
 <link rel="stylesheet" href="foto-di-ikon.css?v=1">
 <link rel="stylesheet" href="pesan-dashboard.css?v=1">
 <link rel="stylesheet" href="saran.css?v=2">
+<link rel="stylesheet" href="feedback-survei.css?v=1">
 <link rel="stylesheet" href="siswa-halaman.css?v=5">
 <link rel="stylesheet" href="pengumuman.css?v=4">
 <link rel="stylesheet" href="unduh-pembahasan.css?v=6">
@@ -68,6 +69,7 @@
 <link rel="stylesheet" href="rapikan-hp.css?v=5">
 <link rel="stylesheet" href="filter-siswa-mewah.css?v=7">
 <link rel="stylesheet" href="tombol-semua-mewah.css?v=6">
+<link rel="stylesheet" href="blokir-manual.css?v=1">
 <link rel="stylesheet" href="menu-siswa.css?v=3">
 <link rel="stylesheet" href="ikut-ujian.css?v=8">
 <link rel="stylesheet" href="dashboard-hp.css?v=1">
@@ -944,6 +946,7 @@
         </div>
         <span class="menu-hero-medali" aria-hidden="true"><i class="fa-solid fa-comment-dots"></i></span>
       </header>
+      <button type="button" class="secondary" onclick="FeedbackSurvei.daftarBelum()" style="margin-bottom:.6rem">Siswa belum mengisi feedback</button>
       <div class="panel">
         <div class="toolbar">
           <div class="toolbar-actions" style="align-items:center">
@@ -1729,6 +1732,36 @@
           <button type="button" id="pmh-btn-simpan" class="secondary pmh-simpan" hidden><i class="fa-solid fa-floppy-disk"></i> Simpan Catatan</button>
         </div>
       </div>
+
+      <div class="panel pg-panel" id="ko-panel">
+        <div class="pg-kepala">
+          <span class="pg-ikon"><i class="fa-solid fa-hourglass-end"></i></span>
+          <div><h3>Kumpul Otomatis Sesi Ditinggal</h3><p>Server mengumpulkan sendiri ujian siswa yang HP-nya mati atau tidak dibuka lagi setelah waktu habis.</p></div>
+        </div>
+        <details class="pg-lipat">
+          <summary><span class="pg-lipat-ikon"><i class="fa-solid fa-circle-info"></i></span>Penjelasan lengkap<span class="pg-lipat-hint">Klik untuk membuka</span></summary>
+          <p>Sesi yang waktunya habis lebih dari masa tunggu, tidak lagi mengirim sinyal, dan sudah berisi jawaban akan dinilai dari jawaban yang tersimpan otomatis tiap 20 detik (sama seperti Kumpulkan paksa). Sesi tanpa jawaban sama sekali tidak disentuh. Beri tambahan waktu lewat Pemantauan sebelum masa tunggu berakhir. Isi 0 untuk mematikan.</p>
+          <p><b>Jawaban susulan dari HP.</b> Bila HP siswa tersambung lagi setelah sesinya dikumpulkan server, jawaban terakhir di HP diterima SEKALI (hanya bila jawabannya tidak lebih sedikit dan HP menyatakan diisi sebelum waktu habis), nilai dihitung ulang, dan sesi diberi lencana "Jawaban susulan dari HP" di Pemantauan. Server tidak bisa membuktikan kapan jawaban itu diisi, jadi Anda bisa membatalkannya per siswa. Isi 0 untuk menolak semua jawaban susulan.</p>
+          <p><b>Ujian tanpa batas durasi.</b> Tidak punya waktu habis, jadi dipakai lamanya HP siswa tidak mengirim sinyal sama sekali. Setelah lewat batas jam yang Anda isi dan sudah ada jawaban, sesinya dikumpulkan server (waktu selesai dicatat = sinyal terakhir siswa). Isi 0 untuk mematikan; kumpulkan manual lewat Selesaikan Paksa.</p>
+        </details>
+        <div class="pmh-status" role="status"><span class="pmh-status-teks" id="ko-status">Memeriksa status…</span></div>
+        <div class="pmh-isian">
+          <label for="ko-menit">Masa tunggu setelah waktu habis <small>(menit; 0 = mati; 5 sampai 240)</small></label>
+          <input type="number" id="ko-menit" class="pmh-isi" min="0" max="240" step="1" inputmode="numeric" value="15">
+        </div>
+        <div class="pmh-isian">
+          <label for="ko-susulan">Terima jawaban susulan dari HP sampai <small>(menit setelah waktu habis; 0 = tolak; 5 sampai 10080)</small></label>
+          <input type="number" id="ko-susulan" class="pmh-isi" min="0" max="10080" step="1" inputmode="numeric" value="1440">
+        </div>
+        <div class="pmh-isian">
+          <label for="ko-tanpa">Ujian tanpa batas durasi: kumpulkan bila HP tanpa sinyal selama <small>(jam; 0 = mati; 1 sampai 168)</small></label>
+          <input type="number" id="ko-tanpa" class="pmh-isi" min="0" max="168" step="1" inputmode="numeric" value="24">
+        </div>
+        <div class="pmh-aksi">
+          <button type="button" id="ko-simpan" class="secondary pmh-simpan"><i class="fa-solid fa-floppy-disk"></i> Simpan</button>
+          <button type="button" id="ko-sekarang" class="secondary"><i class="fa-solid fa-play"></i> Kumpulkan sekarang</button>
+        </div>
+      </div>
     </section>
   </main>
 </div>
@@ -2123,6 +2156,19 @@
         <label for="ujian-survei-durasi" style="margin-bottom:.25rem">Waktu pengerjaan survei (menit)</label>
         <input type="number" id="ujian-survei-durasi" min="0" max="240" step="1" value="0" placeholder="0" style="max-width:180px">
         <p style="font-size:.8rem;color:var(--c-muted);margin:.35rem 0 0">Isi <strong>0</strong> bila survei tanpa batas waktu. Bila diisi, siswa melihat lama waktu di halaman petunjuk dan hitung mundur <strong>Sisa Waktu</strong> saat mengisi (mulai dihitung setelah menekan <strong>Mulai Survei</strong>). Saat waktu habis, jawaban yang sudah diisi terkirim otomatis dan ditandai <em>Perlu dicek</em> di Hasil Survei.</p>
+        <div id="ujian-survei-feedback-box" style="margin-top:.75rem">
+          <label for="ujian-survei-feedback" style="margin-bottom:.25rem">Feedback Siswa Setelah Survei (pesan, kesan, keluh kesah, saran)</label>
+          <select id="ujian-survei-feedback">
+            <option value="0">Nonaktif — siswa langsung melihat nilai</option>
+            <option value="1">Aktif — siswa WAJIB mengisi feedback sebelum melihat nilai</option>
+          </select>
+          <p style="font-size:.8rem;color:var(--c-muted);margin:.35rem 0 0">Bila aktif, setelah survei terkirim siswa diminta menulis feedback (pop up wajib, tidak bisa dilewati), lalu muncul pop up terima kasih dan nilai tampil. Semua feedback terkumpul di Portal Guru › <strong>Saran &amp; Masukan</strong>. Bila nonaktif, siswa langsung masuk ke halaman nilai.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem">
+            <button type="button" class="secondary" onclick="FeedbackSurvei.pratinjau()">Pratinjau pop up</button>
+            <button type="button" class="secondary" onclick="FeedbackSurvei.semua(true)">Aktifkan di semua ujian</button>
+            <button type="button" class="secondary" onclick="FeedbackSurvei.semua(false)">Nonaktifkan di semua ujian</button>
+          </div>
+        </div>
       </div>
       <div style="margin-top:.6rem;padding:.6rem .7rem;border:1px dashed rgba(128,128,128,.4);border-radius:10px">
         <div style="font-size:.84rem;font-weight:600">Butir survei untuk latihan ini</div>
@@ -2462,13 +2508,13 @@
 </div>
 
 <script src="config.js"></script>
-<script src="app.js?v=178"></script>
+<script src="app.js?v=185"></script>
 <script src="filter-pemantauan.js?v=1"></script>
 <script src="filter-siswa-mewah.js?v=5"></script>
 <script src="filter-semua-mewah.js?v=2"></script>
 <script src="anbk.js?v=79"></script>
 <script src="peringatan-cepat.js?v=4"></script>
-<script src="survei.js?v=52"></script>
+<script src="survei.js?v=59"></script>
 <script src="kunci-ujian.js?v=12"></script>
 <script src="gangguan-berulang.js?v=1"></script>
 <script src="leaderboard.js?v=14"></script>
@@ -2483,7 +2529,7 @@
 <script src="lipat-siswa.js?v=1"></script>
 <script src="siswa-diblokir.js?v=9"></script>
 <script src="tombol-mewah-siswa.js?v=1"></script>
-<script src="portal-siswa.js?v=27"></script>
+<script src="portal-siswa.js?v=30"></script>
 <script src="ikut-ujian.js?v=9"></script>
 <script src="lb-kecuali-siswa.js?v=2"></script>
 <script src="latihan.js?v=8"></script>
@@ -2502,9 +2548,12 @@
 <script src="hasil-mewah.js?v=4"></script>
 <script src="popup-blokir.js?v=11"></script>
 <script src="cepat-keputusan.js?v=5"></script>
+<script src="blokir-manual.js?v=1"></script>
 <script src="siswa-mewah.js?v=2"></script>
 <script src="foto-di-ikon.js?v=1"></script>
-<script src="saran.js?v=3"></script>
+<script src="saran.js?v=4"></script>
+<script src="feedback-survei.js?v=4"></script>
+<script src="kirim-tertunda.js?v=4"></script>
 <script src="pengumuman.js?v=6"></script>
 <script src="pdf-susun.js?v=11"></script>
 <script src="unduh-pembahasan.js?v=23"></script>
@@ -2532,6 +2581,7 @@
 <script src="jejak-materi.js?v=3"></script>
 <script src="materi.js?v=10"></script>
 <script src="pemeliharaan.js?v=2"></script>
+<script src="kumpul-otomatis.js?v=2"></script>
 <script src="pwa.js?v=1"></script>
 <script src="favicon-berganti.js?v=1"></script>
 <script src="mulai-simulasi.js?v=2"></script>

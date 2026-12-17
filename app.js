@@ -16,6 +16,8 @@ const CONFIG = {
   // app.js diganti. Mengisi langsung di sini tetap bisa dan dipakai kalau config.js kosong.
   API_URL: (typeof window !== 'undefined' && window.CBT_API_URL) || '', // contoh: https://script.google.com/macros/s/xxxx/exec — kosongkan untuk mode lokal
   AUTOSAVE_INTERVAL_MS: 20000,   // sinkron jawaban ke server tiap 20 detik (throttle)
+  SIMPAN_SETELAH_UBAH_MS: 3000,  // v43z445: jawaban yang berubah dikirim ke server 3 detik setelah perubahan terakhir (dulu menunggu putaran 20 detik)
+  DETAK_SIMPAN_MS: 45000,        // v43z445: tanpa perubahan, putaran 20 detik tetap mengirim paling jarang tiap 45 detik (tanda "masih hidup" untuk server)
   PING_INTERVAL_MS: 60000,       // heartbeat device-lock tiap 60 detik
   REALTIME_POLL_MS: 8000,        // saat Mode Server aktif: tarik ulang data tiap 8 detik ("realtime")
   TIMER_LOW_THRESHOLD_SEC: 120,  // timer jadi merah & berdenyut saat sisa < 2 menit
@@ -2933,7 +2935,8 @@ function pengaitPemeliharaan_(action, hasil) {
 
 async function api(action, payload) {
   const body = Object.assign({ action }, payload || {});
-  const senyap = body._senyap === true || (state && state._pollAktif === true && /^get/.test(action)); delete body._senyap; // penarikan otomatis (termasuk polling 8 dtk, v43z310): tanpa garis loading, penanda tidak dikirim ke server
+  const senyap = body._senyap === true || (state && state._pollAktif === true && /^get/.test(action)); delete body._senyap;
+  const keepalive = body._keepalive === true; delete body._keepalive;   // v43z445: permintaan yang harus selesai walau halaman ditutup / HP dikunci (batas 64 KB dari peramban) // penarikan otomatis (termasuk polling 8 dtk, v43z310): tanpa garis loading, penanda tidak dikirim ke server
   // MODE LATIHAN (v43z150): permintaan milik latihan (ujianId 'LAT:...' / sesiId 'LAT_...') dikerjakan di perangkat, tidak dikirim ke server.
   // Ping tetap dikirim (tanpa ujianId) supaya kunci perangkat/blokir akun tetap berjalan seperti biasa.
   if (action === 'ping' && String(body.ujianId || '').indexOf('LAT:') === 0) body.ujianId = '';
@@ -2953,10 +2956,12 @@ async function api(action, payload) {
     let errTerakhir = null;
     for (let percobaan = 1; percobaan <= MAKS_PERCOBAAN_API; percobaan++) {
       try {
+        const badanKirim = JSON.stringify(body);
         const res = await fetch(efektifApiUrl(), {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(body)
+          body: badanKirim,
+          keepalive: keepalive && badanKirim.length < 60000
         });
         const hasilJson = await res.json();
         sesiGuruBerakhir_(hasilJson);
@@ -3210,6 +3215,7 @@ const LocalBackend = (function () {
     sesi.jawaban_json = JSON.stringify(jawaban);
     sesi.nilai = hasil.nilai;
     sesi.lulus = hasil.lulus;
+    fbTandaiKirim_(D, sesi);
     simpan();
     return hasil;
   }
@@ -3330,6 +3336,45 @@ const LocalBackend = (function () {
   // "Tidak pernah aktif": tanpa sesi ujian, tanpa catatan login pertama, tanpa foto profil, dan tidak sedang tercatat login.
   function tidakPernahAktif_(s, sudahIkut) { return !sudahIkut.has(String(s.id)) && !String(s.login_pertama || '').trim() && !String(s.login_ditolak || '').trim() && !s.foto && !s.foto_file_id && !s.device_id && !s.last_ping; }
   // ---- v43z203 — NONAKTIFKAN APLIKASI SEMENTARA (mode pemeliharaan) -- sama dengan core.ts ----
+// v43z439: feedback wajib setelah survei — status disimpan di server (baris survei: fb = 'tunggu' | 'ok'), berlaku lintas perangkat
+function fbHari_() { return new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10); } // tanggal WITA
+// v43z441: nilai ditahan SEJAK ujian dikirim (sesi.fb_tahan = '1') sampai survei DAN feedback selesai; 'bebas' = dibebaskan guru.
+function fbWajib_(D, sesi) {
+  const u = D.ujian.find((x) => x.id === sesi.ujian_id);
+  return !!u && String(u.survei_feedback) === '1' && !!Survei.jenisUntukUjian(u, D.paketSurvei);
+}
+function fbTandaiKirim_(D, sesi) { // dipanggil setiap kali sesi ujian diselesaikan
+  if (sesi.fb_tahan === 'bebas') return;
+  if (fbWajib_(D, sesi)) sesi.fb_tahan = '1'; else if (sesi.fb_tahan) sesi.fb_tahan = '';
+}
+function fbTunggu_(D, sesi, peta) {
+  const u = D.ujian.find((x) => x.id === sesi.ujian_id);
+  if (!u || String(u.survei_feedback) !== '1') return false;
+  const r = peta ? peta.get(sesi.id) : (D.survei || []).find((x) => x.sesi_id === sesi.id);
+  if (r) return r.fb === 'tunggu';
+  return sesi.fb_tahan === '1' && sesi.status !== 'berlangsung' && !!Survei.jenisUntukUjian(u, D.paketSurvei);
+}
+function fbAdaSurvei_(D, sesi) { return (D.survei || []).some((x) => x.sesi_id === sesi.id); }
+function fbBalas_(D, sesi, o) { // balasan ke siswa: nilai tidak ikut dikirim selama ditahan
+  if (fbTunggu_(D, sesi)) { delete o.nilai; delete o.lulus; delete o.detail; o.ditahan = true; }
+  return o;
+}
+function fbSesi_(D, siswaId) { // v43z440: tampilan siswa tanpa sesi miliknya yang belum dibayar feedback
+  return !siswaId ? D.sesi : D.sesi.filter((s) => !(String(s.siswa_id) === String(siswaId) && fbTunggu_(D, s)));
+}
+function fbBermutu_(p) {
+  const s = String(p || '').toLowerCase();
+  const kata = s.match(/[a-z\u00e0-\u00ff]{2,}/g) || [];
+  return new Set(kata).size >= 3 && new Set(kata.join('')).size >= 5 && !/(.{1,3})\1{5,}/.test(s);
+}
+function fbTandai_(D, sesi) { // dipanggil saat survei baru tersimpan; paling banyak sekali per hari per siswa
+  const u = D.ujian.find((x) => x.id === sesi.ujian_id), sw = D.siswa.find((x) => String(x.id) === String(sesi.siswa_id));
+  return u && String(u.survei_feedback) === '1' && sesi.fb_tahan !== 'bebas' && !(sw && sw.fb_hari === fbHari_()) ? 'tunggu' : '';
+}
+function fbSelesai_(D, siswaId) {
+  (D.survei || []).forEach((x) => { if (String(x.siswa_id) === String(siswaId) && x.fb === 'tunggu') x.fb = 'ok'; });
+  const sw = D.siswa.find((x) => String(x.id) === String(siswaId)); if (sw) sw.fb_hari = fbHari_();
+}
   const AKSI_SISWA_DITUTUP = new Set(['getPortalSiswa', 'getPengumumanSiswa', 'getDaftarLatihan', 'mulaiLatihan', 'getRiwayatLatihan', 'getSertifikatSiswa', 'getMateriSiswa', 'unduhMateri', 'kirimSaran', 'uploadFotoProfil', 'simpanKarakterProfil', 'hapusFotoProfil']);
   const PESAN_PEMELIHARAAN = 'Aplikasi sedang dinonaktifkan sementara untuk pembaruan sistem. Silakan coba lagi beberapa saat lagi.';
   function infoPemeliharaan_() {
@@ -3492,7 +3537,7 @@ const LocalBackend = (function () {
       // v43z212 — SERTIFIKAT (mode lokal): logika yang sama dengan server, dari sertifikat-lokal.js (alih bahasa sertifikat.ts)
       case 'getSertifikatGuru': case 'simpanSertifikatGuru': case 'getSertifikatSiswa':
         if (!window.SertifikatLokal) return { ok: false, error: 'Modul sertifikat lokal belum termuat. Muat ulang halaman.' };
-        return window.SertifikatLokal.aksi(action, data, D, simpan);
+        return window.SertifikatLokal.aksi(action, data, action === 'getSertifikatSiswa' ? { ...D, sesi: fbSesi_(D, data.siswaId) } : D, simpan);
       case 'setKeputusanCepat': {
         // v43z267: keputusan guru untuk sesi yang diblokir karena terlalu cepat. keputusan: 'sah' | 'tolak' | '' (kembali menunggu).
         const sesiK = D.sesi.find(s => String(s.id) === String(data.sesiId));
@@ -3576,6 +3621,33 @@ const LocalBackend = (function () {
         D.ujian[ix].anti_curang = aktif ? '1' : '0'; simpan();
         return { ok: true, aktif };
       }
+      case 'fbLokal': { // v43z439: dipakai saran.js di Mode Lokal
+        const x = D.sesi.find(z => z.id === data.sesiId && String(z.siswa_id) === String(data.siswaId));
+        if (!x || !fbTunggu_(D, x)) return { ok: true, ujian: null };
+        const u = D.ujian.find(z => z.id === x.ujian_id); fbSelesai_(D, data.siswaId); simpan();
+        return { ok: true, ujian: { id: u.id, judul: u.judul } };
+      }
+      case 'getFeedbackBelum': { // v43z440; v43z441: termasuk yang belum mengisi survei
+        const petaFb = new Map((D.survei || []).map(x => [x.sesi_id, x]));
+        const data_ = D.sesi.map(x => {
+          const u = D.ujian.find(z => z.id === x.ujian_id); if (!u || String(u.guru_id) !== String(data.guruId) || !fbTunggu_(D, x, petaFb)) return null;
+          const w = D.siswa.find(z => String(z.id) === String(x.siswa_id)) || {};
+          return { sesiId: x.id, nama: w.nama || '(tidak dikenal)', kelas: w.kelas || '-', ujian: u.judul, tahap: petaFb.has(x.id) ? 'Belum feedback' : 'Belum survei' };
+        }).filter(Boolean);
+        return { ok: true, data: data_ };
+      }
+      case 'bebaskanFeedback': {
+        const x = D.sesi.find(z => z.id === data.sesiId);
+        const u = x && D.ujian.find(z => z.id === x.ujian_id);
+        if (!u || String(u.guru_id) !== String(data.guruId) || !fbTunggu_(D, x)) return { ok: false, error: 'Data tidak ditemukan atau sudah dibebaskan.' };
+        const r = (D.survei || []).find(z => z.sesi_id === x.id); if (r) r.fb = 'bebas';
+        x.fb_tahan = 'bebas'; simpan(); return { ok: true };
+      }
+      case 'aturFeedbackSemua': { // v43z439
+        const nilai = String(data.aktif) === '1' ? '1' : '0'; let n = 0;
+        D.ujian.forEach(u => { if (String(u.guru_id) === String(data.guruId)) { u.survei_feedback = nilai; n++; } });
+        simpan(); return { ok: true, jumlah: n };
+      }
       case 'setLatihanUjian': {
         const ix = cariIdx(D.ujian, data.ujianId);
         if (ix < 0) return { ok: false, error: 'Ujian tidak ditemukan.' };
@@ -3594,7 +3666,7 @@ const LocalBackend = (function () {
       case 'getDaftarLatihan': {
         if (!data.siswaId) return { ok: false, error: 'Akun siswa tidak dikenali.' };
         const nilaiMax = {};
-        D.sesi.forEach(x => {
+        fbSesi_(D, data.siswaId).forEach(x => {
           if (String(x.siswa_id) !== String(data.siswaId) || x.status !== 'selesai') return;
           const n = (x.nilai === '' || x.nilai == null || isNaN(Number(x.nilai))) ? null : Number(x.nilai);
           if (nilaiMax[x.ujian_id] === undefined || (n !== null && (nilaiMax[x.ujian_id] === null || n > nilaiMax[x.ujian_id]))) nilaiMax[x.ujian_id] = n;
@@ -3654,7 +3726,7 @@ const LocalBackend = (function () {
       case 'mulaiLatihan': {
         const u = D.ujian.find(x => x.id === data.ujianId);
         if (!u || !latihanAktif_(u)) return { ok: false, error: 'Latihan ini tidak tersedia.' };
-        const sudah = D.sesi.some(x => String(x.siswa_id) === String(data.siswaId) && x.ujian_id === u.id && x.status === 'selesai');
+        const sudah = fbSesi_(D, data.siswaId).some(x => String(x.siswa_id) === String(data.siswaId) && x.ujian_id === u.id && x.status === 'selesai');
         if (!sudah) return { ok: false, error: 'Latihan ini hanya untuk siswa yang sudah menyelesaikan ujiannya.' };
         if (!latihanUntukSiswa_(u, D.siswa.find(x => String(x.id) === String(data.siswaId)))) return { ok: false, error: 'Latihan ini tidak tersedia untuk kelas Anda.' };
         const peta = {}; D.bankSoal.forEach(b => { peta[b.id] = b; });
@@ -3867,8 +3939,9 @@ const LocalBackend = (function () {
         const ujianMap = {}; D.ujian.forEach(x => { ujianMap[x.id] = x; });
         // v43z189: siswa yang dikecualikan guru tidak ikut peringkat (riwayat & nilai asli tetap).
         const lbKecualiPS = D.config.lbKecuali || {};
-        const sesiFinal = D.sesi.filter(s => s.status === 'selesai' && s.nilai !== '' && s.nilai !== null && s.nilai !== undefined && !isNaN(Number(s.nilai)) && !lbKecualiPS[String(s.siswa_id)]);
-        return clone({ ok: true, riwayat: ptSusunRiwayat_(D.sesi, ujianMap, siswaMap, data.siswaId), lb: ptTambahFotoLb_(ptHitungLeaderboard_(sesiFinal, ujianMap, siswaMap, data.siswaId), siswaMap), kecuali: lbKecualiPS[String(data.siswaId)] ? { waktu: lbKecualiPS[String(data.siswaId)].waktu || '' } : null });
+        const petaFb = new Map((D.survei || []).map(x => [x.sesi_id, x]));
+        const sesiFinal = D.sesi.filter(s => !(data.siswaId && fbTunggu_(D, s, petaFb)) && s.status === 'selesai' && s.nilai !== '' && s.nilai !== null && s.nilai !== undefined && !isNaN(Number(s.nilai)) && !lbKecualiPS[String(s.siswa_id)]);
+        return clone({ ok: true, feedbackTertunda: D.sesi.filter(s => String(s.siswa_id) === String(data.siswaId) && fbTunggu_(D, s) && fbAdaSurvei_(D, s)).map(s => s.id), surveiTertunda: D.sesi.filter(s => String(s.siswa_id) === String(data.siswaId) && fbTunggu_(D, s) && !fbAdaSurvei_(D, s)).map(s => { const u = ujianMap[s.ujian_id]; return { sesiId: s.id, ujianId: s.ujian_id, judul: u.judul, antiCurang: antiCurangUjian_(u) }; }), riwayat: ptSusunRiwayat_(D.sesi.filter(s => !(String(s.siswa_id) === String(data.siswaId) && fbTunggu_(D, s))), ujianMap, siswaMap, data.siswaId), lb: ptTambahFotoLb_(ptHitungLeaderboard_(sesiFinal, ujianMap, siswaMap, data.siswaId), siswaMap), kecuali: lbKecualiPS[String(data.siswaId)] ? { waktu: lbKecualiPS[String(data.siswaId)].waktu || '' } : null });
       }
       // v43z217: foto/karakter siswa untuk leaderboard (maks. 12 id per permintaan; hanya thumbnail kecil)
       case 'getFotoLeaderboard': {
@@ -3908,7 +3981,7 @@ const LocalBackend = (function () {
           return 's';
         };
         const ujianKeluar = {}, disembunyikan = {}, sesiKeluar = [];
-        D.sesi.forEach(sesi => {
+        fbSesi_(D, data.siswaId).forEach(sesi => {
           if (modeSiswa ? String(sesi.siswa_id) !== String(data.siswaId) : !ujianPeta[sesi.ujian_id]) return;
           if (sesi.status === 'berlangsung' || sesi.status === 'diblokir') return;
           const u = ujianPeta[sesi.ujian_id]; if (!u) return;
@@ -4487,9 +4560,9 @@ const LocalBackend = (function () {
         if (existing && existing.status === 'selesai') {
           // Pemulihan: bukti WAJIB tapi belum ada foto sama sekali -> arahkan ke halaman unggah
           const perluBuktiL = modeBuktiLokal(ujian) === 'wajib' && !(D.buktiOrek || []).some(b => b.sesi_id === existing.id);
-          const perluSurveiL = !!Survei.jenisUntukUjian(ujian, D.paketSurvei) && !(D.survei || []).some(x => x.sesi_id === existing.id);
+          const perluSurveiL = !!Survei.jenisUntukUjian(ujian, D.paketSurvei) && (!(D.survei || []).some(x => x.sesi_id === existing.id) || fbTunggu_(D, existing));
           if (perluBuktiL || perluSurveiL) {
-            return { ok: true, perluBukti: perluBuktiL, perluSurvei: perluSurveiL, sesiId: existing.id, nilai: existing.nilai, lulus: existing.lulus, buktiOrek: perluBuktiL ? 'wajib' : '', judul: ujian.judul };
+            return fbBalas_(D, existing, { ok: true, perluBukti: perluBuktiL, perluSurvei: perluSurveiL, sesiId: existing.id, nilai: existing.nilai, lulus: existing.lulus, buktiOrek: perluBuktiL ? 'wajib' : '', judul: ujian.judul });
           }
           return { ok: false, error: 'Anda sudah menyelesaikan ujian ini.' };
         }
@@ -4581,7 +4654,7 @@ const LocalBackend = (function () {
         if (sesi.pelanggaran >= maxPelanggaran) {
           const jawaban = JSON.parse(data.jawaban || sesi.jawaban_json || '{}');
           const hasil = hitungDanSelesaikanSesi(D, sesi, jawaban, 'diblokir');
-          return { ok: true, blokir: true, pelanggaran: sesi.pelanggaran, nilai: hasil.nilai, lulus: hasil.lulus };
+          return fbBalas_(D, sesi, { ok: true, blokir: true, pelanggaran: sesi.pelanggaran, nilai: hasil.nilai, lulus: hasil.lulus });
         }
         return { ok: true, blokir: false, pelanggaran: sesi.pelanggaran };
       }
@@ -4609,7 +4682,7 @@ const LocalBackend = (function () {
         const sesi = D.sesi.find(s => s.id === data.sesiId);
         if (!sesi) return { ok: false, error: 'Sesi tidak ditemukan.' };
         const modeBuktiSub = modeBuktiLokal(D.ujian.find(u => u.id === sesi.ujian_id));
-        if (sesi.status === 'selesai') return { ok: true, nilai: sesi.nilai, lulus: sesi.lulus, sudahSelesai: true, buktiOrek: modeBuktiSub };
+        if (sesi.status === 'selesai') return fbBalas_(D, sesi, { ok: true, nilai: sesi.nilai, lulus: sesi.lulus, sudahSelesai: true, buktiOrek: modeBuktiSub });
         const jawaban = JSON.parse(data.jawaban || '{}');
         // Blokir otomatis (Mode Lokal): dikumpulkan lebih cepat dari batas minimal ujian (min_menit).
         const ujSub = D.ujian.find(u => u.id === sesi.ujian_id);
@@ -4633,9 +4706,9 @@ const LocalBackend = (function () {
           // v43z267: siswa terblokir karena terlalu cepat otomatis tidak ikut peringkat sampai guru memutuskan (Anggap Sah / Tidak Dihitung).
           if (sSub) { const pk = Object.assign({}, D.config.lbKecuali || {}); if (!pk[String(sSub.id)]) { pk[String(sSub.id)] = { alasan: 'Lainnya', catatan: 'Mengerjakan terlalu cepat (otomatis, menunggu keputusan guru)', waktu: sejakOto, nama: sSub.nama || '', kelas: sSub.kelas || '', otomatis: true }; D.config.lbKecuali = pk; } }
           simpan();
-          return { ok: true, nilai: hasil.nilai, lulus: hasil.lulus, blokirOtomatis: true, blokirInfo: { aktif: true, alasan: alasanOto, sejak: sejakOto } };
+          return fbBalas_(D, sesi, { ok: true, nilai: hasil.nilai, lulus: hasil.lulus, blokirOtomatis: true, blokirInfo: { aktif: true, alasan: alasanOto, sejak: sejakOto } });
         }
-        return { ok: true, nilai: hasil.nilai, lulus: hasil.lulus, detail: hasil.detail, buktiOrek: modeBuktiSub };
+        return fbBalas_(D, sesi, { ok: true, nilai: hasil.nilai, lulus: hasil.lulus, detail: hasil.detail, buktiOrek: modeBuktiSub });
       }
       case 'getDetailJawaban': {
         const sesi = D.sesi.find(s => s.id === data.sesiId);
@@ -4645,6 +4718,7 @@ const LocalBackend = (function () {
         const ujian = D.ujian.find(u => u.id === sesi.ujian_id);
         const dariGuru = !data.siswaId && !!data.guruId && D.guru.some(g => String(g.id) === String(data.guruId));
         if (!dariGuru && ujian && String(ujian.tampil_detail) === 'false') return { ok: false, error: 'Guru tidak mengaktifkan detail jawaban untuk ujian ini.' };
+        if (data.siswaId && fbTunggu_(D, sesi)) return { ok: false, error: 'Kirim feedback dulu untuk melihat nilai.' };
         const items = bangunDetailJawaban_(D, sesi);
         const tampilPembahasan = !(ujian && String(ujian.tampil_pembahasan).toLowerCase() === 'false');
         if (!tampilPembahasan && data.siswaId) items.forEach(it => { it.pembahasan = ''; });
@@ -4697,7 +4771,7 @@ const LocalBackend = (function () {
         const rsG = Survei.setUntukUjian(ujS, D.paketSurvei); const jenisG = rsG.jenis;
         const rowSv = (D.survei || []).filter(x => x.sesi_id === sesi.id)[0];
         const tampilG = !!ujS && String(ujS.survei_tampil) === 'true';
-        const out = { ok: true, jenis: jenisG, set: rsG.set, sudah: !!rowSv, tampilHasil: tampilG, durasiMenit: Math.max(0, Math.floor(Number(ujS && ujS.survei_durasi_menit)) || 0) };
+        const out = { ok: true, jenis: jenisG, set: rsG.set, sudah: !!rowSv, tampilHasil: tampilG, durasiMenit: Math.max(0, Math.floor(Number(ujS && ujS.survei_durasi_menit)) || 0), feedbackWajib: !!ujS && String(ujS.survei_feedback) === '1', feedbackTertunda: fbTunggu_(D, sesi) };
         if (rowSv && tampilG) { try { out.jawaban = JSON.parse(rowSv.jawaban_json || '{}'); out.kualitas = JSON.parse(rowSv.kualitas_json || '{}'); } catch (e) { } }
         return out;
       }
@@ -4709,11 +4783,11 @@ const LocalBackend = (function () {
         const ujS = D.ujian.find(u => u.id === sesi.ujian_id);
         const jenisS = Survei.jenisUntukUjian(ujS, D.paketSurvei);
         if (!jenisS) return { ok: false, error: 'Survei tidak diaktifkan untuk ujian ini.' };
-        if ((D.survei || []).some(x => x.sesi_id === sesi.id)) return { ok: true, sudah: true };
+        if ((D.survei || []).some(x => x.sesi_id === sesi.id)) return { ok: true, sudah: true, feedbackTertunda: fbTunggu_(D, sesi) };
         D.survei = D.survei || [];
-        D.survei.push({ id: genId('SV'), sesi_id: sesi.id, siswa_id: sesi.siswa_id, ujian_id: sesi.ujian_id, jenis: jenisS, jawaban_json: String(data.jawaban || '{}'), durasi_detik: Number(data.durasiDetik) || 0, kualitas_json: String(data.kualitas || '{}'), waktu: new Date().toISOString() });
+        D.survei.push({ id: genId('SV'), sesi_id: sesi.id, siswa_id: sesi.siswa_id, ujian_id: sesi.ujian_id, jenis: jenisS, jawaban_json: String(data.jawaban || '{}'), durasi_detik: Number(data.durasiDetik) || 0, kualitas_json: String(data.kualitas || '{}'), waktu: new Date().toISOString(), fb: fbTandai_(D, sesi) });
         simpan();
-        return { ok: true };
+        return { ok: true, feedbackTertunda: fbTunggu_(D, sesi) };
       }
       case 'getRekapSurvei': {
         const ujS = D.ujian.find(u => u.id === data.ujianId);
@@ -4740,6 +4814,7 @@ const LocalBackend = (function () {
       case 'getHasil': {
         const sesi = D.sesi.find(s => s.id === data.sesiId);
         if (!sesi) return { ok: false, error: 'Sesi tidak ditemukan.' };
+        if (data.siswaId && fbTunggu_(D, sesi)) { const sv = fbAdaSurvei_(D, sesi); return { ok: false, ditahan: true, perluSurvei: !sv, perluFeedback: sv, error: 'Selesaikan survei dan feedback dulu untuk melihat nilai.' }; }
         const ujian = D.ujian.find(u => u.id === sesi.ujian_id);
         return {
           ok: true, selesai: sesi.status !== 'berlangsung', nilai: sesi.nilai, lulus: sesi.lulus, pelanggaran: sesi.pelanggaran,
@@ -5446,6 +5521,7 @@ const UI = {
     document.getElementById('ujian-survei').value = ujian ? (ujian.survei || '') : 'auto'; // ujian baru: otomatis (Numerasi -> Survei Karakter, Literasi -> Sulingjar)
     document.getElementById('ujian-survei-tampil').checked = ujian ? (String(ujian.survei_tampil) === 'true') : true; // ujian baru: nilai survei tampil ke siswa (latihan)
     { const sd = document.getElementById('ujian-survei-durasi'); if (sd) sd.value = ujian && Number(ujian.survei_durasi_menit) > 0 ? Math.floor(Number(ujian.survei_durasi_menit)) : 0; } // 0 = tanpa batas waktu
+    { const sf = document.getElementById('ujian-survei-feedback'); if (sf) sf.value = ujian && String(ujian.survei_feedback) === '1' ? '1' : '0'; } // v43z438: feedback wajib setelah survei (bawaan nonaktif)
     { const ac = document.getElementById('ujian-anti-curang'); if (ac) ac.value = (ujian ? antiCurangUjian_(ujian) : true) ? '1' : '0'; }
     { const mm = document.getElementById('ujian-min-menit'); if (mm) mm.value = ujian && Number(ujian.min_menit) > 0 ? Math.floor(Number(ujian.min_menit)) : 0; } // 0 = blokir otomatis "terlalu cepat" mati
     { const tt = document.getElementById('ujian-tampil-token'); if (tt) tt.value = (ujian ? tokenTampilUjian_(ujian) : true) ? '1' : '0'; }
@@ -7343,6 +7419,7 @@ const Guru = {
       ujian.survei = document.getElementById('ujian-survei').value; // '' | 'auto' | 'karakter' | 'sulingjar'
       ujian.survei_tampil = document.getElementById('ujian-survei-tampil').checked;
       { const sd = document.getElementById('ujian-survei-durasi'); const n = sd ? Math.floor(Number(sd.value)) : 0; ujian.survei_durasi_menit = (n > 0 ? Math.min(n, 240) : 0); } // menit; 0 = tanpa batas waktu
+      { const sf = document.getElementById('ujian-survei-feedback'); ujian.survei_feedback = sf && sf.value === '1' ? '1' : '0'; } // v43z438: '1' = siswa wajib mengisi feedback setelah survei
       ujian.survei_butir = Survei.draftJson(); // '' = pakai butir bawaan; selain itu JSON butir khusus hasil impor Word
       const hasilPesan = Guru.ambilPesanNilaiUntukSimpan();
       if (hasilPesan.error) { toast(hasilPesan.error, 'error'); return; }
@@ -8547,7 +8624,7 @@ const Guru = {
         return `<tr>
           <td>${escapeHtml_(s.nama)}</td>
           <td>${escapeHtml_(s.kelas)}</td>
-          <td><span class="badge ${kelasBadge[s.status] || ''}">${labelStatus[s.status] || s.status}</span>${s.periksa === 'rusak' ? '<br><span class="badge no" title="Data jawaban, urutan soal, atau waktu mulai sesi ini tidak terbaca. Gunakan Reset bila siswa perlu mengerjakan ulang.">⚠ Data rusak</span>' : s.periksa === 'waktu_habis' ? '<br><span class="badge warn" title="Waktu habis padahal sudah ada jawaban tersimpan (mis. HP rusak di tengah ujian). Nilai dihitung dari jawaban itu. Gunakan Reset bila siswa perlu mengerjakan ulang.">⚠ Waktu habis, periksa</span>' : ''}</td>
+          <td><span class="badge ${kelasBadge[s.status] || ''}">${labelStatus[s.status] || s.status}</span>${s.periksa === 'rusak' ? '<br><span class="badge no" title="Data jawaban, urutan soal, atau waktu mulai sesi ini tidak terbaca. Gunakan Reset bila siswa perlu mengerjakan ulang.">⚠ Data rusak</span>' : s.periksa === 'susulan_hp' ? '<br><span class="badge warn" title="Sesi ini dikumpulkan otomatis oleh server, lalu HP siswa tersambung lagi dan mengirim jawaban finalnya' + (s.susulan ? ' (soal terjawab ' + s.susulan.terjawabSebelum + ' menjadi ' + s.susulan.terjawabSesudah + '; nilai sebelumnya ' + fmtNilai_(s.susulan.nilaiSebelum) + ')' : '') + '. Nilai sudah dihitung ulang. Server tidak bisa memastikan kapan jawaban itu diisi; bila ragu, pakai Batalkan Susulan.">📱 Jawaban susulan dari HP</span>' : s.periksa === 'kumpul_otomatis' ? '<br><span class="badge warn" title="Siswa tidak mengirim jawaban (HP mati / tidak dibuka lagi), jadi server mengumpulkannya otomatis setelah waktu habis. Nilai dihitung dari jawaban yang tersimpan otomatis. Gunakan Reset bila siswa perlu mengerjakan ulang.">⚠ Dikumpulkan otomatis</span>' : s.periksa === 'waktu_habis' ? '<br><span class="badge warn" title="Waktu habis padahal sudah ada jawaban tersimpan (mis. HP rusak di tengah ujian). Nilai dihitung dari jawaban itu. Gunakan Reset bila siswa perlu mengerjakan ulang.">⚠ Waktu habis, periksa</span>' : ''}</td>
           <td>${sisaWaktu}</td>
           <td>${s.terjawab} / ${s.totalSoal}</td>
           <td><span class="badge ${warnPelanggaran}">${s.pelanggaran} / ${maxPelanggaran}</span></td>
@@ -8556,6 +8633,7 @@ const Guru = {
             <button class="secondary small" title="Lihat kronologi pelanggaran siswa ini" onclick="Guru.bukaLogPelanggaran('${s.sesiId}', '${escapeHtml_(s.nama)}', '${escapeHtml_(s.kelas || '')}', '${escapeHtml_(s.status || '')}')">🛡 Detail Pelanggaran</button>
             <button class="secondary small" title="Tambah waktu untuk siswa ini" onclick="Guru.pemantauanTambahWaktu('${s.sesiId}', '${escapeHtml_(s.nama)}')">⏱ Tambah Waktu</button>
             ${s.pelanggaran > 0 ? `<button class="secondary small" title="Pelanggaran jadi 0, siswa lanjut dari soal terakhir tanpa mengulang dari awal" onclick="Guru.pemantauanHapusPelanggaran('${s.sesiId}', '${escapeHtml_(s.nama)}')">🧹 Hapus Pelanggaran</button>` : ''}
+            ${s.periksa === 'susulan_hp' ? `<button class="secondary small" title="Kembalikan jawaban dan nilai seperti saat server mengumpulkan sesi ini" onclick="Guru.pemantauanBatalSusulan('${s.sesiId}', '${escapeHtml_(s.nama)}')">↩ Batalkan Susulan</button>` : ''}
             ${s.status !== 'selesai' ? `<button class="secondary small" title="Selesaikan ujian siswa ini sekarang juga memakai jawaban terakhir yang tersimpan" onclick="Guru.pemantauanForceFinish('${s.sesiId}', '${escapeHtml_(s.nama)}')">✅ Selesaikan Paksa</button>` : ''}
             <button class="danger small" title="Hapus sesi ini sepenuhnya -- siswa akan mengerjakan ulang dari awal (soal, jawaban, & waktu direset)" onclick="Guru.pemantauanReset('${s.sesiId}', '${escapeHtml_(s.nama)}')">↺ Reset</button>
           </td>
@@ -8735,6 +8813,17 @@ const Guru = {
     }))) return;
     const res = await api('pemantauanForceFinish', { sesiId });
     if (res.ok) { toast(`Ujian "${nama}" diselesaikan paksa. Nilai: ${fmtNilai_(res.nilai)}.`, 'success'); Guru.muatPemantauan(); }
+    else toast('Gagal: ' + res.error, 'error');
+  },
+
+  async pemantauanBatalSusulan(sesiId, nama) { // v43z445
+    if (!(await Dialog.konfirmasi({
+      judul: 'Batalkan Jawaban Susulan?', tipe: 'warning', ikon: 'fa-rotate-left',
+      pesan: `Jawaban susulan dari HP **${nama}** dibatalkan. Jawaban dan nilai kembali seperti saat server mengumpulkan sesi ini.\n\nJawaban susulan tidak akan diterima lagi untuk sesi ini.`,
+      teksYa: 'Ya, Batalkan'
+    }))) return;
+    const res = await api('batalkanSusulanHp', { sesiId });
+    if (res.ok) { toast(`Jawaban susulan "${nama}" dibatalkan. Nilai: ${fmtNilai_(res.nilai)}.`, 'success'); Guru.muatPemantauan(); }
     else toast('Gagal: ' + res.error, 'error');
   },
 
@@ -10047,6 +10136,7 @@ const Siswa = {
   },
 
   async mulaiUjian() {
+    if (typeof KirimTertunda !== 'undefined') await KirimTertunda.kirim(); // v43z442: kiriman yang tertunda didahulukan
     const res = await api('mulaiUjian', { ujianId: state.ujian.id, siswaId: state.user.id, deviceId: state.deviceId });
     if (!res.ok && res.pemeliharaan) return;   // aplikasi dinonaktifkan: pop up pemeliharaan sudah tampil, tidak perlu dialog galat lagi
     if (!res.ok) { toast(res.error, 'error'); try { Dialog.info({ judul: 'Ujian Belum Bisa Dimulai', pesan: String(res.error || 'Terjadi kesalahan.'), tipe: 'warning' }); } catch (e) { /* abaikan */ } return; }
@@ -11407,11 +11497,40 @@ const ExamEngine = {
   mulaiAutosave() {
     clearInterval(state.autosaveHandle);
     state.autosaveHandle = setInterval(() => ExamEngine.sinkronKeServer(), CONFIG.AUTOSAVE_INTERVAL_MS);
+    state._simpanOkMs = Date.now();
+    ExamEngine.tandaiKotor();   // v43z445: gabungan jawaban server + cadangan HP langsung disalin ke server
   },
 
-  async sinkronKeServer() {
+  // v43z445: jawaban berubah -> dikirim ke server 3 detik setelah perubahan terakhir (jendela jawaban yang bisa hilang saat HP mati: dari ±20 detik jadi ±3 detik).
+  // Putaran 20 detik tetap ada sebagai pengaman, tetapi tidak mengirim ulang data yang sama (hanya tiap 45 detik sebagai tanda "masih hidup").
+  tandaiKotor() {
+    state._kotor = true;
+    clearTimeout(state._simpanTunda);
+    state._simpanTunda = setTimeout(() => ExamEngine.sinkronKeServer(), CONFIG.SIMPAN_SETELAH_UBAH_MS);
+  },
+
+  // opsi.paksa: kirim walau tidak ada perubahan (tombol Simpan Sekarang). opsi.tutup: halaman akan ditutup / HP dikunci -> permintaan tetap berjalan.
+  async sinkronKeServer(opsi) {
+    const paksa = !!(opsi && opsi.paksa), tutup = !!(opsi && opsi.tutup);
+    while (state._simpanJanji) { try { await state._simpanJanji; } catch (e) { /* abaikan */ } }   // satu permintaan simpan pada satu waktu, supaya data lama tidak menimpa data baru
     if (!state.sesiId || state.submitting) return;
-    await api('simpanJawaban', { sesiId: state.sesiId, jawaban: JSON.stringify(state.jawaban), ragu: JSON.stringify(state.ragu) });
+    if (!paksa && !tutup && !state._kotor && Date.now() - (state._simpanOkMs || 0) < CONFIG.DETAK_SIMPAN_MS) return;
+    state._kotor = false;   // perubahan setelah titik ini menandai kotor lagi
+    clearTimeout(state._simpanTunda);
+    const jalan = (async () => {
+      const r = await api('simpanJawaban', { _senyap: true, _keepalive: tutup, sesiId: state.sesiId, jawaban: JSON.stringify(state.jawaban), ragu: JSON.stringify(state.ragu) });
+      if (r && r.ok) state._simpanOkMs = Date.now(); else state._kotor = true;   // gagal: dicoba lagi pada putaran berikutnya
+      if (typeof KirimTertunda !== 'undefined') KirimTertunda.tandaSimpan(!!(r && r.ok), r); // v43z444: peringatan bila jawaban belum sampai ke server
+      return r;
+    })();
+    state._simpanJanji = jalan;
+    try { return await jalan; } finally { state._simpanJanji = null; }
+  },
+
+  // v43z445: layar HP dikunci / aplikasi disembunyikan / halaman ditutup -> kirim jawaban yang belum terkirim saat itu juga.
+  simpanSaatTutup() {
+    if (!state.sesiId || state.submitting || !state._kotor) return;
+    ExamEngine.sinkronKeServer({ tutup: true });
   },
 
   // Tombol "💾 Simpan Sekarang" di layar ujian — lapisan kedua manual di luar
@@ -11420,20 +11539,26 @@ const ExamEngine = {
   async simpanSekarang() {
     if (!state.sesiId || state.submitting) return;
     toast('Menyimpan jawaban...');
-    await ExamEngine.sinkronKeServer();
-    toast('Jawaban tersimpan ke server.', 'success');
+    const r = await ExamEngine.sinkronKeServer({ paksa: true });
+    if (r && r.ok) toast('Jawaban tersimpan ke server.', 'success');
+    else toast('Jawaban BELUM sampai ke server. Cari sinyal; jawaban tetap aman di HP ini.', 'error'); // v43z444
   },
 
   async submitUjian(alasan) {
     if (state.submitting) return;
     state.submitting = true;
     clearTimeout(state._uraianTimer);
+    clearTimeout(state._simpanTunda);   // v43z445
     clearInterval(state.timerHandle);
     clearInterval(state.autosaveHandle);
     AntiCheat.nonaktifkan();
     KumpulUI.tampilKirim(alasan);
-    const res = await api('submitUjian', { sesiId: state.sesiId, jawaban: JSON.stringify(state.jawaban), cepat: (window.PeringatanCepat ? window.PeringatanCepat.ringkas() : '') });
-    hapusCacheLokal(state.sesiId);
+    // v43z445: terakhirIsi = kapan jawaban terakhir diubah di HP ini (dari cadangan lokal). Dipakai server hanya bila sesi sudah dikumpulkan otomatis (jawaban susulan).
+    const kiriman = { sesiId: state.sesiId, jawaban: JSON.stringify(state.jawaban), cepat: (window.PeringatanCepat ? window.PeringatanCepat.ringkas() : ''), terakhirIsi: Number((ambilCacheLokal(state.sesiId) || {}).disimpan) || 0 };
+    if (typeof KirimTertunda !== 'undefined') KirimTertunda.simpan('ujian', kiriman); // v43z442: tersimpan di perangkat sampai server menerima
+    const res = await api('submitUjian', kiriman);
+    if (typeof KirimTertunda !== 'undefined') KirimTertunda.hasil('ujian', kiriman.sesiId, res, false);
+    if (res.ok) hapusCacheLokal(state.sesiId); // gagal kirim: cadangan jawaban TIDAK dihapus
     if (res.ok && res.blokirOtomatis) {
       // Dikumpulkan terlalu cepat (di bawah batas minimal ujian): akun diblokir otomatis di server. Nilai tidak ditampilkan.
       await KumpulUI.sukses('Akun Anda diblokir karena terdeteksi mengerjakan terlalu cepat.');
@@ -11581,7 +11706,32 @@ const ExamEngine = {
     ExamEngine.tampilkanHasil(res.nilai, res.lulus, state.ujian.judul);
   },
 
-  tampilkanHasil(nilai, lulus, judul) {
+  // v43z441: server tidak mengirim nilai selama survei/feedback belum selesai -> ambil di sini setelah alurnya dilalui
+  async ambilNilaiDitahan_(judul) {
+    const sesiId = state.sesiId;
+    let res = null;
+    for (let k = 1; k <= 3; k++) {
+      try { res = await api('getHasil', { sesiId, siswaId: state.user && state.user.id }); } catch (e) { res = null; }
+      if (res && (res.ok || res.ditahan)) break;
+      await new Promise(r => setTimeout(r, 800 * k));
+    }
+    if (res && res.ok) return res;
+    KumpulUI.sembunyikanSemua();
+    const ya = await Dialog.konfirmasi({ judul: res && res.ditahan ? 'Nilai Belum Bisa Ditampilkan' : 'Nilai Belum Bisa Dimuat',
+      pesan: res && res.ditahan ? 'Selesaikan survei dan feedback dulu, lalu nilaimu tampil.' : 'Periksa koneksi internet, lalu coba lagi.',
+      tipe: 'info', teksYa: 'Lanjutkan', teksBatal: 'Nanti saja' });
+    if (state.sesiId !== sesiId) return null;
+    if (ya) ExamEngine.tampilkanHasil(undefined, undefined, judul);
+    else { if (typeof FeedbackSurvei !== 'undefined') FeedbackSurvei.tunda(sesiId); UI.kembaliKeBerandaSiswa(); }
+    return null;
+  },
+
+  async tampilkanHasil(nilai, lulus, judul) {
+    if (nilai === undefined || nilai === null) {
+      const h = await ExamEngine.ambilNilaiDitahan_(judul);
+      if (!h) return;
+      nilai = h.nilai; lulus = h.lulus;
+    }
     KumpulUI.sembunyikanSemua();
     UI.tampilkan('hasil-screen');
     document.getElementById('hasil-judul-ujian').textContent = judul;
@@ -11651,8 +11801,12 @@ const ExamEngine = {
 // ----------------------------------------------------------------------------
 function simpanCacheLokal() {
   if (!state.sesiId) return;
-  localStorage.setItem('cbt_cache_' + state.sesiId, JSON.stringify({ jawaban: state.jawaban, ragu: state.ragu, disimpan: Date.now() }));
+  if (typeof ExamEngine !== 'undefined' && ExamEngine.tandaiKotor) ExamEngine.tandaiKotor();   // v43z445: jadwalkan kirim ke server (sebelum menulis cadangan, supaya tetap terjadwal bila memori HP penuh)
+  localStorage.setItem('cbt_cache_' + state.sesiId, JSON.stringify({ jawaban: state.jawaban, ragu: state.ragu, disimpan: Date.now(), uid: state.user ? String(state.user.id) : '' }));
 }
+// v43z445: layar dikunci / aplikasi disembunyikan / halaman ditutup saat ujian berjalan
+document.addEventListener('visibilitychange', () => { if (document.hidden && typeof ExamEngine !== 'undefined') ExamEngine.simpanSaatTutup(); });
+window.addEventListener('pagehide', () => { if (typeof ExamEngine !== 'undefined') ExamEngine.simpanSaatTutup(); });
 function ambilCacheLokal(sesiId) {
   try { return JSON.parse(localStorage.getItem('cbt_cache_' + sesiId) || '{}'); } catch (e) { return {}; }
 }

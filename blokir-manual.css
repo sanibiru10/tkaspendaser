@@ -1,0 +1,15 @@
+/* ============================================================================
+   BLOKIR MANUAL (v43z447) — tampilan tombol "Blokir Manual" di kolom aksi Rekap Nilai.
+   Warna: ungu anggur bertepi emas (berbeda dari krem emas, biru navy, dan merah Hapus).
+   Hanya tampilan; mengikuti ukuran/bentuk tombol Rekap Nilai yang sudah ada (tombol-semua-mewah.css v43z309).
+   Rollback: hapus berkas ini dan <link>-nya di index.html.
+   ============================================================================ */
+#guru-portal #tabel-rekap td.aksi > button.bm-btn:not(#_):not(#__):not(#___):not(#____) {
+  --tm-bg1:#8a4fb8; --tm-bg2:#5d2a8c; --tm-bg3:#3f1a66; --tm-bd:#d9a83c; --tm-tx:#fff;
+  --tm-sh:rgba(63,26,102,.75); --tm-gl:rgba(138,79,184,.34);
+  --tm-ik1:#ffe08a; --tm-ik2:#e2b44a; --tm-ikc:#4a2d00; --tm-ikbd:rgba(255,255,255,.65);
+}
+/* HP: tombol ini selebar baris (Detail Jawaban + Detail Pelanggaran satu baris, Blokir Manual & Hapus masing-masing satu baris) */
+@media (max-width:640px) {
+  #guru-portal #tabel-rekap table.ledger.ledger-kartu tbody td.aksi > button.bm-btn:not(#_):not(#__) { flex-basis:100%; }
+}

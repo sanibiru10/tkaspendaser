@@ -85,6 +85,11 @@ const Saran = (function () {
       if (typeof LocalBackend === 'undefined' || !LocalBackend || typeof LocalBackend.route !== 'function' || LocalBackend.__saran) return;
       const asli = LocalBackend.route;
       LocalBackend.route = async function (action, data) {
+        if (action === 'kirimSaran' && data && data.sumber === 'survei') {
+          const r = rutLokal(action, data);
+          if (r.ok) { const f = await asli.call(LocalBackend, 'fbLokal', data); if (f && f.ujian) { const a = bacaLokal(); Object.assign(a[a.length - 1], { sumber: 'survei', ujianJudul: f.ujian.judul }); tulisLokal(a); } }
+          return r;
+        }
         if (action === 'kirimSaran' || action === 'getSaran' || action === 'hapusSaran' || action === 'hapusSemuaSaran') return rutLokal(action, data || {});
         return asli.call(LocalBackend, action, data);
       };
@@ -265,7 +270,7 @@ const Saran = (function () {
 
   function normalisasi(r) {
     const w = Date.parse(r.waktu);
-    return { id: String(r.id), siswa_id: String(r.siswa_id || ''), nama: String(r.nama || 'Siswa'), kelas: String(r.kelas == null || String(r.kelas).trim() === '' ? '-' : r.kelas).trim(), kategori: KATEGORI[r.kategori] ? r.kategori : 'lainnya', pesan: String(r.pesan || ''), ms: isNaN(w) ? 0 : w };
+    return { id: String(r.id), siswa_id: String(r.siswa_id || ''), nama: String(r.nama || 'Siswa'), kelas: String(r.kelas == null || String(r.kelas).trim() === '' ? '-' : r.kelas).trim(), kategori: KATEGORI[r.kategori] ? r.kategori : 'lainnya', pesan: String(r.pesan || ''), ms: isNaN(w) ? 0 : w, survei: r.sumber === 'survei', ujian: String(r.ujianJudul || r.ujian_judul || '') };
   }
   function batasWaktu(v) {
     const sekarang = Date.now(), h0 = awalHari(sekarang), H = 86400000;
@@ -279,7 +284,7 @@ const Saran = (function () {
     const b = batasWaktu(G.waktu), q = G.cari.trim().toLowerCase();
     return G.data.filter((r) =>
       r.ms >= b.dari && (!G.kat || r.kategori === G.kat) && (abaikanKelas || !G.kelas || r.kelas === G.kelas) &&
-      (!q || (r.nama + ' ' + r.pesan + ' ' + r.kelas).toLowerCase().includes(q))
+      (!q || (r.nama + ' ' + r.pesan + ' ' + r.kelas + ' ' + (r.survei ? 'survei ' + r.ujian : '')).toLowerCase().includes(q))
     ).sort((a, c) => c.ms - a.ms);
   }
 
@@ -342,6 +347,7 @@ const Saran = (function () {
               <b class="sr-nama">${esc(r.nama)}</b>
               <span class="sr-kls"><i class="fa-solid fa-people-roof"></i>Kelas ${esc(r.kelas)}</span>
               <span class="sr-kat"><i class="fa-solid ${c.ikon}"></i>${c.label}</span>
+              ${r.survei ? `<span class="sr-kat"><i class="fa-solid fa-square-poll-vertical"></i>Dari survei${r.ujian ? ' · ' + esc(r.ujian) : ''}</span>` : ''}
             </header>
             <p class="sr-pesan">${esc(r.pesan)}</p>
             <footer class="sr-waktu"><i class="fa-regular fa-clock"></i> ${r.ms ? esc(tglPanjang(r.ms)) + ' &middot; ' + esc(relatif(r.ms)) : '-'}</footer>
@@ -457,7 +463,7 @@ const Saran = (function () {
         no++;
         const c = kat(r.kategori), rgb = hex(c.warna);
         doc.setFont('helvetica', 'normal'); doc.setFontSize(9.2);
-        const baris = doc.splitTextToSize(pdfTeks(r.pesan), ISI - 12);
+        const baris = doc.splitTextToSize(pdfTeks((r.survei ? '[Dari survei' + (r.ujian ? ': ' + r.ujian : '') + '] ' : '') + r.pesan), ISI - 12);
         const tinggiKartu = 6.2 + 5.2 + baris.length * LH + 2.2;
         pastikan(Math.min(tinggiKartu, 60));
         let sisa = baris.slice(), mulai = true;
@@ -495,7 +501,7 @@ const Saran = (function () {
   function cetakCadangan(h) {
     const { namaSekolah, kop } = Guru._identitasSekolah_();
     const waktu = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
-    const isi = h.rows.map((r, i) => `<tr><td>${i + 1}</td><td class="pg-l">${esc(r.ms ? tglPanjang(r.ms) : '-')}</td><td class="pg-l">${esc(r.nama)}</td><td>${esc(r.kelas)}</td><td>${esc(kat(r.kategori).label)}</td><td class="pg-l" style="white-space:pre-wrap">${esc(r.pesan)}</td></tr>`).join('');
+    const isi = h.rows.map((r, i) => `<tr><td>${i + 1}</td><td class="pg-l">${esc(r.ms ? tglPanjang(r.ms) : '-')}</td><td class="pg-l">${esc(r.nama)}</td><td>${esc(r.kelas)}</td><td>${esc(kat(r.kategori).label)}${r.survei ? '<br><small>Survei' + (r.ujian ? ': ' + esc(r.ujian) : '') + '</small>' : ''}</td><td class="pg-l" style="white-space:pre-wrap">${esc(r.pesan)}</td></tr>`).join('');
     const html = `${kop}<h2 class="cp-judul">Rekap Saran &amp; Masukan Siswa</h2>
       <table class="cp-info"><tbody><tr><th>Kelas</th><td>: ${esc(h.kelasLabel)}</td><th>Kategori</th><td>: ${esc(h.katLabel)}</td></tr><tr><th>Periode</th><td>: ${esc(h.periode)}</td><th>Jumlah</th><td>: ${h.rows.length} pesan</td></tr></tbody></table>
       <table class="pg-print"><thead><tr><th>No</th><th>Waktu</th><th>Nama</th><th>Kelas</th><th>Kategori</th><th>Pesan</th></tr></thead><tbody>${isi}</tbody></table>
