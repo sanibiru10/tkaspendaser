@@ -2953,26 +2953,39 @@ async function api(action, payload) {
         return { ok: false, error: 'Kesalahan lokal: ' + (err && err.message ? err.message : String(err)) };
       }
     }
+    // v43z462: batas waktu per percobaan untuk aksi BACA/cek (aman diulang). Tanpa ini, server yang macet membuat layar menggantung puluhan detik
+    // ("Memeriksa Token... berjalan 64 dtk"). Aksi tulis tidak diberi batas waktu (menghindari tersimpan ganda). Ulangan diberi jeda acak
+    // supaya ratusan siswa yang gagal bersamaan tidak menyerbu server di detik yang sama.
+    const aksiBaca = /^(get|cek|ping|login|ambil)/.test(action);
+    const batasMs = (action === 'login' || action === 'cekToken') ? 20000 : (aksiBaca ? 35000 : 0);
+    const maksCoba = aksiBaca ? 4 : MAKS_PERCOBAAN_API;
     let errTerakhir = null;
-    for (let percobaan = 1; percobaan <= MAKS_PERCOBAAN_API; percobaan++) {
+    for (let percobaan = 1; percobaan <= maksCoba; percobaan++) {
+      let pewaktu = null;
       try {
         const badanKirim = JSON.stringify(body);
+        const ac = (batasMs && typeof AbortController !== 'undefined') ? new AbortController() : null;
+        if (ac) pewaktu = setTimeout(() => { try { ac.abort(); } catch (e) { /* abaikan */ } }, batasMs);
         const res = await fetch(efektifApiUrl(), {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: badanKirim,
-          keepalive: keepalive && badanKirim.length < 60000
+          keepalive: keepalive && badanKirim.length < 60000,
+          signal: ac ? ac.signal : undefined
         });
         const hasilJson = await res.json();
+        if (pewaktu) clearTimeout(pewaktu);
         sesiGuruBerakhir_(hasilJson);
         return pengaitPemeliharaan_(action, hasilJson);
       } catch (err) {
-        errTerakhir = err;
-        if (percobaan < MAKS_PERCOBAAN_API) {
-          await new Promise(r => setTimeout(r, 600 * percobaan)); // 600ms, lalu 1200ms
+        if (pewaktu) clearTimeout(pewaktu);
+        errTerakhir = (err && err.name === 'AbortError') ? new Error('server terlalu lama menjawab') : err;
+        if (percobaan < maksCoba) {
+          await new Promise(r => setTimeout(r, 600 * percobaan + Math.floor(Math.random() * 900)));
         }
       }
     }
+    if (/failed to fetch|load failed|networkerror/i.test(String(errTerakhir && errTerakhir.message))) errTerakhir = new Error('koneksi terputus atau server sedang sibuk. Coba lagi beberapa saat');
     toast('Gagal terhubung ke server: ' + errTerakhir.message, 'error');
     return { ok: false, error: String(errTerakhir) };
   } finally {
