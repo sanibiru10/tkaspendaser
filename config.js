@@ -26,6 +26,12 @@ window.CBT_API_URL = 'https://srmmgifglzrxglhyfcid.supabase.co/functions/v1/cbt-
 //   Anti-nyontek yang sama (layar penuh, alarm, screenshot, watermark, blokir salin) juga aktif di halaman SURVEI Karakter & Sulingjar.
 //   Kejadiannya dicatat ke Detail Pelanggaran guru dengan awalan "[Survei]" (tidak menambah hitungan pelanggaran ujian). Matikan:
 //     window.CBT_ANTICHEAT_SURVEI = false;
+//   POLA GANGGUAN FOKUS BERULANG (v43z256): gangguan singkat yang sendirian dimaafkan, tetapi bila berulang dalam waktu dekat
+//   (tanda memakai aplikasi lain/melayang) dihitung 1 pelanggaran. Semua opsional:
+//     window.CBT_GANGGUAN_BERULANG = false;     // matikan
+//     window.CBT_GANGGUAN_MAKS = 4;             // 2 - 20 kali dalam satu jendela waktu
+//     window.CBT_GANGGUAN_JENDELA_MENIT = 10;   // 2 - 60 menit
+//     window.CBT_GANGGUAN_TOTAL_DETIK = 40;     // 0 - 600 detik total gangguan (0 = hanya hitung jumlah kejadian)
 // ----------------------------------------------------------------------------
 
 // ----------------------------------------------------------------------------

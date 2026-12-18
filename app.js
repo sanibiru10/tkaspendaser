@@ -3238,6 +3238,31 @@ const LocalBackend = (function () {
   function infoBlokirLokal(s) {
     return { aktif: !!s && String(s.blokir || '').toLowerCase() === 'ya', alasan: (s && s.blokir_alasan) || '', sejak: (s && s.blokir_sejak) || '' };
   }
+  // v43z449: RIWAYAT blokir akun (maks. 10 catatan terakhir) pada baris siswa: kapan, aksi (blokir/buka), alasan, oleh siapa, jenis.
+  function catatBlokir_(s, aksi, alasan, oleh, jenis) {
+    if (!s) return;
+    let r = []; try { r = JSON.parse(s.blokir_riwayat || '[]'); if (!Array.isArray(r)) r = []; } catch (e) { r = []; }
+    r.push({ t: new Date().toISOString(), a: aksi, al: String(alasan || '').slice(0, 200), o: String(oleh || '').slice(0, 80), j: jenis || '' });
+    s.blokir_riwayat = JSON.stringify(r.slice(-10));
+  }
+  function namaGuru_(D, id) { const g = id ? (D.guru || []).find(x => String(x.id) === String(id)) : null; return g ? String(g.nama || '') : ''; }
+  // v43z450: akun diblokir MANUAL saat ujiannya masih berjalan (tanpa "Hentikan"), lalu ujian itu selesai: nilainya DITAHAN otomatis
+  // (mekanisme yang sama dengan "Tahan nilai"; guru memutuskan Anggap Sah / Tidak Dihitung). Sesi yang sudah ditahan oleh sebab lain tidak disentuh.
+  function tahanBilaBlokirManual_(D, sesi) {
+    if (!sesi || sesi.status !== 'selesai') return false;
+    const sw = (D.siswa || []).find(x => String(x.id) === String(sesi.siswa_id));
+    if (!sw || !infoBlokirLokal(sw).aktif || String(sw.blokir_massal || '') !== 'manual') return false;
+    let oc = null; try { oc = sesi.cepat_json ? JSON.parse(sesi.cepat_json) : null; } catch (e) { oc = null; }
+    if (oc && typeof oc === 'object' && oc.b) return false;
+    if (!oc || typeof oc !== 'object') oc = { v: 1, w: 0, t: 0, r: 0, n: 0, k: 0, m: 0, d: 0, a: [], no: [], nd: 1 };
+    let oleh = ''; try { const rw = JSON.parse(sw.blokir_riwayat || '[]'); const akhir = (Array.isArray(rw) ? rw : []).filter(z => z && z.a === 'blokir').pop(); oleh = akhir ? String(akhir.o || '') : ''; } catch (e) { oleh = ''; }
+    const waktu = sw.blokir_sejak || new Date().toISOString();
+    oc.b = 1; oc.man = 1; oc.ma = String(sw.blokir_alasan || '').slice(0, 500); oc.mw = waktu; oc.mo = oleh.slice(0, 80); delete oc.kp;
+    sesi.cepat_json = JSON.stringify(oc);
+    const pk = Object.assign({}, D.config.lbKecuali || {});
+    if (!pk[String(sw.id)]) { pk[String(sw.id)] = { alasan: 'Terdeteksi curang', catatan: 'Diblokir manual oleh guru (menunggu keputusan guru)', waktu, nama: sw.nama || '', kelas: sw.kelas || '', otomatis: true }; D.config.lbKecuali = pk; }
+    return true;
+  }
   // v43z277: DAFTAR ujian tertunda per siswa (kolom wajib_ujian berisi ID dipisah koma; nilai lama berisi satu ID, tetap terbaca).
   function ujianTertundaDaftar_(siswaId) {
     const Dm = muat();
@@ -3552,17 +3577,17 @@ function fbSelesai_(D, siswaId) {
         const masihTertahan = D.sesi.some(x => { if (String(x.siswa_id) !== sidK) return false; let c = null; try { c = x.cepat_json ? JSON.parse(x.cepat_json) : null; } catch (e) { c = null; } return !!(c && c.b && c.kp !== 'sah'); });
         let blokirDibuka = false;
         if (kp === 'sah') {
-          if (swK && String(swK.blokir) === 'ya' && String(swK.blokir_alasan || '').indexOf('Terdeteksi mengerjakan soal tidak serius') === 0) { swK.blokir = ''; swK.blokir_alasan = ''; swK.blokir_sejak = ''; swK.blokir_massal = ''; swK.blokir_ujian = ''; blokirDibuka = true; }
-          if (!masihTertahan && petaK[sidK] && petaK[sidK].otomatis) delete petaK[sidK];
+          if (swK && String(swK.blokir) === 'ya' && (String(swK.blokir_alasan || '').indexOf('Terdeteksi mengerjakan soal tidak serius') === 0 || (oc.man && String(swK.blokir_massal || '') === 'manual'))) { swK.blokir = ''; swK.blokir_alasan = ''; swK.blokir_sejak = ''; swK.blokir_massal = ''; swK.blokir_ujian = ''; blokirDibuka = true; }
+          if (!masihTertahan && petaK[sidK] && (petaK[sidK].otomatis || (oc.man && /blokir manual/.test(String(petaK[sidK].catatan || ''))))) delete petaK[sidK];   // v43z448: pengecualian peringkat karena blokir manual ikut dicabut saat guru menganggap sah (juga setelah sempat "Tidak Dihitung")
         } else if (swK) {
           const ada = petaK[sidK] || { alasan: 'Lainnya', waktu: new Date().toISOString(), nama: swK.nama || '', kelas: swK.kelas || '' };
           ada.otomatis = kp !== 'tolak';
-          ada.catatan = kp === 'tolak' ? 'Nilai tidak dihitung: mengerjakan terlalu cepat (keputusan guru)' : 'Mengerjakan terlalu cepat (otomatis, menunggu keputusan guru)';
+          ada.catatan = oc.man ? (kp === 'tolak' ? 'Nilai tidak dihitung: diblokir manual oleh guru (keputusan guru)' : 'Diblokir manual oleh guru (menunggu keputusan guru)') : (kp === 'tolak' ? 'Nilai tidak dihitung: mengerjakan terlalu cepat (keputusan guru)' : 'Mengerjakan terlalu cepat (otomatis, menunggu keputusan guru)');
           petaK[sidK] = ada;
         }
         D.config.lbKecuali = petaK;
         simpan();
-        return { ok: true, keputusan: kp, blokirDibuka };
+        return { ok: true, keputusan: kp, blokirDibuka, manual: !!oc.man };
       }
       case 'getLbKecuali': return { ok: true, data: clone(D.config.lbKecuali || {}) };
       case 'setLbKecuali': {
@@ -3907,7 +3932,7 @@ function fbSelesai_(D, siswaId) {
         const siswaMap = {}; D.siswa.forEach(s => siswaMap[s.id] = s);
         const rekap = sesiList.map(s => {
           const siswa = siswaMap[s.siswa_id] || {};
-          return { sesiId: s.id, siswaId: s.siswa_id, nama: siswa.nama || '(tidak dikenal)', kelas: siswa.kelas || '-', nilai: s.nilai, lulus: s.lulus, pelanggaran: s.pelanggaran, mulai: s.mulai, selesai: s.selesai, status: s.status, cepat: (() => { try { return s.cepat_json ? JSON.parse(s.cepat_json) : null; } catch (e) { return null; } })() };
+          return { sesiId: s.id, siswaId: s.siswa_id, nama: siswa.nama || '(tidak dikenal)', kelas: siswa.kelas || '-', nilai: s.nilai, lulus: s.lulus, pelanggaran: s.pelanggaran, mulai: s.mulai, selesai: s.selesai, status: s.status, cepat: (() => { try { return s.cepat_json ? JSON.parse(s.cepat_json) : null; } catch (e) { return null; } })(), blokirAkun: (() => { const ibR = infoBlokirLokal(siswa); return ibR.aktif ? { a: String(ibR.alasan || '').slice(0, 500), t: ibR.sejak || '', j: siswa.blokir_massal === 'manual' ? 'manual' : (siswa.blokir_massal === 'cepat' ? 'cepat' : '') } : undefined; })(), riwayatBlokir: (() => { let rb = []; try { rb = JSON.parse(siswa.blokir_riwayat || '[]'); } catch (e) { rb = []; } rb = Array.isArray(rb) ? rb.filter(z => z && z.a === 'blokir') : []; return rb.length ? { n: rb.length, t: rb[rb.length - 1].t || '' } : undefined; })() };
         });
         rekap.forEach(r => { r.bukti = (D.buktiOrek || []).filter(b => b.sesi_id === r.sesiId).map(fotoBuktiLokal); });
         return { ok: true, data: rekap, buktiMode: modeBuktiLokal(D.ujian.find(u => u.id === data.ujianId)) };
@@ -4211,12 +4236,55 @@ function fbSelesai_(D, siswaId) {
         s.blokir_sejak = aktif ? new Date().toISOString() : '';
         s.blokir_massal = '';
         s.blokir_ujian = aktif ? String(data.ujianId || '').trim().slice(0, 100) : '';
+        catatBlokir_(s, aktif ? 'blokir' : 'buka', s.blokir_alasan, namaGuru_(D, data.guruId), 'umum');   // v43z449
+        if (!aktif) {   // v43z449: membuka blokir akun juga mencabut PENAHANAN nilai karena blokir manual yang masih menunggu keputusan (keputusan "Tidak Dihitung" tetap dihormati)
+          let adaTahan = false;
+          D.sesi.forEach(x => { if (String(x.siswa_id) !== String(s.id)) return; let c = null; try { c = x.cepat_json ? JSON.parse(x.cepat_json) : null; } catch (e) { c = null; } if (c && c.b && c.man && c.kp !== 'sah' && c.kp !== 'tolak') { c.kp = 'sah'; x.cepat_json = JSON.stringify(c); adaTahan = true; } });
+          if (adaTahan) {
+            const masihT = D.sesi.some(x => { if (String(x.siswa_id) !== String(s.id)) return false; let c = null; try { c = x.cepat_json ? JSON.parse(x.cepat_json) : null; } catch (e) { c = null; } return !!(c && c.b && c.kp !== 'sah'); });
+            const pkU = Object.assign({}, D.config.lbKecuali || {}), eU = pkU[String(s.id)];
+            if (!masihT && eU && (eU.otomatis || /blokir manual/.test(String(eU.catatan || '')))) { delete pkU[String(s.id)]; D.config.lbKecuali = pkU; }
+          }
+        }
         simpan();
         return { ok: true, aktif };
       }
       case 'getUjianTertunda': {   // v43z277: siswa melihat ujian yang wajib dikerjakan dulu (peringatan di layar token)
         if (!data.siswaId || !D.siswa.find(x => x.id === data.siswaId)) return { ok: false, error: 'Akun siswa tidak dikenali.' };
         return { ok: true, daftar: ujianTertundaDaftar_(data.siswaId).map(u => String(u.judul || 'tanpa judul')) };
+      }
+      case 'blokirManual': {   // v43z448: guru memblokir akun siswa yang dicurigai curang. Alasan WAJIB (dicek server); nilai bisa ditahan sampai guru memutuskan.
+        const swM = D.siswa.find(x => String(x.id) === String(data.siswaId));
+        if (!swM) return { ok: false, error: 'Siswa tidak ditemukan.' };
+        const alasanM = String(data.alasan == null ? '' : data.alasan).trim().slice(0, 500);
+        if (alasanM.length < 3) return { ok: false, error: 'Alasan blokir wajib diisi.' };
+        const ibM = infoBlokirLokal(swM);
+        if (ibM.aktif) return { ok: false, sudahDiblokir: true, alasan: ibM.alasan, sejak: ibM.sejak, error: 'Akun siswa ini sudah diblokir.' };
+        const sesiM = data.sesiId ? D.sesi.find(x => String(x.id) === String(data.sesiId) && String(x.siswa_id) === String(swM.id)) : null;
+        if (data.sesiId && !sesiM) return { ok: false, error: 'Sesi siswa tidak ditemukan.' };
+        const guruM = data.guruId ? D.guru.find(g => String(g.id) === String(data.guruId)) : null;
+        const sekarangM = new Date().toISOString();
+        const benar_ = (v) => v === true || String(v).toLowerCase() === 'true';
+        // v43z449: blokir saja TIDAK menghentikan ujian yang sedang berjalan (siswa tetap bisa menyelesaikannya). Opsi "hentikan": sesi dikumpulkan sekarang dengan jawaban terakhir yang tersimpan.
+        let hentikanM = false, hentikanGagal = '';
+        if (sesiM && sesiM.status === 'berlangsung' && benar_(data.hentikan)) {
+          if (isiSesiRusak_(sesiM)) hentikanGagal = 'Data jawaban sesi ini rusak sehingga ujian tidak bisa dihentikan otomatis. Akun tetap diblokir.';
+          else { hitungDanSelesaikanSesi(D, sesiM, bacaObjek_(sesiM.jawaban_json), 'selesai'); hentikanM = true; }
+        }
+        const tahanM = !!sesiM && sesiM.status !== 'berlangsung' && benar_(data.tahanNilai);
+        swM.blokir = 'ya'; swM.blokir_alasan = alasanM; swM.blokir_sejak = sekarangM; swM.blokir_massal = 'manual'; swM.blokir_ujian = '';
+        catatBlokir_(swM, 'blokir', alasanM, guruM ? String(guruM.nama || '') : '', 'manual');   // v43z449
+        if (tahanM) {   // nilai tetap tersimpan; tidak dihitung di rata-rata/peringkat sampai guru memutuskan (mekanisme yang sama dengan blokir terlalu cepat)
+          let ocM = null; try { ocM = sesiM.cepat_json ? JSON.parse(sesiM.cepat_json) : null; } catch (e) { ocM = null; }
+          if (!ocM || typeof ocM !== 'object') ocM = { v: 1, w: 0, t: 0, r: 0, n: 0, k: 0, m: 0, d: 0, a: [], no: [], nd: 1 };
+          ocM.b = 1; ocM.man = 1; ocM.ma = alasanM; ocM.mw = sekarangM; ocM.mo = guruM ? String(guruM.nama || '').slice(0, 80) : '';
+          delete ocM.kp;
+          sesiM.cepat_json = JSON.stringify(ocM);
+          const pkM = Object.assign({}, D.config.lbKecuali || {});
+          if (!pkM[String(swM.id)]) { pkM[String(swM.id)] = { alasan: 'Terdeteksi curang', catatan: 'Diblokir manual oleh guru (menunggu keputusan guru)', waktu: sekarangM, nama: swM.nama || '', kelas: swM.kelas || '', otomatis: true }; D.config.lbKecuali = pkM; }
+        }
+        simpan();
+        return { ok: true, tahan: tahanM, hentikan: hentikanM, hentikanGagal };
       }
       case 'lepasWajibUjian': {   // v43z276: guru melepas kewajiban "kerjakan ujian tertunda dulu" untuk satu siswa
         const s = D.siswa.find(x => x.id === data.siswaId);
@@ -4692,6 +4760,8 @@ function fbSelesai_(D, siswaId) {
         const kenaBlokir = minSub > 0 && !(durSub > 0 && minSub >= durSub) && Number.isFinite(pakaiSub) && pakaiSub < minSub * 60000;
         const hasil = hitungDanSelesaikanSesi(D, sesi, jawaban, 'selesai');
         if (data.cepat) { sesi.cepat_json = String(data.cepat).slice(0, 3000); simpan(); }
+        const sudahManualSub = kenaBlokir && (() => { const sw0 = D.siswa.find(x => String(x.id) === String(sesi.siswa_id)); return !!(sw0 && infoBlokirLokal(sw0).aktif && String(sw0.blokir_massal || '') === 'manual'); })();   // v43z451: blokir manual guru tidak boleh tertimpa blokir otomatis
+        if (sudahManualSub) tahanBilaBlokirManual_(D, sesi);   // nilai ditahan sebagai blokir manual (alasan guru dipertahankan); penanda "terlalu cepat" tetap dicatat di bawah
         if (kenaBlokir) {
           const menitPakai = Math.max(0, Math.round(pakaiSub / 6000) / 10), teks = pakaiSub < 60000 ? Math.max(1, Math.round(pakaiSub / 1000)) + ' detik' : String(menitPakai).replace('.', ',') + ' menit';
           const alasanOto = 'Terdeteksi mengerjakan soal tidak serius atau asal jawab (' + String(ujSub.judul || 'ujian') + ' selesai dalam ' + teks + '; batas minimal ' + minSub + ' menit)';
@@ -4702,12 +4772,14 @@ function fbSelesai_(D, siswaId) {
           sesi.cepat_json = JSON.stringify(oc);
           const sSub = D.siswa.find(x => String(x.id) === String(sesi.siswa_id));
           const sejakOto = new Date().toISOString();
-          if (sSub) { sSub.blokir = 'ya'; sSub.blokir_alasan = alasanOto; sSub.blokir_sejak = sejakOto; sSub.blokir_massal = 'cepat'; sSub.blokir_ujian = ''; }   // v43z295: penanda jenis "Terlalu Cepat" (bukan 'ya', jadi tidak dianggap blokir massal; terhapus otomatis oleh semua aksi blokir/buka)
+          if (sSub && !sudahManualSub) { sSub.blokir = 'ya'; sSub.blokir_alasan = alasanOto; sSub.blokir_sejak = sejakOto; sSub.blokir_massal = 'cepat'; sSub.blokir_ujian = ''; }   // v43z295: penanda jenis "Terlalu Cepat" (bukan 'ya', jadi tidak dianggap blokir massal; terhapus otomatis oleh semua aksi blokir/buka)
           // v43z267: siswa terblokir karena terlalu cepat otomatis tidak ikut peringkat sampai guru memutuskan (Anggap Sah / Tidak Dihitung).
-          if (sSub) { const pk = Object.assign({}, D.config.lbKecuali || {}); if (!pk[String(sSub.id)]) { pk[String(sSub.id)] = { alasan: 'Lainnya', catatan: 'Mengerjakan terlalu cepat (otomatis, menunggu keputusan guru)', waktu: sejakOto, nama: sSub.nama || '', kelas: sSub.kelas || '', otomatis: true }; D.config.lbKecuali = pk; } }
+          if (sSub && !sudahManualSub) { const pk = Object.assign({}, D.config.lbKecuali || {}); if (!pk[String(sSub.id)]) { pk[String(sSub.id)] = { alasan: 'Lainnya', catatan: 'Mengerjakan terlalu cepat (otomatis, menunggu keputusan guru)', waktu: sejakOto, nama: sSub.nama || '', kelas: sSub.kelas || '', otomatis: true }; D.config.lbKecuali = pk; } }
           simpan();
+          if (sudahManualSub) return fbBalas_(D, sesi, { ok: true, nilai: hasil.nilai, lulus: hasil.lulus, detail: hasil.detail, buktiOrek: modeBuktiSub });   // v43z451: siswa tidak diberi pop up blokir otomatis yang menimpa alasan guru
           return fbBalas_(D, sesi, { ok: true, nilai: hasil.nilai, lulus: hasil.lulus, blokirOtomatis: true, blokirInfo: { aktif: true, alasan: alasanOto, sejak: sejakOto } });
         }
+        if (tahanBilaBlokirManual_(D, sesi)) simpan();   // v43z450: akun diblokir manual saat ujian berjalan -> nilai otomatis ditahan
         return fbBalas_(D, sesi, { ok: true, nilai: hasil.nilai, lulus: hasil.lulus, detail: hasil.detail, buktiOrek: modeBuktiSub });
       }
       case 'getDetailJawaban': {
@@ -10092,9 +10164,12 @@ const Siswa = {
       // Status Blokir Akun ikut dibawa tiap ping, jadi portal berubah otomatis saat guru memblokir/membuka blokir.
       if (res && res.ok && res.blokir) {
         const sebelumnya = !!(state.user && state.user.blokir && state.user.blokir.aktif);
+        const blokirBaru = !sebelumnya && !!res.blokir.aktif;
+        if (blokirBaru && dalamUjian) state._blokirTunda = true;   // v43z451: diblokir saat mengerjakan ujian: pop up alasan ditampilkan setelah ujian selesai
+        if (!res.blokir.aktif) state._blokirTunda = false;
         Siswa.terapkanStatusBlokir(res.blokir);
         // Guru baru memblokir akun ini saat siswa sedang di portal: tampilkan pop up (tidak mengganggu yang sedang mengerjakan ujian).
-        if (!sebelumnya && res.blokir.aktif && !dalamUjian && typeof PopupBlokir !== 'undefined') PopupBlokir.tampil(res.blokir);
+        if ((blokirBaru || state._blokirTunda) && res.blokir.aktif && !dalamUjian && typeof PopupBlokir !== 'undefined') { state._blokirTunda = false; PopupBlokir.tampil(res.blokir); }
       }
     };
     kirimPing(); // langsung sekali supaya status blokir terbaru tampil tanpa menunggu interval pertama

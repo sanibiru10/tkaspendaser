@@ -9,6 +9,7 @@
    mereka, statistik rekap yang konsisten, dan dialog keputusan. Butuh server v43z267 (aksi setKeputusanCepat).
    v43z320: tombol di banner kini benar-benar memperlihatkan siswa yang menunggu keputusan walau filter
    kelas/pencarian/hasil (mis. "Baik") sedang aktif; banner memberi tahu bila mereka tersembunyi filter.
+   v43z448: ikut menangani siswa yang diblokir MANUAL oleh guru (c.man): teks, rincian alasan/waktu/oleh, tanpa data kecepatan (c.nd).
    v43z321: baris ringkasan ("Menampilkan ... siswa") ikut menyebut jumlah siswa menunggu keputusan di luar filter.
    ============================================================================ */
 (function () {
@@ -39,12 +40,13 @@
   Guru.selCepatRekap_ = function (r) {
     let html = _sel.apply(this, arguments);
     if (!kunciBlokir(r)) return html;
+    if (r.cepat.nd) html = '<span style="color:var(--c-muted)" title="Diblokir manual oleh guru (tanpa data kecepatan)">—</span>';   // v43z448: blokir manual tanpa data kecepatan
     html = html.replace(/⚡\uFE0F?/g, I('bolt'));
     const s = kp(r);
     const klik = `onclick="Guru.bukaDetailCepat_('${esc(r.sesiId)}')"`;
     const tag = s === 'sah' ? `<button type="button" class="kc-pil kc-pil-sah" ${klik} title="Guru menganggap nilai sah. Klik untuk rincian.">${I('shield')}<span>Dianggap sah</span></button>`
       : s === 'tolak' ? `<button type="button" class="kc-pil kc-pil-tolak" ${klik} title="Nilai tidak dihitung di rata-rata dan peringkat. Klik untuk rincian.">${I('ban')}<span>Tidak dihitung</span></button>`
-        : `<button type="button" class="kc-pil kc-pil-tunggu" ${klik} title="Akun diblokir otomatis. Klik untuk mengambil keputusan.">${I('scale')}<span>Menunggu keputusan</span></button>`;
+        : `<button type="button" class="kc-pil kc-pil-tunggu" ${klik} title="${r.cepat.man ? 'Akun diblokir manual oleh guru. Klik untuk mengambil keputusan.' : 'Akun diblokir otomatis. Klik untuk mengambil keputusan.'}">${I('scale')}<span>Menunggu keputusan</span></button>`;
     return `<div class="kc-sel">${html}${tag}</div>`;
   };
 
@@ -76,7 +78,7 @@
         dihitung.forEach((r) => { kat[kategoriNilai_(r.nilai).kode]++; });
         info.textContent = `Menampilkan ${data.length} dari ${semua.length} siswa • ` + (rata === null ? '' : 'rata-rata nilai ' + fmtNilai_(rata) + ' • ')
           + `${lulus} lulus, ${dihitung.length - lulus} remedial • Istimewa ${kat.istimewa}, Baik ${kat.baik}, Memadai ${kat.memadai}, Kurang ${kat.kurang}`
-          + ` • (${dihitung.length} siswa dihitung; ${nTahan} siswa terlalu cepat tidak dihitung)`;
+          + ` • (${dihitung.length} siswa dihitung; ${nTahan} siswa terlalu cepat / diblokir manual tidak dihitung)`;
       }
       const tunggu = semua.filter(menunggu).length;
       // v43z321: baris ringkasan menyebut siswa menunggu keputusan yang berada di luar filter saat ini
@@ -90,7 +92,7 @@
         const nSembunyi = jmlTersembunyi_(data);
         const aktif = !!document.getElementById('cepat-rekap')?.checked && !nSembunyi;
         const catatan = nSembunyi ? ` <span class="kc-banner-sembunyi">${nSembunyi === tunggu ? 'Saat ini tersembunyi' : nSembunyi + ' di antaranya tersembunyi'} oleh filter kelas/pencarian/hasil.</span>` : '';
-        cont.insertAdjacentHTML('afterbegin', `<div class="kc-banner"><span class="kc-medali">${I('bolt')}</span><span class="kc-banner-teks"><b>${tunggu} siswa</b> diblokir karena mengerjakan terlalu cepat dan <b>menunggu keputusan guru</b>. Nilainya tetap tercatat, tetapi belum dihitung di rata-rata dan peringkat.${catatan}</span><button type="button" class="kc-btn kc-ghost" onclick="KeputusanCepat.saring()">${aktif ? I('list') + '<span>Tampilkan semua</span>' : I('eye') + '<span>Lihat siswa</span>'}</button></div>`);
+        cont.insertAdjacentHTML('afterbegin', `<div class="kc-banner"><span class="kc-medali">${I('bolt')}</span><span class="kc-banner-teks"><b>${tunggu} siswa</b> diblokir (terlalu cepat atau blokir manual) dan <b>menunggu keputusan guru</b>. Nilainya tetap tercatat, tetapi belum dihitung di rata-rata dan peringkat.${catatan}</span><button type="button" class="kc-btn kc-ghost" onclick="KeputusanCepat.saring()">${aktif ? I('list') + '<span>Tampilkan semua</span>' : I('eye') + '<span>Lihat siswa</span>'}</button></div>`);
       }
     } catch (e) { /* abaikan: tampilan asli tetap */ }
     return hasil;
@@ -102,6 +104,7 @@
     const res = await api('setKeputusanCepat', { sesiId: r.sesiId, keputusan });
     if (!(res && res.ok)) { toast('Gagal menyimpan keputusan: ' + ((res && res.error) || 'server belum diperbarui (deploy ulang cbt-api v43z267).'), 'error'); return; }
     r.cepat.kp = keputusan || undefined;
+    if (res.blokirDibuka) delete r.blokirAkun;   // v43z448: blokir akun dibuka -> lencana "Akun diblokir" di baris ikut hilang
     if (!keputusan) delete r.cepat.kp;
     toast(keputusan === 'sah' ? (res.blokirDibuka ? 'Nilai dianggap sah dan blokir akun dibuka.' : 'Nilai dianggap sah. (Blokir akun tidak diubah karena alasannya sudah berbeda.)')
       : keputusan === 'tolak' ? 'Nilai tidak dihitung di rata-rata dan peringkat.' : 'Dikembalikan ke status menunggu keputusan.', 'success');
@@ -114,18 +117,20 @@
     const c = r.cepat, s = kp(r);
     const status = s === 'sah' ? 'Dianggap sah oleh guru' : s === 'tolak' ? 'Nilai tidak dihitung (keputusan guru)' : 'Menunggu keputusan guru';
     const li = (c.a || []).map((a) => `<li>${esc(a)}</li>`).join('');
+    // v43z448: blokir manual — tampilkan alasan guru, waktu, dan siapa yang memblokir
+    const manBaris = c.man ? `<tr><td>Alasan blokir (guru)</td><td><b>${esc(c.ma || '-')}</b></td></tr><tr><td>Diblokir</td><td>${esc(c.mw ? formatTanggal(c.mw) : '-')}${c.mo ? ' oleh ' + esc(c.mo) : ''}</td></tr>` : '';
     const el = document.createElement('div');
     el.className = 'kc-bg';
     el.innerHTML = `<div class="kc-box" role="dialog" aria-modal="true">
-      <h3 class="kc-h">${I('bolt')}<span>Kecepatan Mengerjakan</span></h3>
+      <h3 class="kc-h">${I('bolt')}<span>${c.man ? 'Blokir Manual' : 'Kecepatan Mengerjakan'}</span></h3>
       <p class="kc-sub">${esc(r.nama)} • ${esc(r.kelas)} • Nilai tercatat: <b>${esc(fmtNilai_(r.nilai))}</b></p>
       <p class="kc-status kc-${s || 'tunggu'}">${esc(status)}</p>
-      <table class="ledger" style="margin:8px 0"><tbody>
+      <table class="ledger" style="margin:8px 0"><tbody>${manBaris}${c.nd ? '' : `
         <tr><td>Rata-rata per soal terjawab</td><td><b>${esc(String(c.r == null ? '-' : c.r).replace('.', ','))} detik</b></td></tr>
         <tr><td>Soal terjawab</td><td>${esc(c.n == null ? '-' : c.n)}</td></tr>
         <tr><td>Soal dijawab sangat cepat</td><td>${esc(c.k == null ? '-' : c.k)}</td></tr>
         <tr><td>Waktu terpakai</td><td>${c.m ? esc(String(c.m).replace('.', ',')) + ' menit' : '-'}${c.d ? ' dari ' + esc(c.d) + ' menit' : ''}</td></tr>
-      </tbody></table>
+      `}</tbody></table>
       ${li ? `<p style="margin:6px 0 2px"><b>Alasan terdeteksi:</b></p><ul style="margin:0 0 8px;padding-left:20px">${li}</ul>` : ''}
       <div class="kc-aksi"><p class="kc-judul">Keputusan guru</p>
         <p class="kc-ket">Nilai tidak pernah dihapus. Periksa Detail Jawaban sebelum memutuskan.</p>
