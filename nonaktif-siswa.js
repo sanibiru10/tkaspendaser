@@ -32,7 +32,7 @@
   const kirim = (ids, aktif, alasan) => api_('nonaktifkanSiswa', { siswaIds: JSON.stringify(ids), aktif, alasan: alasan || '' });
   async function cariSiswa(id) {
     let s = (state.guru.daftarSiswa || []).find(x => String(x.id) === String(id));
-    if (!s) { try { const r = await api_('getDaftarSiswa', {}); s = (r.data || []).find(x => String(x.id) === String(id)); } catch (e) { } }
+    if (!s) { try { const r = await api_('getDaftarSiswa', { tanpaFoto: true }); s = (r.data || []).find(x => String(x.id) === String(id)); } catch (e) { } }
     return s || null;
   }
   const laporTolak = (res) => (res.ditolak && res.ditolak.length)
@@ -121,7 +121,7 @@
   // ---------------------------------------------------------------- data & tampilan jendela
   async function muat() {
     M.memuat = true; M.galat = '';
-    try { const r = await api_('getDaftarSiswa', {}); M.siswa = (r.data || []).filter(s => !arsip(s.kelas)); }
+    try { const r = await api_('getDaftarSiswa', { tanpaFoto: true }); M.siswa = (r.data || []).filter(s => !arsip(s.kelas)); }
     catch (e) { M.galat = e.message; M.siswa = []; } finally { M.memuat = false; }
     const ada = new Set(M.siswa.map(s => String(s.id))); [...M.pilih].forEach(i => { if (!ada.has(i)) M.pilih.delete(i); });
   }

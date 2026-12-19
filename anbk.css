@@ -226,7 +226,9 @@ input.anbk-rd::after, input.anbk-rd.on::after { content: none; display: none; }
 #hasil-screen .hasil-card { box-shadow: 0 24px 44px -14px rgba(30,55,90,.32), 0 3px 12px rgba(30,55,90,.08); border-radius: 12px; }
 #detail-screen .detail-wrap, #bukti-screen .bukti-card { background: #fff; border-radius: 12px; box-shadow: 0 24px 44px -14px rgba(30,55,90,.32), 0 3px 12px rgba(30,55,90,.08); padding: 1.6rem; }
 #detail-screen .detail-wrap { width: min(920px, calc(100% - 28px)); }
-#bukti-screen .bukti-card { width: min(560px, calc(100% - 28px)); }
+/* v43z472: style.css memberi #bukti-screen align-items:flex-start (menang atas .anbk-legacy), sehingga di layar lebar kartu menempel ke KIRI. Dipusatkan lagi; lebar 560 -> 760 px agar tidak kecil di laptop. */
+#bukti-screen.anbk-legacy { align-items: center; }
+#bukti-screen .bukti-card { width: min(760px, calc(100% - 28px)); }
 .anbk-legacy button.accent, .anbk-legacy .accent { border-radius: 30px; }
 .anbk-page .anticheat-warning { z-index: 600; }
 

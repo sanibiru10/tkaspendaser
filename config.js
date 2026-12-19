@@ -9,7 +9,7 @@
 // Kosong = Mode Lokal (data hanya di perangkat masing-masing -> siswa di HP lain
 // TIDAK akan bisa login memakai akun yang dibuat guru).
 // ============================================================================
-window.CBT_API_URL = 'https://tnzuzldtlexdgaqbpomx.supabase.co/functions/v1/cbt-api';
+window.CBT_API_URL = 'https://srmmgifglzrxglhyfcid.supabase.co/functions/v1/cbt-api';
 
 // ----------------------------------------------------------------------------
 // OPSI KEAMANAN UJIAN (opsional; hapus tanda // untuk mengubah)

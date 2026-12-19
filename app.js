@@ -21,10 +21,11 @@ const CONFIG = {
   PING_INTERVAL_MS: 90000,       // v43z466: heartbeat device-lock tiap 90 detik (dulu 60)
   REALTIME_POLL_MS: 60000,       // v43z464: bawaan tarik ulang otomatis panel guru tiap 60 detik (dulu 8 detik; boros kuota Supabase)
   REALTIME_POLL_TAB: {           // v43z464: jeda per tab (ms); 0 = tanpa tarik otomatis, gunakan tombol Segarkan
-    'tab-pemantauan': 45000,     // pantau ujian berlangsung: tetap dekat-realtime
+    'tab-pemantauan': 60000,     // v43z470: pantau ujian berlangsung: 60 dtk (dulu 45); bila tak ada siswa yang sedang mengerjakan, lihat PEMANTAUAN_SEPI_MS
     'tab-pelanggaran': 60000,
     'tab-bank-soal': 0, 'tab-ujian': 0, 'tab-analisis': 0
   },
+  PEMANTAUAN_SEPI_MS: 180000,    // v43z470: Pemantauan Ujian yang TIDAK punya siswa berstatus 'berlangsung' ditarik ulang paling sering tiap 3 menit (tombol Segarkan tetap langsung)
   REALTIME_IDLE_MS: 600000,      // v43z464: tanpa gerak mouse/ketik/sentuh 10 menit -> tarik otomatis berhenti (lanjut saat ada aktivitas)
   TIMER_LOW_THRESHOLD_SEC: 120,  // timer jadi merah & berdenyut saat sisa < 2 menit
   // Watermark kecil di layar ujian siswa (nama guru pengajar). Bisa diganti TANPA mengedit app.js:
@@ -5375,6 +5376,11 @@ const UI = {
     const putaran = async () => {
       if (document.hidden || sedangJalan) return;
       if (Date.now() - (state._aktifTerakhir || 0) > CONFIG.REALTIME_IDLE_MS) return;      // v43z464: guru diam -> jangan menarik data
+      if (tabId === 'tab-pemantauan') {      // v43z470: semua siswa sudah selesai -> data nyaris tidak berubah, tarik jarang saja
+        const dp = state.guru._pemantauanAktif;
+        const adaBerjalan = !Array.isArray(dp) || dp.length === 0 || dp.some(x => x.status === 'berlangsung');
+        if (!adaBerjalan && Date.now() - (state._pantauTarik || 0) < CONFIG.PEMANTAUAN_SEPI_MS) return;
+      }
       sedangJalan = true;
       state._pollAktif = true; // v43z310: selama penarikan otomatis, tanpa garis loading & isi yang sama tidak digambar ulang (anti-kedip)
       try { UI.pasangAntiKedip_(); } catch (e) { /* abaikan */ }
@@ -8696,6 +8702,7 @@ const Guru = {
     if (!res.ok) return gagalMuat_(cont, 'Gagal memuat: ' + res.error);
     state.guru._pemantauanAktif = res.data;
     state.guru._pemantauanMax = res.maxPelanggaran;
+    state._pantauTarik = Date.now();      // v43z470
     isiOpsiKelas_('kelas-pemantauan', kelasUnikDari_(res.data));
     Guru.renderTabelPemantauan();
     return true;
@@ -8950,9 +8957,59 @@ const Guru = {
   },
 
   // ---------------- SISWA ----------------
+  // v43z470: Daftar Siswa TIDAK lagi membawa foto saat dimuat (±2,9 MB per buka tab untuk 200 siswa). Server hanya memberi penanda `fotoAda`;
+  // foto diminta lewat getFotoSiswa (maks. 30 per permintaan) hanya untuk baris yang benar-benar terlihat di layar (lihat pasangFotoTunda_).
+  // Foto yang sudah dimiliki dipakai ulang selama fotoWaktu sama; bila berubah, foto lama dibuang dan diambil lagi saat barisnya terlihat.
+  async tarikDaftarSiswa_(senyap) {
+    const lama = state.guru.daftarSiswa || [];
+    const res = await api('getDaftarSiswa', senyap ? { _senyap: true, tanpaFoto: true } : { tanpaFoto: true });
+    if (res.ok && Array.isArray(res.data)) {
+      const peta = new Map(lama.map(x => [x.id, x]));
+      res.data.forEach(s => { if (s.fotoAda && !s.foto) { const p = peta.get(s.id); if (p && p.foto && p.fotoWaktu === s.fotoWaktu) s.foto = p.foto; } });
+    }
+    return res;
+  },
+
+  // Baris yang punya foto di server tetapi belum dimuat: ditandai data-fid, dimuat saat mendekati layar.
+  pasangFotoTunda_() {
+    const cont = document.getElementById('daftar-siswa');
+    if (Guru._fotoIO) { Guru._fotoIO.disconnect(); Guru._fotoIO = null; }
+    if (!cont) return;
+    const sel = cont.querySelectorAll('td.sw-foto[data-fid]'); if (!sel.length) return;
+    if (typeof IntersectionObserver === 'undefined') { sel.forEach(td => Guru.antriFotoSiswa_(td.dataset.fid)); return; }   // peramban lama: muat semuanya bertahap
+    Guru._fotoIO = new IntersectionObserver((ents) => {
+      ents.forEach(e => { if (e.isIntersecting) { Guru._fotoIO.unobserve(e.target); Guru.antriFotoSiswa_(e.target.dataset.fid); } });
+    }, { rootMargin: '200px' });
+    sel.forEach(td => Guru._fotoIO.observe(td));
+  },
+  antriFotoSiswa_(id) {
+    if (!id) return;
+    (Guru._fotoAntri = Guru._fotoAntri || new Set()).add(String(id));
+    clearTimeout(Guru._fotoTimer); Guru._fotoTimer = setTimeout(() => Guru.tarikFotoSiswa_(), 150);
+  },
+  async tarikFotoSiswa_() {
+    if (Guru._fotoJalan) { clearTimeout(Guru._fotoTimer); Guru._fotoTimer = setTimeout(() => Guru.tarikFotoSiswa_(), 300); return; }
+    const ids = [...(Guru._fotoAntri || [])].slice(0, 30); if (!ids.length) return;
+    ids.forEach(x => Guru._fotoAntri.delete(x));
+    Guru._fotoJalan = true;
+    try {
+      const res = await api('getFotoSiswa', { _senyap: true, ids });
+      if (res && res.ok && res.data) {
+        const peta = new Map((state.guru.daftarSiswa || []).map(x => [String(x.id), x]));
+        ids.forEach(id => {
+          const sw = peta.get(id), d = res.data[id]; if (!sw || !d) return;
+          sw.foto = d.f || ''; if (d.w) sw.fotoWaktu = d.w; sw.fotoAda = !!d.f;
+          const td = document.querySelector('#daftar-siswa td.sw-foto[data-fid="' + String(id).replace(/["\\]/g, '') + '"]');
+          if (td) { td.removeAttribute('data-fid'); if (typeof FotoProfil !== 'undefined') td.innerHTML = FotoProfil.miniGuru(sw); }
+        });
+      }
+    } catch (e) { /* abaikan: baris tetap memakai avatar bawaan sampai terlihat lagi */ }
+    finally { Guru._fotoJalan = false; if (Guru._fotoAntri && Guru._fotoAntri.size) { clearTimeout(Guru._fotoTimer); Guru._fotoTimer = setTimeout(() => Guru.tarikFotoSiswa_(), 50); } }
+  },
+
   async muatDaftarSiswa(opsi) {
     const senyap = !!(opsi && opsi.senyap === true); // true = penarikan otomatis berkala
-    const res = await api('getDaftarSiswa', senyap ? { _senyap: true } : {});
+    const res = await Guru.tarikDaftarSiswa_(senyap);
     const cont = document.getElementById('daftar-siswa');
     if (!res.ok) {
       // penarikan otomatis yang gagal sesaat: biarkan daftar yang sedang tampil, jangan diganti pesan galat
@@ -8997,7 +9054,7 @@ const Guru = {
     const kelasBadge = st === 'belum' ? 'no' : 'ok';
     const salin = (nilai, jenis) => `<button type="button" class="btn-salin-token" title="Salin ${jenis.toLowerCase()}" aria-label="Salin ${jenis.toLowerCase()} ${escapeHtml_(s.nama)}" data-salin="${escapeHtml_(nilai)}" onclick="salinNilai(this, '${jenis}')"><i class="fa-regular fa-copy"></i></button>`;
     return `<tr>
-        <td class="sw-foto">${typeof FotoProfil !== 'undefined' ? FotoProfil.miniGuru(s) : ''}</td>
+        <td class="sw-foto"${s.fotoAda && !s.foto ? ` data-fid="${escapeHtml_(s.id)}"` : ''}>${typeof FotoProfil !== 'undefined' ? FotoProfil.miniGuru(s) : ''}</td>
         <td class="sw-user"><span class="sw-kode">${escapeHtml_(s.username)}</span>${salin(s.username, 'Username')}</td>
         <td class="sw-pass"><span class="sw-kode">${escapeHtml_(s.password)}</span>${salin(s.password, 'Password')}</td>
         <td class="sw-nama">${escapeHtml_(s.nama)}${s.wajibUjianJudul ? ` <span class="badge no" title="${s.wajibUjianTerkunci ? 'PERHATIAN: ujian ini sudah tidak bisa dibuka siswa (jadwal lewat/tidak aktif). Perpanjang jadwal, jadikan siswa peserta khusus, atau tekan Lepas Wajib.' : 'Siswa ini belum bisa mengikuti ujian yang lebih baru sebelum mengerjakan ujian tersebut'}"><i class="fa-solid ${s.wajibUjianTerkunci ? 'fa-triangle-exclamation' : 'fa-list-check'}"></i> Wajib kerjakan dulu: ${escapeHtml_(s.wajibUjianJudul)}${s.wajibUjianTerkunci ? ' (tidak bisa dibuka!)' : ''}</span>` : ''}${s.nonaktif ? ` <span class="badge no nn-lencana" title="${escapeHtml_(s.nonaktifAlasan || 'Akun dinonaktifkan sementara')}"><i class="fa-solid fa-user-slash"></i> Nonaktif</span>` : ''}</td>
@@ -9092,6 +9149,7 @@ const Guru = {
     if (cont._htmlTerakhir === htmlTabel && cont.querySelector('table.ledger')) return;
     cont._htmlTerakhir = htmlTabel;
     cont.innerHTML = htmlTabel;
+    Guru.pasangFotoTunda_();      // v43z470
   },
 
   bukaEditSiswa(id) {
@@ -9248,7 +9306,7 @@ const Guru = {
     const tombol = document.getElementById('btn-buka-blokir-tidak-ikut');
     if (tombol) { if (tombol.disabled) return; tombol.disabled = true; }
     try {
-      const daftar = await api('getDaftarSiswa', {});
+      const daftar = await api('getDaftarSiswa', { tanpaFoto: true });
       if (!daftar.ok) { toast('Gagal memuat data siswa: ' + daftar.error, 'error'); return; }
       const target = daftar.data.filter(s => s.blokir && (s.blokirMassal || s.blokirAlasan === ALASAN_TIDAK_IKUT) && (!kelas || String(s.kelas || '').trim() === kelas.trim()));
       if (!target.length) {
@@ -9335,7 +9393,7 @@ const Guru = {
   // siswa perlu pindah HP/komputer.
   async muatStatusLogin(opsi) {
     const senyap = !!(opsi && opsi.senyap === true); // true = penarikan otomatis berkala
-    const res = await api('getDaftarSiswa', senyap ? { _senyap: true } : {});
+    const res = await Guru.tarikDaftarSiswa_(senyap);
     const cont = document.getElementById('tabel-status-login');
     if (!res.ok) {
       // penarikan otomatis yang gagal sesaat: biarkan tabel yang sedang tampil
@@ -12008,7 +12066,24 @@ const AntiCheat = {
   // Atur di config.js: window.CBT_TOLERANSI_GANGGUAN_DETIK = 8;  (0 = tanpa toleransi, maks 60)
   toleransiMs() {
     const d = Number(window.CBT_TOLERANSI_GANGGUAN_DETIK);
-    return (isNaN(d) ? 8 : Math.max(0, Math.min(60, d))) * 1000;
+    const dasar = (isNaN(d) ? 8 : Math.max(0, Math.min(60, d))) * 1000;
+    // v43z473: iPhone/iPad punya dialog sistem (mis. "Urungkan Pengetikan" saat perangkat bergetar/tergoyang) yang merebut fokus
+    // beberapa detik tanpa ulah siswa. Di perangkat iOS toleransinya diperpanjang (bawaan 20 dtk; atur: window.CBT_TOLERANSI_IOS_DETIK,
+    // 0 - 60; 0 = sama dengan perangkat lain). Tidak berlaku bila toleransi dasar 0 (guru sengaja meminta tanpa toleransi).
+    if (dasar > 0 && AntiCheat.perangkatIOS()) {
+      const i = Number(window.CBT_TOLERANSI_IOS_DETIK);
+      const ios = (window.CBT_TOLERANSI_IOS_DETIK == null || isNaN(i) ? 20 : Math.max(0, Math.min(60, i))) * 1000;
+      return Math.max(dasar, ios);
+    }
+    return dasar;
+  },
+  // iPhone, iPad, iPod; iPad/iPhone mode "Situs Desktop" melapor Macintosh tetapi punya layar sentuh (Mac asli: 0 titik sentuh).
+  perangkatIOS() {
+    try {
+      const ua = navigator.userAgent || '';
+      if (/iPhone|iPad|iPod/i.test(ua)) return true;
+      return /Macintosh|MacIntel/i.test(ua + ' ' + (navigator.platform || '')) && (navigator.maxTouchPoints || 0) > 1;
+    } catch (e) { return false; }
   },
   _tolTimer: null, _hidLapor: false, _lapor: null,
   onVisibilityChange() {

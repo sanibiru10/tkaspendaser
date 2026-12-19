@@ -184,7 +184,14 @@
     },
     // Komputer/laptop (bukan HP/tablet): dipakai untuk deteksi fokus hilang karena keyboard.
     desktop() {
-      try { return !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') && !!(window.matchMedia && window.matchMedia('(hover: hover)').matches); } catch (e) { return false; }
+      try {
+        if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')) return false;
+        // v43z473: iPad / iPhone dengan "Situs Desktop" melapor sebagai Macintosh. Mac asli tidak punya layar sentuh (maxTouchPoints 0),
+        // jadi perangkat "Mac" dengan layar sentuh = iPad/iPhone: BUKAN komputer. Dialog sistem iOS (mis. "Urungkan Pengetikan" akibat
+        // perangkat tergoyang/bergetar) merebut fokus tanpa gerakan jari, dan dulu salah dihitung sebagai "fokus hilang lewat keyboard".
+        if (/Macintosh|MacIntel/i.test((navigator.userAgent || '') + ' ' + (navigator.platform || '')) && (navigator.maxTouchPoints || 0) > 1) return false;
+        return !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
+      } catch (e) { return false; }
     },
     onPtr() { K.ptrT = Date.now(); },
     // Windows 10/11: tombol PrintScreen / Win+Shift+S membuka alat tangkap layar yang MENELAN tombolnya, sehingga halaman tidak

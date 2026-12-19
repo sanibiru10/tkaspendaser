@@ -289,7 +289,7 @@ const Pengumuman = (function () {
   }
 
   async function muat() {
-    const [rp, rs] = await Promise.all([api('getPengumuman', {}), api('getDaftarSiswa', {})]);
+    const [rp, rs] = await Promise.all([api('getPengumuman', {}), api('getDaftarSiswa', { tanpaFoto: true })]);
     if (rs && rs.ok) G.kelas = [...new Set((rs.data || []).map((s) => String(s.kelas || '').trim()).filter(Boolean))].sort(urutKelas);
     if (!G.editId) gambarKelas(kelasTerpilih());
     if (!rp || !rp.ok) { $('pm-daftar').innerHTML = `<p class="pm-kosong">${esc(pesanGalat(rp, 'Gagal memuat pengumuman.'))}</p>`; return; }

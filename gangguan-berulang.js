@@ -43,10 +43,20 @@
     },
     evaluasi() {
       const jendela = atur('CBT_GANGGUAN_JENDELA_MENIT', 10, 2, 60) * 60000, maks = Math.round(atur('CBT_GANGGUAN_MAKS', 4, 2, 20)), totalMaks = atur('CBT_GANGGUAN_TOTAL_DETIK', 40, 0, 600) * 1000;
+      // v43z475: iPhone/iPad -- dialog sistem iOS (mis. "Urungkan Pengetikan") bisa muncul berulang tanpa ulah siswa, jadi ambang pola dilonggarkan
+      // (bawaan 6 kali / total 120 dtk; atur: CBT_GANGGUAN_IOS_MAKS, CBT_GANGGUAN_IOS_TOTAL_DETIK; 0 pada keduanya = sama dengan perangkat lain).
+      // Dipakai yang LEBIH BESAR dari ambang umum. Perangkat lain tidak berubah.
+      let ios = false; try { ios = !!(AntiCheat.perangkatIOS && AntiCheat.perangkatIOS()); } catch (e) { /* abaikan */ }
+      let maksPakai = maks, totalPakai = totalMaks;
+      if (ios) {
+        const im = Math.round(atur('CBT_GANGGUAN_IOS_MAKS', 6, 0, 20)), it = atur('CBT_GANGGUAN_IOS_TOTAL_DETIK', 120, 0, 600) * 1000;
+        if (im > 0) maksPakai = Math.max(maks, im);
+        if (totalMaks > 0 && it > 0) totalPakai = Math.max(totalMaks, it);
+      }
       const kini = Date.now(); G.daftar = G.daftar.filter((e) => kini - e.t <= jendela);
       const n = G.daftar.length; if (!n) return;
       const total = G.daftar.reduce((a, e) => a + e.d, 0);
-      if (n < maks && !(totalMaks > 0 && total >= totalMaks)) return;
+      if (n < maksPakai && !(totalPakai > 0 && total >= totalPakai)) return;
       if (AntiCheat._insiden) return; // peringatan lain sedang tampil: coba lagi nanti
       const menit = Math.max(1, Math.round((kini - G.daftar[0].t) / 60000));
       G.daftar = [];

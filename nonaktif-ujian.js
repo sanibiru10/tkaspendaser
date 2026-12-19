@@ -49,7 +49,7 @@
     M.memuat = true; M.galat = ''; const seq = ++M.seq;
     try {
       const guruId = (typeof state !== 'undefined' && state && state.user) ? state.user.id : '';
-      const [rs, ru] = await Promise.all([api_('getDaftarSiswa', {}), api('getDaftarUjian', { guruId })]);
+      const [rs, ru] = await Promise.all([api_('getDaftarSiswa', { tanpaFoto: true }), api('getDaftarUjian', { guruId })]);
       if (seq !== M.seq) return;
       M.siswa = (rs.data || []).filter(s => !arsip(s.kelas));
       const daftar = (ru && ru.ok && Array.isArray(ru.data)) ? ru.data : ((typeof state !== 'undefined' && state.guru && state.guru.ujianList) || []);

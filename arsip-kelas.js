@@ -63,7 +63,7 @@
   async function muat() {
     M.memuat = true; M.galat = '';
     try {
-      const res = await api('getDaftarSiswa', {});
+      const res = await api('getDaftarSiswa', { tanpaFoto: true });
       if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal memuat daftar siswa.');
       M.siswa = res.data || [];
       bangunGrup();
