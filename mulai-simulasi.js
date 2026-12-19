@@ -11,8 +11,8 @@
 (function () {
   'use strict';
   const SEL = '#sw-screen .sw-cta, #sw-screen button[onclick*="mulaiSimulasi"], .ms-cta';
-  const JEDA_CEK = 30000;      // cek ulang tiap 30 detik (hanya saat layar portal tampil & tab terlihat)
-  const UMUR_MAKS = 20000;     // data dianggap segar 20 detik
+  const JEDA_CEK = 120000;     // v43z464: cek ulang tiap 2 menit (dulu 30 detik; hanya saat layar portal tampil & tab terlihat)
+  const UMUR_MAKS = 60000;     // v43z464: data dianggap segar 60 detik (dulu 20 detik)
   const TIP_MATI = 'Belum ada simulasi yang aktif. Tunggu guru/pengawas membuka simulasi.';
   const TIP_SELESAI = 'Semua simulasi yang aktif sudah Anda kerjakan. Tunggu guru/pengawas membuka simulasi berikutnya.';   // v43z282
 

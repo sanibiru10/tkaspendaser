@@ -14,7 +14,7 @@
 const FotoProfil = (function () {
   const $ = (id) => document.getElementById(id);
   const esc = (t) => escapeHtml_(t);
-  const UKURAN_PENUH = 512, UKURAN_THUMB = 128, MAKS_BYTE_PENUH = 180 * 1024, MAKS_THUMB_CHAR = 26000, MAKS_BERKAS = 25 * 1024 * 1024;
+  const UKURAN_PENUH = 512, UKURAN_THUMB = 96, MAKS_BYTE_PENUH = 180 * 1024, MAKS_THUMB_CHAR = 14000, MAKS_BERKAS = 25 * 1024 * 1024;
   const ZOOM_MAKS = 4;
   const S = { buka: false, sumber: null, rot: 0, zoom: 1, ox: 0, oy: 0, sisi: 280, sibuk: false, ada: false, pemicu: null, ptr: new Map(), jarak0: 0, zoom0: 1 };
 

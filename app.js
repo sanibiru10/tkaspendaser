@@ -18,8 +18,14 @@ const CONFIG = {
   AUTOSAVE_INTERVAL_MS: 20000,   // sinkron jawaban ke server tiap 20 detik (throttle)
   SIMPAN_SETELAH_UBAH_MS: 3000,  // v43z445: jawaban yang berubah dikirim ke server 3 detik setelah perubahan terakhir (dulu menunggu putaran 20 detik)
   DETAK_SIMPAN_MS: 45000,        // v43z445: tanpa perubahan, putaran 20 detik tetap mengirim paling jarang tiap 45 detik (tanda "masih hidup" untuk server)
-  PING_INTERVAL_MS: 60000,       // heartbeat device-lock tiap 60 detik
-  REALTIME_POLL_MS: 8000,        // saat Mode Server aktif: tarik ulang data tiap 8 detik ("realtime")
+  PING_INTERVAL_MS: 90000,       // v43z466: heartbeat device-lock tiap 90 detik (dulu 60)
+  REALTIME_POLL_MS: 60000,       // v43z464: bawaan tarik ulang otomatis panel guru tiap 60 detik (dulu 8 detik; boros kuota Supabase)
+  REALTIME_POLL_TAB: {           // v43z464: jeda per tab (ms); 0 = tanpa tarik otomatis, gunakan tombol Segarkan
+    'tab-pemantauan': 45000,     // pantau ujian berlangsung: tetap dekat-realtime
+    'tab-pelanggaran': 60000,
+    'tab-bank-soal': 0, 'tab-ujian': 0, 'tab-analisis': 0
+  },
+  REALTIME_IDLE_MS: 600000,      // v43z464: tanpa gerak mouse/ketik/sentuh 10 menit -> tarik otomatis berhenti (lanjut saat ada aktivitas)
   TIMER_LOW_THRESHOLD_SEC: 120,  // timer jadi merah & berdenyut saat sisa < 2 menit
   // Watermark kecil di layar ujian siswa (nama guru pengajar). Bisa diganti TANPA mengedit app.js:
   // tambahkan di config.js  ->  window.CBT_WATERMARK = 'Nama Guru, S.Pd.';   (isi '' untuk menyembunyikan)
@@ -5353,6 +5359,14 @@ const UI = {
     };
     const fn = refreshMap[tabId];
     if (!fn) return;
+    // v43z464: jeda per tab; 0 = tanpa tarik otomatis (tombol Segarkan tetap ada).
+    const jedaTab = (CONFIG.REALTIME_POLL_TAB && Object.prototype.hasOwnProperty.call(CONFIG.REALTIME_POLL_TAB, tabId)) ? CONFIG.REALTIME_POLL_TAB[tabId] : CONFIG.REALTIME_POLL_MS;
+    if (!jedaTab) return;
+    // v43z464: catat aktivitas terakhir guru; bila diam terlalu lama, putaran dilewati.
+    if (!state._aktifPasang) {
+      state._aktifPasang = true; state._aktifTerakhir = Date.now();
+      ['mousemove', 'keydown', 'click', 'touchstart', 'scroll'].forEach((ev) => document.addEventListener(ev, () => { state._aktifTerakhir = Date.now(); }, { passive: true, capture: true }));
+    }
     // PERFORMA: (1) lewati saat tab/browser tidak sedang dilihat, (2) jangan menumpuk
     // permintaan baru selagi yang sebelumnya belum selesai (Apps Script kadang butuh
     // beberapa detik -- tanpa ini permintaan menumpuk & seluruh aplikasi terasa macet),
@@ -5360,12 +5374,13 @@ const UI = {
     let sedangJalan = false;
     const putaran = async () => {
       if (document.hidden || sedangJalan) return;
+      if (Date.now() - (state._aktifTerakhir || 0) > CONFIG.REALTIME_IDLE_MS) return;      // v43z464: guru diam -> jangan menarik data
       sedangJalan = true;
       state._pollAktif = true; // v43z310: selama penarikan otomatis, tanpa garis loading & isi yang sama tidak digambar ulang (anti-kedip)
       try { UI.pasangAntiKedip_(); } catch (e) { /* abaikan */ }
       try { if ((await fn()) !== false) Guru.tandaiDiperbarui_(tabId); } catch (e) { /* abaikan, putaran berikutnya mencoba lagi */ } finally { sedangJalan = false; state._pollAktif = false; }
     };
-    state.autoRefreshHandle = setInterval(putaran, CONFIG.REALTIME_POLL_MS);
+    state.autoRefreshHandle = setInterval(putaran, jedaTab);
     if (state._autoRefreshVis) document.removeEventListener('visibilitychange', state._autoRefreshVis);
     state._autoRefreshVis = () => { if (!document.hidden) putaran(); };
     document.addEventListener('visibilitychange', state._autoRefreshVis);
