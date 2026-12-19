@@ -70,7 +70,7 @@
     if (tombol && tombol.classList) tombol.classList.add('db-putar');
     S.memuat = true; gambarSemua();
     try {
-      const r = await api('getDaftarSiswa', {});
+      const r = await api('getDaftarSiswa', { tanpaFoto: true });
       if (!r || !r.ok) throw new Error((r && r.error) || 'Gagal memuat daftar siswa.');
       const akun = [];
       (r.data || []).forEach(s => {

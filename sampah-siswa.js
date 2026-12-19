@@ -73,7 +73,7 @@
   async function muat() {
     M.memuat = true; M.galat = '';
     try {
-      if (adaBersih()) { const r = await api_('getDaftarSiswa', {}); M.siswa = (r.data || []).filter(kandidat); lencana(r.sampah); M.semua = r.data || []; }
+      if (adaBersih()) { const r = await api_('getDaftarSiswa', { tanpaFoto: true }); M.siswa = (r.data || []).filter(kandidat); lencana(r.sampah); M.semua = r.data || []; }
       else { const r = await api_('getSampahSiswa', {}); M.siswa = r.data || []; lencana(M.siswa.length); }
     } catch (e) { M.galat = e.message; M.siswa = []; } finally { M.memuat = false; }
     const ada = new Set(M.siswa.map(s => String(s.id))); [...M.pilih].forEach(i => { if (!ada.has(i)) M.pilih.delete(i); });

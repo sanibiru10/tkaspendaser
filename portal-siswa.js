@@ -302,7 +302,7 @@ const PortalSiswa = (function () {
     if (PS.memuat) return;
     if (!state.user || state.user.role !== 'siswa') return;
     if (PS.uid !== state.user.id) { PS.uid = state.user.id; PS.data = null; PS.am = null; PS.waktu = 0; PS.lbTes = 'semua'; PS.lbScope = 'kelas'; }
-    if (!paksa && PS.data && Date.now() - PS.waktu < 30000) return;
+    if (!paksa && PS.data && Date.now() - PS.waktu < 180000) return;   // v43z471: 30 dtk -> 3 menit; setelah ujian dan tombol Segarkan tetap dipaksa
     PS.memuat = true; PS.galat = '';
     if (!PS.data) renderView();
     try {

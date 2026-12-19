@@ -77,7 +77,7 @@
     try {
       const guruId = (state && state.user) ? state.user.id : '';
       const [rs, rp, ru] = await Promise.all([
-        api('getDaftarSiswa', {}), api('getPemantauanUjian', { ujianId }), api('getDaftarUjian', { guruId })
+        api('getDaftarSiswa', { tanpaFoto: true }), api('getPemantauanUjian', { ujianId }), api('getDaftarUjian', { guruId })
       ]);
       if (seq !== M.seq) return false; // pilihan ujian berganti selagi memuat
       if (!rs || !rs.ok) throw new Error((rs && rs.error) || 'Gagal memuat daftar siswa.');

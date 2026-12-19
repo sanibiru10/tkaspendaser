@@ -55,7 +55,7 @@ const RekapIkut = (function () {
   const ujianTerpilih = () => R.ujianId === 'semua' ? R.ujian : R.ujian.filter(u => String(u.id) === String(R.ujianId));
 
   async function muatDasar() {
-    const [ru, rs] = await Promise.all([api('getDaftarUjian', { guruId: state.user.id }), api('getDaftarSiswa', {})]);
+    const [ru, rs] = await Promise.all([api('getDaftarUjian', { guruId: state.user.id }), api('getDaftarSiswa', { tanpaFoto: true })]);
     if (!ru || !ru.ok) throw new Error((ru && ru.error) || 'Gagal memuat daftar ujian.');
     if (!rs || !rs.ok) throw new Error((rs && rs.error) || 'Gagal memuat daftar siswa.');
     R.ujian = (ru.data || []).slice().sort((a, b) => String(a.judul || '').localeCompare(String(b.judul || ''), 'id', { numeric: true }));
