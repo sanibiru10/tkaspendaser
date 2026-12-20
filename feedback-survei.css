@@ -63,3 +63,6 @@
 @media (prefers-reduced-motion: reduce) {
   .fb-head .sr-medali, .fb-amplop, .fb-kilau, .fb-card .sr-btn.sr-kirim::after, .fb-sukses { animation: none !important; }
 }
+
+/* v43z487: kolom ketik feedback selalu boleh diketik/dipilih/disentuh, apa pun gaya kunci layar ujian yang tersisa */
+.fb-card .sr-ta, .fb-card .sr-ta:focus { -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default !important; pointer-events: auto !important; touch-action: manipulation; }

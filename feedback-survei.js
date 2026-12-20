@@ -45,6 +45,112 @@ const FeedbackSurvei = (function () {
     return new Set(kata).size >= 3 && new Set(kata.join('')).size >= 5 && !/(.{1,3})\1{5,}/.test(s);
   }
 
+  // v43z487: kolom ketik feedback tidak boleh bisa dimatikan oleh pengawas lain di halaman.
+  // Pengendali tingkat dokumen (kunci layar ujian, anti-curang, pop up lain) yang memanggil preventDefault pada
+  // keydown/beforeinput/selectstart membuat kolom tidak bisa diketik. Pendengar ini dipasang di tingkat window (fase tangkap,
+  // dilewati paling awal) dan hanya menghentikan perambatan kejadian KETIK yang berasal dari kolom feedback itu sendiri.
+  // Tab dan Escape sengaja dibiarkan lewat agar jebakan fokus Tab di pop up tetap berjalan. Salin/tempel/klik kanan tidak disentuh.
+  function pasangPelindungKetik() {
+    if (window.__fbPelindungKetik) return;
+    window.__fbPelindungKetik = true;
+    const dalam = (t) => !!(t && t.closest && t.closest('.fb-card .sr-ta'));
+    const jaga = (ev) => {
+      if (!dalam(ev.target)) return;
+      if (ev.type === 'keydown' && (ev.key === 'Tab' || ev.key === 'Escape')) return;
+      ev.stopImmediatePropagation();
+    };
+    ['keydown', 'keypress', 'keyup', 'beforeinput', 'textInput', 'selectstart', 'compositionstart', 'compositionupdate', 'compositionend']
+      .forEach((t) => window.addEventListener(t, jaga, true));
+  }
+  // v43z487: pastikan kolom tidak terkunci (disabled/readonly) dan tidak berada di dalam elemen "inert" sisa pop up lain.
+  function pastikanBisaDiketik(ta) {
+    try {
+      ta.disabled = false; ta.readOnly = false; ta.removeAttribute('disabled'); ta.removeAttribute('readonly');
+      const dlg = typeof Dialog !== 'undefined' && Dialog && Dialog._aktif; // bila pop up lain sedang tampil, inert miliknya jangan disentuh
+      if (!dlg) for (let el = ta; el; el = el.parentElement) { if (el.inert) el.inert = false; }
+      const fokuskan = () => { if (document.activeElement !== ta) { try { ta.focus(); } catch (e) { /* abaikan */ } } };
+      ta.addEventListener('pointerup', fokuskan);
+      ta.addEventListener('touchend', fokuskan);
+    } catch (e) { /* abaikan */ }
+  }
+
+  // v43z488: bila siswa mengetuk kolom beberapa kali tetapi tidak ada satu ketikan pun yang masuk, (a) tampilkan bantuan singkat
+  // di layar siswa dan (b) catat SEKALI ke log guru (aksi laporSurvei yang sudah ada, jenis "kembali" = hanya informasi, bukan pelanggaran,
+  // tanpa hitungan/blokir) beserta jenis HP/peramban agar penyebab sebenarnya bisa dilacak. Server tidak berubah.
+  let sudahLapor = false, timerJeda = 0;
+  function infoPerangkat() {
+    const ua = String((typeof navigator !== 'undefined' && navigator.userAgent) || '');
+    const os = (/Android [\d.]+/.exec(ua) || /(?:iPhone|CPU) OS [\d_]+/.exec(ua) || /Windows NT [\d.]+/.exec(ua) || /Mac OS X [\d_]+/.exec(ua) || /CrOS/.exec(ua) || /Linux/.exec(ua) || ['?'])[0].replace(/_/g, '.');
+    let br = '?';
+    for (const n of ['SamsungBrowser', 'Edg', 'OPR', 'FxiOS', 'CriOS', 'Firefox', 'Chrome', 'Version']) { const m = new RegExp(n + '/([\\d]+)').exec(ua); if (m) { br = (n === 'Version' ? 'Safari/WebView' : n) + ' ' + m[1]; break; } }
+    return os + '; ' + br + (/; wv\)/.test(ua) ? ' (WebView)' : '');
+  }
+  function laporKetik(ta, ketuk) {
+    if (sudahLapor) return;
+    sudahLapor = true;
+    const bantuan = modal && modal.querySelector('.fb-bantuan'); if (bantuan) bantuan.classList.remove('hidden');
+    const oto = modal && modal.querySelector('.fb-otomatis'); if (oto) { oto.classList.remove('hidden'); mulaiJeda(oto.querySelector('.fb-lanjut')); } // v43z489
+    if (opsi.pratinjau || !opsi.sesiId) return;
+    try {
+      const u = (typeof state !== 'undefined' && state.user) || {};
+      let inertAda = false; for (let el = ta; el; el = el.parentElement) { if (el.inert) { inertAda = true; break; } }
+      const kunci = (typeof window.KunciUjian !== 'undefined' && window.KunciUjian && window.KunciUjian.aktif) ? 'ya' : 'tidak';
+      const detail = ('[Feedback] kolom tidak menerima ketikan; ' + infoPerangkat() + '; ketuk=' + ketuk + '; kunci=' + kunci + '; inert=' + (inertAda ? 'ya' : 'tidak')).slice(0, 110);
+      Promise.resolve(api('laporSurvei', { sesiId: opsi.sesiId, siswaId: u.id, jenis: 'kembali', detail })).catch(() => { /* abaikan */ });
+    } catch (e) { /* abaikan */ }
+  }
+  function pantauKetik(ta) {
+    let ketuk = 0, awal = 0, adaKetik = false;
+    ta.addEventListener('input', () => { adaKetik = true; });
+    ta.addEventListener('pointerup', () => {
+      if (adaKetik || ta.value.length || sudahLapor) return;
+      const t = Date.now(); if (!awal) awal = t; ketuk++;
+      if (ketuk >= 3 && t - awal >= 5000) laporKetik(ta, ketuk);
+    });
+  }
+
+  // v43z489: jalan keluar otomatis (HANYA muncul setelah pemantau mendeteksi kolom tidak bisa diketik, dan setelah jeda 30 detik).
+  // Pesan otomatis dikirim lewat jalur feedback yang SAMA (aksi kirimSaran, sumber survei): tercatat di Saran & Masukan guru dengan nama, kelas,
+  // dan jenis HP, memenuhi syarat "sudah mengirim feedback" sehingga nilai tampil. Aturan sekali per hari di server tetap berlaku.
+  function mulaiJeda(btn) {
+    if (!btn) return;
+    let sisa = Math.max(0, Number(opsi.jedaDetik != null ? opsi.jedaDetik : 30)) || 0;
+    const label = () => { btn.querySelector('span').textContent = sisa > 0 ? 'Lanjutkan tanpa mengetik (tunggu ' + sisa + ' dtk)' : 'Saya tidak bisa mengetik, lanjutkan'; };
+    btn.disabled = sisa > 0; label();
+    clearInterval(timerJeda);
+    if (sisa <= 0) return;
+    timerJeda = setInterval(() => {
+      sisa--;
+      if (!btn.isConnected) { clearInterval(timerJeda); return; }
+      label();
+      if (sisa <= 0) { clearInterval(timerJeda); if (!sedangKirim) btn.disabled = false; }
+    }, 1000);
+  }
+  async function kirimOtomatis(body, otoBtn, galat) {
+    if (!modal || sedangKirim) return;
+    if (opsi.pratinjau) { tahapTerimaKasih(false, true); return; } // pratinjau guru: tidak ada yang dikirim
+    const u = (typeof state !== 'undefined' && state.user) || {};
+    const pesan = '[Otomatis] Siswa tidak dapat mengetik feedback di perangkat ini. Perangkat: ' + infoPerangkat() + '.';
+    const kirimBtn = body.querySelector('.fb-kirim');
+    sedangKirim = true; otoBtn.disabled = true; if (kirimBtn) kirimBtn.disabled = true;
+    otoBtn.querySelector('span').textContent = 'Mengirim...';
+    let res;
+    try {
+      res = await api('kirimSaran', { siswaId: u.id, deviceId: (typeof state !== 'undefined' && state.deviceId) || '', nama: u.nama || '', kelas: u.kelas || '', kategori: 'aplikasi', pesan, sumber: 'survei', sesiId: opsi.sesiId || '' });
+    } catch (e) { res = { ok: false, error: String((e && e.message) || e) }; }
+    sedangKirim = false;
+    if (!modal) return;
+    if (res && res.ok) { tahapTerimaKasih(false, true); return; }
+    const err = String((res && res.error) || '');
+    if (/Batas pengiriman hari ini/i.test(err)) { tahapTerimaKasih(true, true); return; }
+    otoBtn.disabled = false; if (kirimBtn) kirimBtn.disabled = false;
+    otoBtn.querySelector('span').textContent = 'Saya tidak bisa mengetik, lanjutkan';
+    galat.textContent = /Aksi tidak dikenal/i.test(err)
+      ? 'Server belum diperbarui. Minta guru/pengembang memasang versi terbaru lalu coba lagi.'
+      : (err || 'Laporan belum terkirim. Periksa koneksi lalu coba lagi.');
+    galat.classList.remove('hidden');
+  }
+
   function bukaKerangka() {
     if (modal) modal.remove();
     modal = document.createElement('div');
@@ -63,6 +169,7 @@ const FeedbackSurvei = (function () {
         <div class="sr-body fb-body"></div>
       </div>`;
     document.body.appendChild(modal);
+    pasangPelindungKetik(); // v43z487
     document.addEventListener('keydown', onKey, true);
   }
   function setJudul(j, s) {
@@ -80,6 +187,7 @@ const FeedbackSurvei = (function () {
   function tutup() {
     const e = modal; modal = null;
     document.removeEventListener('keydown', onKey, true);
+    clearInterval(timerJeda); // v43z489
     if (e) { e.classList.add('sr-keluar'); setTimeout(() => e.remove(), 220); }
   }
   function lanjutNilai() {
@@ -127,9 +235,11 @@ const FeedbackSurvei = (function () {
       <div class="sr-tiles perlu" role="group" aria-label="Kategori feedback">${tiles}</div>
       <div class="sr-label">Tulis pesan, kesan, keluh kesah, atau saranmu</div>
       <div class="sr-ta-wrap">
-        <textarea class="sr-ta" rows="5" placeholder="Pilih kategori di atas, lalu tulis di sini..." aria-label="Isi feedback"></textarea>
+        <textarea class="sr-ta" rows="5" placeholder="Tulis pesan, kesan, atau saranmu di sini..." aria-label="Isi feedback"></textarea>
         <div class="sr-ta-foot"><span class="sr-hint" aria-live="polite">Minimal ${MIN} karakter.</span><span class="sr-count"><b>0</b> karakter</span></div>
       </div>
+      <p class="sr-privasi fb-bantuan hidden" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span><b>Kolom belum bisa diketik?</b> Ketuk salah satu kategori di atas, lalu ketuk kolom tulis lagi. Bila tetap tidak bisa, tekan tombol di bawah setelah hitungannya selesai: laporanmu otomatis dikirim ke guru dan nilaimu tampil. (Atau keluar akun dan sampaikan ke gurumu.)</span></p>
+      <div class="sr-aksi sr-aksi-tengah fb-otomatis hidden"><button type="button" class="sr-btn sr-batal fb-lanjut" disabled><i class="fa-solid fa-forward" aria-hidden="true"></i><span>Lanjutkan tanpa mengetik</span></button></div>
       <p class="sr-privasi"><i class="fa-solid fa-user-shield" aria-hidden="true"></i><span>Feedback ini <b>wajib diisi</b> sebelum nilai ditampilkan. Dikirim <b>beserta nama dan kelasmu</b>; sampaikan dengan sopan dan jujur ya.</span></p>
       <div class="sr-galat hidden" role="alert"></div>
       <div class="sr-aksi">
@@ -137,12 +247,14 @@ const FeedbackSurvei = (function () {
       </div>`;
     const ta = body.querySelector('.sr-ta'), btn = body.querySelector('.fb-kirim'), cnt = body.querySelector('.sr-count b');
     const hint = body.querySelector('.sr-hint'), galat = body.querySelector('.sr-galat'), tilesEl = body.querySelector('.sr-tiles');
+    pastikanBisaDiketik(ta); // v43z487
+    pantauKetik(ta); // v43z488
     const perbarui = () => {
       const n = ta.value.trim().length;
       cnt.textContent = ta.value.length;
       btn.disabled = sedangKirim;
       btn.classList.toggle('belum', !(pilihan && n >= MIN));
-      hint.textContent = !pilihan ? 'Pilih kategori terlebih dulu.' : (n < MIN ? 'Minimal ' + MIN + ' karakter (kurang ' + (MIN - n) + ').' : 'Siap dikirim.');
+      hint.textContent = !pilihan ? 'Kamu boleh mulai menulis. Pilih kategori di atas sebelum mengirim.' : (n < MIN ? 'Minimal ' + MIN + ' karakter (kurang ' + (MIN - n) + ').' : 'Siap dikirim.');
       hint.classList.toggle('siap', !!pilihan && n >= MIN);
     };
     body.querySelectorAll('.sr-tile').forEach((t) => t.addEventListener('click', () => {
@@ -156,6 +268,7 @@ const FeedbackSurvei = (function () {
     ta.addEventListener('input', () => { galat.classList.add('hidden'); perbarui(); });
     tilesEl.addEventListener('animationend', (e) => { if (e.animationName === 'sr-getar') tilesEl.classList.remove('getar'); });
     btn.addEventListener('click', () => kirim(body, ta, btn, galat, tilesEl));
+    body.querySelector('.fb-lanjut').addEventListener('click', () => kirimOtomatis(body, body.querySelector('.fb-lanjut'), galat)); // v43z489
     perbarui();
     setTimeout(() => { const t = modal && modal.querySelector('.sr-tile'); if (t) t.focus(); }, 80);
   }
@@ -203,7 +316,7 @@ const FeedbackSurvei = (function () {
   }
 
   // ------------------------------------------------------------ TAHAP 3 — pop up terima kasih
-  function tahapTerimaKasih(batasHarian) {
+  function tahapTerimaKasih(batasHarian, otomatis) {
     if (!modal) return;
     setLangkah('nilai');
     setJudul('Terima Kasih!', 'Feedback-mu sangat berarti bagi kami.');
@@ -211,10 +324,10 @@ const FeedbackSurvei = (function () {
     body.innerHTML = `
       <div class="sr-sukses fb-sukses">
         <div class="sr-centang" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="none"/><path fill="none" d="M14 27l8 8 16-17"/></svg></div>
-        <h3>Terima kasih telah memberikan feedback, ${esc(namaDepan())}!</h3>
+        <h3>${otomatis ? 'Terima kasih sudah melapor' : 'Terima kasih telah memberikan feedback'}, ${esc(namaDepan())}!</h3>
         <p>${batasHarian
           ? 'Batas pengiriman pesan hari ini sudah tercapai, jadi kamu boleh langsung melanjutkan.<br>Terima kasih atas masukan-masukan sebelumnya.'
-          : 'Pesan, kesan, dan sarannya sudah terkirim dan akan kami baca dengan penuh perhatian.'}<br>Sekarang kamu bisa melihat nilaimu.</p>
+          : (otomatis ? 'Kami mencatat bahwa kolom tulis tidak bisa diketik di perangkatmu, dan laporannya sudah diterima guru.' : 'Pesan, kesan, dan sarannya sudah terkirim dan akan kami baca dengan penuh perhatian.')}<br>Sekarang kamu bisa melihat nilaimu.</p>
         <div class="sr-aksi sr-aksi-tengah">
           <button type="button" class="sr-btn sr-kirim fb-nilai"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>LIHAT NILAI</span></button>
         </div>
@@ -229,6 +342,7 @@ const FeedbackSurvei = (function () {
   function wajib(o) {
     return new Promise((resolve) => {
       opsi = o || {};
+      sudahLapor = false; // v43z488
       if (modal) { try { modal.remove(); } catch (e) { /* abaikan */ } modal = null; }
       selesaiFn = resolve;
       bukaKerangka();
