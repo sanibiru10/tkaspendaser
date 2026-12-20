@@ -212,3 +212,12 @@
 #iu-portal .jeda{animation-play-state:paused!important}
 .iu-ajak:not(#_)::after{display:none}
 .iu-ajak:not(#_) .iu-medali::after{display:none}
+
+/* v43z480: token pada rincian siswa (guru) */
+.iu-grup li small.iu-tok{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .7rem;margin-top:.1rem;color:var(--c-muted,#66748a);font-size:.78rem;letter-spacing:.02em}
+.iu-grup li small.iu-tok b{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88rem;letter-spacing:.12em;color:#155e75;background:#e6f6fa;border:1px solid #b9e3ec;border-radius:7px;padding:.08rem .5rem;user-select:all}
+.iu-grup li small.iu-tok em.iu-tok-p{font-style:normal;font-weight:600;color:#92400e;background:#fff4dc;border:1px solid #f3d38a;border-radius:999px;padding:.08rem .6rem}
+.iu-grup li small.iu-tok em.iu-tok-p i{margin-right:.25rem}
+
+/* v43z481: tombol Salin per kelas tampak redup bila kelas belum dipilih (tetap bisa diketuk, memberi petunjuk) */
+#iu-salin-kelas.iu-redup{opacity:.65}
