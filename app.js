@@ -19,6 +19,7 @@ const CONFIG = {
   SIMPAN_SETELAH_UBAH_MS: 3000,  // v43z445: jawaban yang berubah dikirim ke server 3 detik setelah perubahan terakhir (dulu menunggu putaran 20 detik)
   DETAK_SIMPAN_MS: 45000,        // v43z445: tanpa perubahan, putaran 20 detik tetap mengirim paling jarang tiap 45 detik (tanda "masih hidup" untuk server)
   PING_INTERVAL_MS: 90000,       // v43z466: heartbeat device-lock tiap 90 detik (dulu 60)
+  PING_JEDA_TERSEMBUNYI_MS: 300000, // v43z484: tab tersembunyi > 5 menit (di luar ujian) -> ping dijeda sampai tab terlihat lagi
   REALTIME_POLL_MS: 60000,       // v43z464: bawaan tarik ulang otomatis panel guru tiap 60 detik (dulu 8 detik; boros kuota Supabase)
   REALTIME_POLL_TAB: {           // v43z464: jeda per tab (ms); 0 = tanpa tarik otomatis, gunakan tombol Segarkan
     'tab-pemantauan': 60000,     // v43z470: pantau ujian berlangsung: 60 dtk (dulu 45); bila tak ada siswa yang sedang mengerjakan, lihat PEMANTAUAN_SEPI_MS
@@ -10042,7 +10043,8 @@ function labelKesulitan(k) {
   return { mudah: 'Mudah', sedang: 'Sedang', sulit: 'Sulit' }[k] || 'Sedang';
 }
 function labelPelanggaran(j) {
-  return { keluar_fullscreen: 'Keluar dari mode layar penuh', pindah_tab: 'Berpindah tab / aplikasi', keluar_aplikasi: 'Keluar dari aplikasi' }[j] || j;
+  // v43z485: hasil dipakai di innerHTML; 'j' berasal dari klien siswa, jadi SELALU di-escape (celah XSS tersimpan).
+  return escapeHtml_({ keluar_fullscreen: 'Keluar dari mode layar penuh', pindah_tab: 'Berpindah tab / aplikasi', keluar_aplikasi: 'Keluar dari aplikasi' }[j] || String(j == null ? '' : j));
 }
 // v43z272: sama dengan formatTanggal, tetapi selalu WITA (dipakai untuk jadwal ujian agar cocok dengan jam di form Ubah Ujian)
 function formatTanggalWita_(iso) {
@@ -10238,6 +10240,9 @@ const Siswa = {
     const kirimPing = async () => {
       if (!state.user) return;
       const dalamUjian = !!(state.sesiId && state.ujian && state.ujian.id && !state.submitting && !AntiCheat.modeSurvei);
+      // v43z484: hemat egress. Tab/aplikasi yang tersembunyi > 5 menit (siswa lupa keluar lalu membuka aplikasi lain) tidak lagi mengirim ping;
+      // ping langsung dikirim lagi saat tab terlihat. TIDAK berlaku saat siswa sedang mengerjakan ujian.
+      if (!dalamUjian && document.hidden && state._tersembunyiSejak && Date.now() - state._tersembunyiSejak > CONFIG.PING_JEDA_TERSEMBUNYI_MS) return;
       const res = await api('ping', { role: 'siswa', siswaId: state.user.id, deviceId: state.deviceId, ujianId: dalamUjian ? state.ujian.id : '' });
       // Guru mengubah saklar Anti Curang saat siswa sudah mengerjakan: langsung berlaku (tanpa reload).
       if (dalamUjian && res && res.ok && typeof res.antiCurang === 'boolean' && res.antiCurang !== (state.antiCurang !== false)) {
@@ -10260,6 +10265,16 @@ const Siswa = {
     };
     kirimPing(); // langsung sekali supaya status blokir terbaru tampil tanpa menunggu interval pertama
     state.pingHandle = setInterval(kirimPing, CONFIG.PING_INTERVAL_MS);
+    // v43z484: catat sejak kapan tab tersembunyi; saat kembali terlihat, ping langsung dikirim (bila tadi sempat dijeda lama).
+    if (state._pingVis) document.removeEventListener('visibilitychange', state._pingVis);
+    state._pingVis = () => {
+      if (document.hidden) { state._tersembunyiSejak = Date.now(); return; }
+      const lama = state._tersembunyiSejak ? Date.now() - state._tersembunyiSejak : 0;
+      state._tersembunyiSejak = 0;
+      if (lama > CONFIG.PING_JEDA_TERSEMBUNYI_MS && state.user && state.user.role === 'siswa') kirimPing();
+    };
+    document.addEventListener('visibilitychange', state._pingVis);
+    state._tersembunyiSejak = document.hidden ? Date.now() : 0;
   },
 
   // Tampilkan/sembunyikan banner "akun diblokir" & kunci kolom token. Server tetap
