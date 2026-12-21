@@ -24,7 +24,8 @@ const CONFIG = {
   REALTIME_POLL_TAB: {           // v43z464: jeda per tab (ms); 0 = tanpa tarik otomatis, gunakan tombol Segarkan
     'tab-pemantauan': 60000,     // v43z470: pantau ujian berlangsung: 60 dtk (dulu 45); bila tak ada siswa yang sedang mengerjakan, lihat PEMANTAUAN_SEPI_MS
     'tab-pelanggaran': 60000,
-    'tab-bank-soal': 0, 'tab-ujian': 0, 'tab-analisis': 0
+    'tab-bank-soal': 0, 'tab-ujian': 0, 'tab-analisis': 0,
+    'tab-dashboard': 0, 'tab-siswa': 180000, 'tab-login': 180000      // v43z491: hemat egress
   },
   PEMANTAUAN_SEPI_MS: 180000,    // v43z470: Pemantauan Ujian yang TIDAK punya siswa berstatus 'berlangsung' ditarik ulang paling sering tiap 3 menit (tombol Segarkan tetap langsung)
   REALTIME_IDLE_MS: 600000,      // v43z464: tanpa gerak mouse/ketik/sentuh 10 menit -> tarik otomatis berhenti (lanjut saat ada aktivitas)
