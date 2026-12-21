@@ -77,7 +77,7 @@ const FeedbackSurvei = (function () {
   // v43z488: bila siswa mengetuk kolom beberapa kali tetapi tidak ada satu ketikan pun yang masuk, (a) tampilkan bantuan singkat
   // di layar siswa dan (b) catat SEKALI ke log guru (aksi laporSurvei yang sudah ada, jenis "kembali" = hanya informasi, bukan pelanggaran,
   // tanpa hitungan/blokir) beserta jenis HP/peramban agar penyebab sebenarnya bisa dilacak. Server tidak berubah.
-  let sudahLapor = false, timerJeda = 0;
+  let sudahLapor = false, timerJeda = 0, timerMacet = 0;
   function infoPerangkat() {
     const ua = String((typeof navigator !== 'undefined' && navigator.userAgent) || '');
     const os = (/Android [\d.]+/.exec(ua) || /(?:iPhone|CPU) OS [\d_]+/.exec(ua) || /Windows NT [\d.]+/.exec(ua) || /Mac OS X [\d_]+/.exec(ua) || /CrOS/.exec(ua) || /Linux/.exec(ua) || ['?'])[0].replace(/_/g, '.');
@@ -90,6 +90,7 @@ const FeedbackSurvei = (function () {
     sudahLapor = true;
     const bantuan = modal && modal.querySelector('.fb-bantuan'); if (bantuan) bantuan.classList.remove('hidden');
     const oto = modal && modal.querySelector('.fb-otomatis'); if (oto) { oto.classList.remove('hidden'); mulaiJeda(oto.querySelector('.fb-lanjut')); } // v43z489
+    pasangKeluar(); // v43z493: teks bantuan menyebut keluar akun
     if (opsi.pratinjau || !opsi.sesiId) return;
     try {
       const u = (typeof state !== 'undefined' && state.user) || {};
@@ -149,6 +150,7 @@ const FeedbackSurvei = (function () {
       ? 'Server belum diperbarui. Minta guru/pengembang memasang versi terbaru lalu coba lagi.'
       : (err || 'Laporan belum terkirim. Periksa koneksi lalu coba lagi.');
     galat.classList.remove('hidden');
+    pasangKeluar(); // v43z493
   }
 
   function bukaKerangka() {
@@ -188,6 +190,7 @@ const FeedbackSurvei = (function () {
     const e = modal; modal = null;
     document.removeEventListener('keydown', onKey, true);
     clearInterval(timerJeda); // v43z489
+    clearTimeout(timerMacet); // v43z493
     if (e) { e.classList.add('sr-keluar'); setTimeout(() => e.remove(), 220); }
   }
   function lanjutNilai() {
@@ -249,6 +252,10 @@ const FeedbackSurvei = (function () {
     const hint = body.querySelector('.sr-hint'), galat = body.querySelector('.sr-galat'), tilesEl = body.querySelector('.sr-tiles');
     pastikanBisaDiketik(ta); // v43z487
     pantauKetik(ta); // v43z488
+    let pernahKetik = false; ta.addEventListener('input', () => { pernahKetik = true; });
+    clearTimeout(timerMacet); // v43z493
+    timerMacet = setTimeout(() => { if (ta.isConnected && !pernahKetik && !ta.value.length) pasangKeluar(); },
+      1000 * (opsi.jedaKeluarDetik != null ? opsi.jedaKeluarDetik : 60));
     const perbarui = () => {
       const n = ta.value.trim().length;
       cnt.textContent = ta.value.length;
@@ -263,12 +270,13 @@ const FeedbackSurvei = (function () {
       tilesEl.classList.remove('perlu', 'salah', 'getar');
       body.querySelector('.sr-label-kat').classList.remove('salah');
       galat.classList.add('hidden');
-      ta.placeholder = KATEGORI[pilihan].hint; ta.focus(); perbarui();
+      ta.placeholder = KATEGORI[pilihan].hint; ta.focus(); perbarui(); simpanDraf();
     }));
-    ta.addEventListener('input', () => { galat.classList.add('hidden'); perbarui(); });
+    ta.addEventListener('input', () => { galat.classList.add('hidden'); perbarui(); simpanDraf(); });
     tilesEl.addEventListener('animationend', (e) => { if (e.animationName === 'sr-getar') tilesEl.classList.remove('getar'); });
     btn.addEventListener('click', () => kirim(body, ta, btn, galat, tilesEl));
     body.querySelector('.fb-lanjut').addEventListener('click', () => kirimOtomatis(body, body.querySelector('.fb-lanjut'), galat)); // v43z489
+    pulihkanDraf(body, ta); // v43z494
     perbarui();
     setTimeout(() => { const t = modal && modal.querySelector('.sr-tile'); if (t) t.focus(); }, 80);
   }
@@ -313,12 +321,14 @@ const FeedbackSurvei = (function () {
       ? 'Server belum diperbarui. Minta guru/pengembang memasang versi terbaru lalu coba lagi.'
       : (err || 'Feedback belum terkirim. Periksa koneksi lalu coba lagi.');
     galat.classList.remove('hidden');
+    pasangKeluar(); // v43z493
   }
 
   // ------------------------------------------------------------ TAHAP 3 — pop up terima kasih
   function tahapTerimaKasih(batasHarian, otomatis) {
     if (!modal) return;
     setLangkah('nilai');
+    hapusDraf(); // v43z494
     setJudul('Terima Kasih!', 'Feedback-mu sangat berarti bagi kami.');
     const body = modal.querySelector('.fb-body');
     body.innerHTML = `
@@ -347,7 +357,6 @@ const FeedbackSurvei = (function () {
       selesaiFn = resolve;
       bukaKerangka();
       tahapIntro();
-      if (!opsi.pratinjau) pasangKeluar();
       if (opsi.pratinjau) {
         const x = document.createElement('button');
         x.type = 'button'; x.className = 'sr-x'; x.setAttribute('aria-label', 'Tutup pratinjau'); x.textContent = '\u2715';
@@ -357,16 +366,39 @@ const FeedbackSurvei = (function () {
   }
 
   // v43z440: jalan keluar bila pengiriman gagal; nilai tetap tertahan di server
+  // v43z493: tombol TIDAK tampil sejak awal. Hanya muncul di layar isi bila siswa tampak macet
+  // (pengiriman gagal, bantuan kolom ketik muncul, atau 60 detik tanpa satu ketikan pun), di bawah tombol Kirim.
   function pasangKeluar() {
-    const b = document.createElement('button'); let yakin = false;
-    b.type = 'button'; b.className = 'sr-btn sr-batal fb-keluar'; b.style.cssText = 'margin:0 auto .9rem;display:block';
-    b.textContent = 'Keluar akun';
+    if (!modal || opsi.pratinjau || tahap !== 'form' || modal.querySelector('.fb-macet')) return;
+    const p = document.createElement('div'); let yakin = false;
+    p.className = 'fb-macet';
+    p.innerHTML = '<p>Ada kendala? Segarkan dulu, tulisanmu tetap tersimpan.</p>'
+      + '<button type="button" class="fb-segar"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span>Segarkan halaman</span></button>'
+      + '<button type="button" class="fb-keluar">Keluar akun</button>';
+    p.querySelector('.fb-segar').onclick = () => { simpanDraf(); location.reload(); };
+    const b = p.querySelector('.fb-keluar');
     b.onclick = async () => {
       if (!yakin) { yakin = true; b.textContent = 'Ketuk lagi untuk keluar (nilai tetap tertahan)'; return; }
       b.disabled = true; selesaiFn = null; tutup();
       try { await Auth.logout(); } catch (e) { sessionStorage.removeItem('cbt_user'); location.reload(); }
     };
-    modal.querySelector('.fb-card').appendChild(b);
+    modal.querySelector('.fb-body').appendChild(p);
+  }
+
+  // v43z494: draf feedback disimpan di tab ini saja, supaya tidak hilang saat halaman disegarkan
+  const kunciDraf = () => 'fb_draf_' + (opsi.sesiId || '');
+  function simpanDraf() {
+    const ta = modal && modal.querySelector('.sr-ta'); if (!ta || opsi.pratinjau) return;
+    try { sessionStorage.setItem(kunciDraf(), JSON.stringify({ k: pilihan, t: ta.value })); } catch (e) { /* abaikan */ }
+  }
+  function hapusDraf() { try { sessionStorage.removeItem(kunciDraf()); } catch (e) { /* abaikan */ } }
+  function pulihkanDraf(body, ta) {
+    if (opsi.pratinjau) return;
+    try {
+      const d = JSON.parse(sessionStorage.getItem(kunciDraf()) || 'null'); if (!d) return;
+      ta.value = String(d.t || '');
+      const t = d.k && body.querySelector('.sr-tile[data-k="' + d.k + '"]'); if (t) t.click();
+    } catch (e) { /* abaikan */ }
   }
 
   // Portal guru: siswa yang belum mengisi feedback + tombol Bebaskan

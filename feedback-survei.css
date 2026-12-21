@@ -66,3 +66,12 @@
 
 /* v43z487: kolom ketik feedback selalu boleh diketik/dipilih/disentuh, apa pun gaya kunci layar ujian yang tersisa */
 .fb-card .sr-ta, .fb-card .sr-ta:focus { -webkit-user-select: text !important; user-select: text !important; -webkit-touch-callout: default !important; pointer-events: auto !important; touch-action: manipulation; }
+
+/* v43z494: panel bantuan saat siswa macet */
+.fb-macet { margin: 1.1rem 0 .2rem; padding: .9rem 1rem .6rem; text-align: center; border: 1px solid #e6cf95; border-radius: 16px; background: linear-gradient(180deg, #fffdf6, #fbf3dc); font-family: 'Poppins', sans-serif; }
+.fb-macet p { margin: 0 0 .7rem; font-size: .76rem; line-height: 1.55; color: #55627a; }
+.fb-macet button { font-family: inherit; cursor: pointer; }
+.fb-macet .fb-segar { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 46px; border: 1px solid #e2b44a; border-radius: 12px; font-size: .86rem; font-weight: 700; color: #fbe7ae; background: linear-gradient(135deg, #14284b, #1f4f8f); box-shadow: 0 8px 18px -10px rgba(20, 40, 75, .7); }
+.fb-macet .fb-segar:hover { filter: brightness(1.1); }
+.fb-macet .fb-keluar { margin-top: .35rem; min-height: 40px; padding: 0 .8rem; border: 0; background: none; font-size: .76rem; font-weight: 600; color: #7a6a45; text-decoration: underline; text-underline-offset: 3px; }
+.fb-macet button:focus-visible { outline: 3px solid #e2b44a; outline-offset: 2px; }
