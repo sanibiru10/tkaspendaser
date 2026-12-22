@@ -169,6 +169,7 @@ const TokenSiswa = (function () {
             <button type="button" class="secondary ts-b ts-mini ts-indigo" data-sus-jam="168"><i class="fa-solid fa-calendar-days"></i>7 hari</button></div></div>
         <div class="ts-sus-ket" id="ts-sus-ket"></div>
       </div>
+      <label class="ts-kunci"><input type="checkbox" id="ts-otomatis"${String(u.susulan_otomatis || '') === '1' ? ' checked' : ''}><i class="ts-ikon ts-indigo fa-solid fa-clock-rotate-left"></i><span><strong>Susulan otomatis</strong> — setelah jadwal ujian ini lewat, siswa sasaran yang belum mengerjakan tetap bisa menyusul secara berurutan, tanpa batas waktu selama ujian Aktif. Bawaan: mati.</span></label>
       <label class="ts-kunci"><input type="checkbox" id="ts-kunci"${(T.kecuali.size && !T.pilih.size) ? '' : ' checked'}><i class="ts-ikon ts-rose fa-solid fa-lock"></i><span><strong>Nonaktifkan token semua kelas</strong> — siswa lain ditolak, hanya siswa yang dicentang yang bisa mengerjakan.<br><span style="color:var(--c-muted)">Saat ini: <span id="ts-kelas-kini"></span>. Untuk membuka kelas lagi nanti, pakai tombol Token Kelas.</span><span id="ts-kunci-ket" style="display:block;margin-top:.3rem;font-weight:700"></span></span></label>
       <label class="ts-kunci"><input type="checkbox" id="ts-bebas"${tokenBebasUrutan_(u) ? ' checked' : ''}><i class="ts-ikon ts-indigo fa-solid fa-forward-fast"></i><span><strong>Bebaskan siswa terpilih dari urutan simulasi</strong> — siswa tercentang boleh mengerjakan ujian ini tanpa menyelesaikan ujian aktif sebelumnya.<br><span style="color:var(--c-muted)">Biarkan kosong untuk siswa susulan: mereka tetap mengerjakan berurutan (Literasi 1, Numerasi 1, dst.).</span></span></label>
       <div class="ts-jadwal">
@@ -223,6 +224,7 @@ const TokenSiswa = (function () {
       ringkas();
     };
     $('ts-sus').addEventListener('change', susAtur);
+    $('ts-otomatis').addEventListener('change', () => ringkas());   // v43z523
     m.querySelectorAll('[data-sus-jam]').forEach(b => b.addEventListener('click', () => { $('ts-sus-sampai').value = lokal(Date.now() + Number(b.getAttribute('data-sus-jam')) * 3600000); }));   // v43z284: guru mengubah kotaknya sendiri -> tidak ditimpa otomatis
 
     const tampil = () => {
@@ -239,7 +241,7 @@ const TokenSiswa = (function () {
       // v43z284: hanya ada siswa dikecualikan (tanpa siswa terpilih) -> kotak "Nonaktifkan token semua kelas" otomatis tidak tercentang,
       // supaya kelas tetap terbuka dan hanya siswa dikecualikan yang ditolak. Bila guru sudah mengubah kotaknya sendiri, pilihannya dihormati.
       const susOn = !!($('ts-sus') || {}).checked;   // v43z302: susulan tanpa siswa terpilih juga tidak boleh otomatis mengunci semua kelas
-      const kk = $('ts-kunci'), hanyaKec = (nk > 0 || susOn) && n === 0;
+      const kk = $('ts-kunci'), hanyaKec = (nk > 0 || susOn || !!($('ts-otomatis') || {}).checked) && n === 0;
       if (kk && !T.kunciManual) kk.checked = !hanyaKec;
       const ket = $('ts-kunci-ket');
       if (ket) {
@@ -323,7 +325,8 @@ const TokenSiswa = (function () {
     if (susOn && tSus <= Date.now()) { toast('Batas waktu susulan harus setelah sekarang.', 'error'); return; }
     if (susOn && tSus > Date.now() + 90 * 86400000) { toast('Batas waktu susulan maksimal 90 hari dari sekarang.', 'error'); return; }
     T.sibuk = true; const btn = $('ts-simpan'); if (btn) { btn.disabled = true; labelSimpan('Menyimpan...'); }
-    const res = await api('setTokenSiswa', { ujianId: T.id, siswa: JSON.stringify(ids), kunciKelas: kunci, kecuali: JSON.stringify(Array.from(T.kecuali)), bebas: !!($('ts-bebas') || {}).checked, susulanSampai: susOn ? new Date(tSus).toISOString() : '', dari: isNaN(tDari) ? '' : new Date(tDari).toISOString(), sampai: isNaN(tSampai) ? '' : new Date(tSampai).toISOString() });
+    const otomatis = ($('ts-otomatis') || {}).checked ? '1' : '0';   // v43z523
+    const res = await api('setTokenSiswa', { ujianId: T.id, siswa: JSON.stringify(ids), kunciKelas: kunci, kecuali: JSON.stringify(Array.from(T.kecuali)), bebas: !!($('ts-bebas') || {}).checked, susulanSampai: susOn ? new Date(tSus).toISOString() : '', susulanOtomatis: otomatis, dari: isNaN(tDari) ? '' : new Date(tDari).toISOString(), sampai: isNaN(tSampai) ? '' : new Date(tSampai).toISOString() });
     if (!res || !res.ok) {
       T.sibuk = false; if (btn) { btn.disabled = false; labelSimpan('Simpan'); }
       toast((res && res.error) || 'Gagal menyimpan token siswa.', 'error'); return;
@@ -331,11 +334,12 @@ const TokenSiswa = (function () {
     const u = (state.guru.ujianList || []).find(x => x.id === T.id);
     if (u) {
       u.token_siswa = res.siswa !== undefined ? res.siswa : (ids.length && !T.kecuali.size ? JSON.stringify(ids.concat(isNaN(tDari) ? [] : ['~dari:' + new Date(tDari).toISOString()], isNaN(tSampai) ? [] : ['~sampai:' + new Date(tSampai).toISOString()])) : '');
+      u.susulan_otomatis = otomatis;
       if (kunci) u.token_kelas = res.kelas !== undefined ? res.kelas : '[]';
       const el = $('tk-ringkas-' + T.id); if (el) el.innerHTML = ringkasTokenKelas_(u);
     }
     const judul = T.judul, nKec = T.kecuali.size; tutup();
-    toast((susOn ? 'Susulan dibuka untuk semua siswa aktif sampai ' + new Date(tSus).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '. ' : '') + (nKec ? nKec + ' siswa dikecualikan dari "' + judul + '". ' : '') + (ids.length ? `Token "${judul}" diaktifkan untuk ${ids.length} siswa terpilih${kunci ? '; kelas lain dinonaktifkan' : ''}.` : (susOn && !kunci) ? '' : `Token siswa terpilih untuk "${judul}" dikosongkan${kunci ? '; token semua kelas dinonaktifkan' : ''}.`), 'success');
+    toast((susOn ? 'Susulan dibuka untuk semua siswa aktif sampai ' + new Date(tSus).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '. ' : '') + (nKec ? nKec + ' siswa dikecualikan dari "' + judul + '". ' : '') + (ids.length ? `Token "${judul}" diaktifkan untuk ${ids.length} siswa terpilih${kunci ? '; kelas lain dinonaktifkan' : ''}.` : ((susOn || otomatis === '1') && !kunci) ? '' : `Token siswa terpilih untuk "${judul}" dikosongkan${kunci ? '; token semua kelas dinonaktifkan' : ''}.`), 'success');
   }
 
   return { buka, tutup, simpan };

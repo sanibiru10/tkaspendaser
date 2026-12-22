@@ -357,7 +357,9 @@ function siswaDiaktifkanKhusus_(u, siswaId) {
 function tokenSusulanBuka_(u) { const t = tokenSusulanSampai_(u); return !!u && u.status === 'aktif' && t !== null && Date.now() <= t; }
 // v43z302: lencana "susulan terbuka" di bawah ringkasan token (hanya tampil bila penanda ada)
 function ringkasTokenKelas_(u) {
-  const dasar = ringkasTokenKelasDasar_(u), t = tokenSusulanSampai_(u);
+  // v43z525: lencana susulan otomatis (sakelar di dialog Token Siswa)
+  const otomatis = String((u && u.susulan_otomatis) || '') !== '1' ? '' : '<br><span class="badge ' + (u.status === 'aktif' ? 'ok' : 'no') + '" title="Setelah jadwal lewat, siswa sasaran yang belum mengerjakan tetap bisa menyusul (lihat tombol Token Siswa)">susulan otomatis ' + (u.status === 'aktif' ? 'menyala' : 'menyala, ujian nonaktif') + '</span>';
+  const dasar = ringkasTokenKelasDasar_(u) + otomatis, t = tokenSusulanSampai_(u);
   if (t === null) return dasar;
   const f = new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return dasar + '<br><span class="badge ' + (Date.now() > t ? 'no' : 'ok') + '" title="Terbuka untuk semua siswa aktif & tidak terblokir yang belum mengerjakan (lihat tombol Token Siswa)">' + (Date.now() > t ? 'susulan berakhir ' : 'susulan terbuka s.d. ') + f + '</span>';
