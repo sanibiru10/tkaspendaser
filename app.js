@@ -7614,6 +7614,12 @@ const Guru = {
       if (hasilPesan.error) { toast(hasilPesan.error, 'error'); return; }
       ujian.pesan_nilai = hasilPesan.json;
       if (!ujian.judul) { toast('Judul ujian tidak boleh kosong.', 'error'); return; }
+      // v43z528: ujian tanpa jadwal mulai dianggap paling baru dalam urutan simulasi; ingatkan guru sebelum menyimpan
+      if (!ujian.mulai && !(await Dialog.konfirmasi({
+        judul: 'Jadwal Mulai Kosong', tipe: 'warning', ikon: 'fa-calendar-xmark',
+        pesan: `Ujian **${ujian.judul}** belum punya jadwal mulai.\n\nUjian ini dianggap paling baru dalam urutan simulasi, dan tanpa jadwal selesai akan terus terbuka selama Aktif.`,
+        teksYa: 'Simpan Tanpa Jadwal', teksBatal: 'Isi Jadwal Dulu'
+      }))) return;
       const res = await api('simpanUjian', { ujian: JSON.stringify(ujian) });
       if (res.ok) {
         toast('Ujian tersimpan. Token: ' + (res.token || '(tetap)'), 'success');
