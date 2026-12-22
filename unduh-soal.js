@@ -221,7 +221,7 @@ const UnduhSoal = (() => {
       const prof = D.profilUnduh_(); D.setProfil(prof);
       const opt = {
         margin: [13, 14, 18, 14], image: { type: 'jpeg', quality: prof.kualitas },
-        html2canvas: { scale: prof.skala, useCORS: true, backgroundColor: '#ffffff', logging: false },
+        html2canvas: { scale: prof.skala, scrollX: 0, scrollY: 0, useCORS: true, backgroundColor: '#ffffff', logging: false },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
         pagebreak: { mode: ['css', 'legacy'], avoid: ['.dj-card', '.up-cover', '.up-peserta', '.up-sekat', '.up-ringkas', '.dj-head', '.opsi-item', '.us-jodoh tr', '.dj-uraian', '.katex-display', 'img'] }
       };

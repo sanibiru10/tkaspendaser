@@ -356,7 +356,7 @@ const UnduhPembahasan = (() => {
 
   // v43z242: saat menggambar kanvas, pemisah halaman bawaan html2pdf HARUS dimatikan. Bila aktif, html2pdf menyisipkan ruang
   // kosong ke dokumen sebelum digambar, sehingga posisi kartu yang sudah diukur meleset: soal terbelah dan halaman banyak kosong.
-  const tanpaPemisah_ = (opt) => Object.assign({}, opt, { pagebreak: { mode: [], before: [], after: [], avoid: [] } });
+  const tanpaPemisah_ = (opt) => Object.assign({}, opt, { pagebreak: { mode: [], before: [], after: [], avoid: [] }, html2canvas: Object.assign({}, opt.html2canvas, { scrollX: 0, scrollY: 0 }) }); // v43z513: posisi gulir layar tidak boleh menggeser kanvas
 
   // ---------- v43z246: PDF lebih kecil & cepat (terutama HP siswa / jaringan lemah) ----------
   // Ukuran berkas & waktu proses ditentukan oleh resolusi gambar halaman. Perangkat sentuh / memori kecil / jaringan lambat memakai profil ringan.
@@ -575,7 +575,7 @@ const UnduhPembahasan = (() => {
       profAktif_ = profilUnduh_();
       const opt = {
         margin: [13, 14, 18, 14], image: { type: 'jpeg', quality: profAktif_.kualitas },
-        html2canvas: { scale: profAktif_.skala, useCORS: true, backgroundColor: '#ffffff', logging: false },
+        html2canvas: { scale: profAktif_.skala, scrollX: 0, scrollY: 0, useCORS: true, backgroundColor: '#ffffff', logging: false },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
         pagebreak: { mode: ['css', 'legacy'], avoid: ['.dj-card', '.up-cover', '.up-peserta', '.up-sekat', '.up-ringkas', '.dj-head', '.opsi-item', '.dj-jodoh-row', '.dj-uraian', '.katex-display', 'img'] }
       };

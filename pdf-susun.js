@@ -305,7 +305,7 @@ window.PdfSusun = (() => {
     const mt = opt.margin[0], ml = opt.margin[1], mb = opt.margin[2], mr = opt.margin[3];
     const lebarMm = pdf.internal.pageSize.getWidth() - ml - mr, tinggiMm = pdf.internal.pageSize.getHeight() - mt - mb;
     const abaikan = (el) => !!(el && el.parentNode === document.body && !(el.classList && el.classList.contains('html2pdf__overlay'))); // hanya wadah PDF yang disalin (lebih cepat)
-    const polos = Object.assign({}, opt, { pagebreak: { mode: [] }, html2canvas: Object.assign({}, opt.html2canvas, { ignoreElements: abaikan }) });
+    const polos = Object.assign({}, opt, { pagebreak: { mode: [] }, html2canvas: Object.assign({}, opt.html2canvas, { ignoreElements: abaikan, scrollX: 0, scrollY: 0 }) }); // v43z513: tanpa scrollX/Y = 0, layar yang tergulir menggeser isi kanvas (gambar terbelah, halaman kosong)
     let y = 0;
     for (const els of daftar) {
       const penampung = document.createElement('div');

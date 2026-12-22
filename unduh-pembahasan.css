@@ -103,3 +103,7 @@
 #up-area .dj-pembahasan ul, #up-area .dj-pembahasan ol, #up-area .pertanyaan ul, #up-area .pertanyaan ol { margin: .5mm 0 1mm 5mm; padding: 0; }
 #up-area .katex { font-size: 1.02em; }
 #up-area .katex-display { margin: .3em 0; }
+
+/* v43z514: gambar di PDF tidak boleh dipaksa melebar (html2canvas tidak mengenal object-fit, sehingga gambar tinggi menjadi gepeng) */
+#up-area img, #up-area .dj-card .opsi-konten img { min-width: 0 !important; }
+#cetak-area .dj-card img, #cetak-area .dj-card .opsi-konten img { min-width: 0 !important; }

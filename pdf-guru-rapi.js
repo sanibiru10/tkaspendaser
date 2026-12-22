@@ -161,7 +161,7 @@ const PdfGuruRapi = (() => {
 
   // v43z242: saat menggambar kanvas, pemisah halaman bawaan html2pdf HARUS dimatikan. Bila aktif, html2pdf menyisipkan ruang
   // kosong ke dokumen sebelum digambar, sehingga posisi kartu yang sudah diukur meleset: soal terbelah dan halaman banyak kosong.
-  const tanpaPemisah_ = (opt) => Object.assign({}, opt, { pagebreak: { mode: [], before: [], after: [], avoid: [] } });
+  const tanpaPemisah_ = (opt) => Object.assign({}, opt, { pagebreak: { mode: [], before: [], after: [], avoid: [] }, html2canvas: Object.assign({}, opt.html2canvas, { scrollX: 0, scrollY: 0 }) }); // v43z513: posisi gulir layar tidak boleh menggeser kanvas
 
   // area: elemen #cetak-area yang sudah terpasang di DOM (di luar layar), rumus & gambar sudah siap.
   // v43z258: posisi kartu di gambar bisa bergeser dari ukuran layar. Batas asli kartu dibaca dari garis tepi kirinya pada kanvas.

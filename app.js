@@ -2526,9 +2526,17 @@ function sanitasiHtmlKaya_(html) {
   (function bersihkan(node) {
     Array.from(node.childNodes).forEach(anak => {
       if (anak.nodeType === 1) { // element node
+        // v43z511: pembungkus tampilan "sumber-soal" tidak ikut disimpan
+        if (anak.tagName === 'SPAN' && anak.classList.contains('sumber-soal')) {
+          bersihkan(anak);
+          while (anak.firstChild) node.insertBefore(anak.firstChild, anak);
+          node.removeChild(anak);
+          return;
+        }
         if (!RT_TAG_DIIZINKAN[anak.tagName]) {
           // tag tak dikenal (mis. <script>, <img> nyasar, dsb) -> buang tag-nya,
           // tapi pertahankan isinya (teks/anak-anaknya) supaya konten tidak hilang
+          bersihkan(anak); // v43z512: isinya WAJIB dibersihkan dulu sebelum dikeluarkan dari tag
           while (anak.firstChild) node.insertBefore(anak.firstChild, anak);
           node.removeChild(anak);
           return;
@@ -2576,23 +2584,39 @@ function tandaiSumber_(html) {
   const bagian = String(html).split(/(<\/?(?:p|div|br|table|thead|tbody|tr|td|th|ul|ol|li|h\d|img|pre|blockquote)\b[^>]*>|\n)/i);
   const JUDUL = /^\(?\s*(?:sumber(?:\s+(?:bacaan|informasi|referensi|ilustrasi|gambar|cerita|teks|data|rujukan|foto|tabel|grafik|infografik|puisi)(?:\s+[a-z]+){0,3})?\s*:|(?:cerita |teks )?(?:dikembangkan|diadaptasi|disadur|dikutip) dari\s*:)/i;
   const RUJUKAN = /https?:\/\/|www\.|\(\s*(?:19|20)\d\d[a-z]?\s*\)|penerbit|diakses|^situs /i;
+  // v43z511: "Dikutip dari ..." tanpa titik dua dikenali bila memuat alamat/tahun; kalimat perintah tidak pernah dianggap lanjutan sumber
+  const DARI = /^\(?\s*(?:(?:cerita |teks )?(?:dikembangkan|diadaptasi|disadur|dikutip) dari)\b/i;
+  const DOMAIN = /\b[a-z0-9-]+\.(?:com|id|org|net|edu)\b/i;
+  const PERINTAH = /^\(?\s*(?:apa(?:kah)?|siapa(?:kah)?|kapan(?:kah)?|di ?mana(?:kah)?|mengapa|kenapa|bagaimana(?:kah)?|berapa(?:kah)?|manakah|berdasarkan|tentukan(?:lah)?|perhatikan(?:lah)?|cermati(?:lah)?|bacalah|pilih(?:lah)?|jelaskan|tuliskan|sebutkan|urutkan|pasangkan|jodohkan|simpulkan|lengkapi(?:lah)?|isilah|pernyataan|setelah membaca)\b/i;
   let dalamSumber = false, baruJudul = false, akhir = -1;
-  const JEDA = /^(<br\s*\/?>|\n)$/i;
+  const sembunyikan = j => { if (/^<br\b/i.test(bagian[j] || '')) bagian[j] = '<br class="sumber-jeda">'; };
+  // v43z510: baris sumber TERAKHIR diberi jarak ke teks berikutnya; baris kosong bawaan disembunyikan (bukan dibuang) supaya jaraknya seragam
+  const beriJarak = () => {
+    if (akhir < 0) return;
+    bagian[akhir] = bagian[akhir].replace('class="sumber-soal"', 'class="sumber-soal sumber-akhir"');
+    for (let j = akhir + 1; j < bagian.length; j++) {
+      if (j % 2 === 0) { if (bagian[j].replace(/<[^>]*>|&nbsp;/gi, '').trim()) break; }
+      else if (/^<br/i.test(bagian[j])) bagian[j] = '<br class="sumber-jeda">';
+      else if (/^<(img|table)/i.test(bagian[j])) break;
+    }
+    akhir = -1;
+  };
   for (let i = 0; i < bagian.length; i += 2) {
     const t = bagian[i].replace(/<[^>]*>/g, '').replace(/&nbsp;/gi, ' ').replace(/[*_]/g, '').trim();
     if (!t) continue;
-    const judul = JUDUL.test(t) && t.length <= 400;
+    const judul = (JUDUL.test(t) && t.length <= 400) || (DARI.test(t) && t.length <= 200 && !/\?$/.test(t) && (RUJUKAN.test(t) || DOMAIN.test(t)));
     const alamat = /^\(?https?:\/\/\S+(?:\s.{0,40})?$/i.test(t);
-    const lanjutan = dalamSumber && t.length <= 400 && !/\?$/.test(t) && (RUJUKAN.test(t) || (baruJudul && t.length <= 150));
+    const lanjutan = dalamSumber && t.length <= 400 && !/\?$/.test(t) && !PERINTAH.test(t) && (RUJUKAN.test(t) || (baruJudul && t.length <= 150));
     if (judul || alamat || lanjutan) {
       bagian[i] = '<span class="sumber-soal">' + bagian[i] + '</span>';
-      // v43z509: baris sumber sudah berupa blok, jadi ganti baris di antara dan sesudahnya dibuang (tidak jadi baris kosong)
-      if (dalamSumber && akhir >= 0) for (let j = akhir + 1; j < i; j++) if (JEDA.test(bagian[j] || '')) bagian[j] = '';
-      if (JEDA.test(bagian[i + 1] || '')) bagian[i + 1] = '';
+      // v43z511: ganti baris di antara dan sesudah sumber hanya disembunyikan (tidak dibuang), supaya tidak hilang saat soal disimpan
+      if (dalamSumber && akhir >= 0) for (let j = akhir + 1; j < i; j++) sembunyikan(j);
+      sembunyikan(i + 1);
       akhir = i;
       dalamSumber = true; baruJudul = judul && /:\s*$/.test(t);
-    } else { dalamSumber = false; baruJudul = false; }
+    } else { beriJarak(); dalamSumber = false; baruJudul = false; }
   }
+  beriJarak();
   return bagian.join('');
 }
 function kontenSoalHtml(str) { return tandaiSumber_(kontenSoalDasar_(str)); }

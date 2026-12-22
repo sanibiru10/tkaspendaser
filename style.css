@@ -2111,3 +2111,9 @@ details.tm-det > summary { cursor: pointer; font-weight: 700; font-size: .88rem;
 .sumber-soal { display: block; margin: 0; font-size: .74em !important; line-height: 1.15 !important; opacity: .75; overflow-wrap: anywhere; word-break: break-word; }
 .sumber-soal * { font-size: inherit !important; }
 p:has(> .sumber-soal:only-child), div:has(> .sumber-soal:only-child) { line-height: 1.15 !important; margin: 0 !important; padding: 0 !important; }
+/* v43z510: jarak lebih renggang antara sumber bacaan dan pertanyaan */
+.sumber-soal.sumber-akhir { margin-bottom: 1.7em; }
+br.sumber-jeda { display: none; }
+.rich-editable br.sumber-jeda { display: inline; }
+/* v43z511: di kotak edit, teks tampil sesuai isi yang akan disimpan */
+.rich-editable .sumber-soal { display: inline; margin: 0; }

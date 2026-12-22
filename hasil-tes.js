@@ -522,7 +522,7 @@ const HasilTes = (function () {
       renderMatika(area);
       const gambar = Array.from(area.querySelectorAll('img')).filter(im => !im.complete).map(im => new Promise(r => { im.addEventListener('load', r); im.addEventListener('error', r); }));
       await Promise.race([Promise.all(gambar), new Promise(r => setTimeout(r, 6000))]);
-      const opt = { margin: [13, 14, 16, 14], image: { type: 'jpeg', quality: 0.75 }, html2canvas: { scale: ukuranSkala || 1.35, useCORS: true, backgroundColor: '#ffffff', logging: false }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['.dj-card', 'img', 'tr', '.ht-grup', '.cp-banner', '.cp-chip'] } };
+      const opt = { margin: [13, 14, 16, 14], image: { type: 'jpeg', quality: 0.75 }, html2canvas: { scale: ukuranSkala || 1.35, scrollX: 0, scrollY: 0, useCORS: true, backgroundColor: '#ffffff', logging: false }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['.dj-card', 'img', 'tr', '.ht-grup', '.cp-banner', '.cp-chip'] } };
       // v43z263: cara utama menggambar tiap kartu sendiri (sama dengan PDF siswa); cara di bawahnya hanya cadangan
       if (window.PdfSusun && window.PdfGuruRapi) {
         try {
