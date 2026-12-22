@@ -567,7 +567,7 @@ const Survei = (function () {
     const total = waktu.reduce((a, b) => a + b, 0);
     const cepat = waktu.filter(w => w < 1.5).length;
     const terlaluCepat = (total / n) < 3 || (cepat / n) >= 0.4;
-    if (terlaluCepat) alasan.push('Terlalu cepat (rata-rata ' + (total / n).toFixed(1).replace('.', ',') + ' detik per butir)');
+    if (terlaluCepat) alasan.push('Terlalu cepat (rata-rata ' + (total / n).toFixed(1).replace('.', ',') + ' detik per butir' + (total / n >= 3 ? '; ' + Math.floor(cepat / n * 100) + '% butir dijawab di bawah 1,5 detik' : '') + ')');
     // 2) seragam: >= 85% butir dijawab dengan nomor pilihan yang sama padahal ada butir positif & negatif
     const hit = {}; ids.forEach(id => { const p = (jawaban || {})[id]; if (p) hit[p] = (hit[p] || 0) + 1; });
     const maks = Math.max.apply(null, Object.keys(hit).map(k => hit[k]).concat([0]));
@@ -590,7 +590,14 @@ const Survei = (function () {
     const pW = bW * klamp((rata - 1) / 3);                       // rata-rata <= 1 dtk/butir = 0; >= 4 dtk = penuh
     const pV = bV * klamp((0.90 - bagi) / (0.90 - 0.55));        // >= 90% pilihan sama = 0; <= 55% = penuh
     const pK = adaPasangan ? bK * klamp(1 - bertentangan.length / Math.max(1, Math.min(3, J.pasangan.length))) : 0; // 3 pasang bertentangan = 0
-    const nilai = Math.round(pW + pV + pK);
+    const dasar = Math.round(pW + pV + pK);
+    // v43z502: batas atas skor bila terlalu cepat (rata-rata < 2 dtk/butir maks 40; selain itu maks 59)
+    const batas = rata < 2 ? 40 : terlaluCepat ? 59 : 100; // v43z503: termasuk >= 40% butir < 1,5 dtk
+    const nilai = Math.min(dasar, batas);
+    if (nilai < dasar) { // keterangan agar siswa tahu mengapa jumlah komponen lebih besar dari skor
+      const ket = ' \u2014 skor dibatasi maksimal ' + batas;
+      if (terlaluCepat) alasan[0] += ket;
+    }
     if (nilai < 60 && alasan.length === 0) alasan.push('Nilai kesungguhan rendah');
     return { baik: alasan.length === 0, alasan, terlaluCepat, seragam, tidakKonsisten, bertentangan, rataDetik: bulat2(total / n), nilai,
       komponen: { waktu: [Math.round(pW), bW], variasi: [Math.round(pV), bV], konsistensi: adaPasangan ? [Math.round(pK), bK] : null } };
