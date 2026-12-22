@@ -1,0 +1,22 @@
+/* v43z497: soal panjang seperti web TKA asli (layar lebar): dua panel bergulir sendiri + pembatas titik-titik. */
+@media (min-width: 901px) {
+  #ujian-screen .question-card.panel-tka { grid-template-columns: minmax(0, var(--sp-kiri, 50fr)) 18px minmax(0, var(--sp-kanan, 50fr)); grid-template-rows: minmax(0, 1fr); height: var(--sp-tinggi); min-height: 0; }
+  #ujian-screen .question-card.panel-tka > .soal-kiri,
+  #ujian-screen .question-card.panel-tka > .soal-kanan { overflow: auto; min-height: 0; border: 0; margin: 0; padding: 18px 20px; overscroll-behavior: contain; }
+  #ujian-screen .question-card.panel-tka > .soal-kiri { grid-area: 1 / 1; }
+  #ujian-screen .question-card.panel-tka > .soal-kanan { grid-area: 1 / 3; }
+  #ujian-screen .question-card.panel-tka > .sp-batas { grid-area: 1 / 2; cursor: col-resize; touch-action: none; margin: 8px 0;
+    background: radial-gradient(circle, #d3d3d3 2.5px, transparent 3px) center top / 8px 16px repeat-y; }
+  #ujian-screen .question-card.panel-tka > .sp-batas:hover,
+  #ujian-screen .question-card.panel-tka > .sp-batas:focus-visible { background-image: radial-gradient(circle, #0d6efd 2.5px, transparent 3px); outline: none; }
+  #ujian-screen .question-card.panel-tka .soal-kiri .pertanyaan p { text-align: left; }
+  #ujian-screen .question-card.panel-tka .anbk-opsi:has(img) { align-items: center; }
+}
+@media (min-width: 901px) { #ujian-screen .anbk-soalbox:has(> .question-card.panel-tka) { min-height: 0; } }
+@media (max-width: 900px) { .sp-batas { display: none; } }
+/* v43z500: rata kanan-kiri hanya di layar lebar supaya jarak antarkata tidak renggang. */
+@media (min-width: 1200px) { #ujian-screen .question-card.panel-tka .soal-kiri .pertanyaan p { text-align: justify; } }
+/* v43z499: tombol pindah bacaan/soal (HP) */
+#sp-lompat { position: fixed; right: 14px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 90; border: 0; border-radius: 30px; padding: 7px 11px; background: rgba(13, 110, 253, .78); color: #fff; font: 600 11.5px/1 'Poppins', sans-serif; box-shadow: 0 6px 16px rgba(13, 60, 140, .3); cursor: pointer; width: auto; }
+#sp-lompat[hidden] { display: none; }
+@media (min-width: 901px) { #sp-lompat { display: none; } }
