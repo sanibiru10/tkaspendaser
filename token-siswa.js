@@ -28,6 +28,7 @@ const TokenSiswa = (function () {
       #modal-token-siswa .modal { max-width: 640px; max-height: calc(100vh - 3rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #c9a24a #f1f4f9; padding: 0 0 1rem; border-radius: 22px; background: #fffdf8; border: 1.5px solid #d9b45a; box-shadow: 0 30px 70px -20px rgba(10, 24, 52, .55), 0 0 0 5px rgba(217, 180, 90, .16); }
       #modal-token-siswa .modal > * { margin-left: 1.5rem !important; margin-right: 1.5rem !important; }
       #modal-token-siswa .modal > h3 { margin-left: 0 !important; margin-right: 0 !important; position: sticky; top: 0; z-index: 4; margin: 0 0 1rem; padding: 1.15rem 1.5rem 1.05rem; font-size: 1.2rem; letter-spacing: .02em; color: #fff7de; background: linear-gradient(135deg, #0f2a52 0%, #1d4577 60%, #12335f 100%); border-bottom: 3px solid #c9a24a; border-radius: 20px 20px 0 0; display: flex; align-items: center; gap: .7rem; }
+      #modal-token-siswa .modal > h3 { color: #fff7de !important; -webkit-text-fill-color: #fff7de !important; }
       #modal-token-siswa .ts-medali { flex: 0 0 auto; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 11px; font-size: .95rem; color: #f7e3a1; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1.5px rgba(217, 180, 90, .75); }
       #modal-token-siswa .modal > .subtitle { font-size: .86rem; line-height: 1.55; color: #4a5a72; }
       #modal-token-siswa .modal > .subtitle strong { color: #0f2a52; }
