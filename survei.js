@@ -1569,6 +1569,7 @@ const Survei = (function () {
         <div class="aksi-card-desc">${status}</div>
         <div class="aksi-card-aksi-row">
           <button type="button" class="secondary small" onclick="event.stopPropagation();Survei.unduhTemplate('${j}')">⬇ Unduh Template</button>
+          <button type="button" class="secondary small" onclick="event.stopPropagation();Survei.unduhSoal('${j}')" title="Unduh pernyataan survei kategori ini (Word, siap cetak)">⬇ Unduh Soal</button>
           <button type="button" class="secondary small" onclick="event.stopPropagation();Survei.bukaPratinjau('${j}')" title="Lihat tampilan survei seperti yang dilihat siswa">👁 Pratinjau</button>
           <button type="button" class="secondary small" onclick="event.stopPropagation();Survei.bukaEditor('${j}')">✏ Edit Butir</button>
           ${r ? `<button type="button" class="danger small" onclick="event.stopPropagation();Survei.hapusPaket('${j}')">🗑 Hapus</button>` : ''}
@@ -2101,6 +2102,33 @@ const Survei = (function () {
       { table: { headers: ['No', 'Halaman', 'Dimensi', 'Skala', 'Arah', 'Pernyataan', 'Kode', 'Pasangan', 'Petunjuk'], rows, widths: [700, 1150, 2200, 1450, 950, 4350, 1100, 1200, 1938] } }
     ];
   }
+  // v43z501: unduh pernyataan survei yang berlaku di kategori ini (paket tersimpan, atau bawaan) sebagai lembar Word siap cetak.
+  async function unduhSoal(jenis) {
+    try {
+      if (!JENIS[jenis]) return;
+      if (typeof unduhDocx_ !== 'function') { toast('Fitur unduh belum siap. Muat ulang halaman (Ctrl+F5).', 'error'); return; }
+      await muatPaket(false);
+      const kat = state.guru.kategoriKelola || '';
+      const p = paketKategori(kat, jenis);
+      const set = bangunSet(jenis, p ? p.butir_json : '');
+      const items = [
+        { text: set.nama.toUpperCase() + (kat ? ' — ' + kat : ''), heading: true },
+        { text: 'Nama: ....................................    Kelas: ................' },
+        { text: 'Beri tanda centang (✓) pada satu pilihan untuk setiap pernyataan.' }
+      ];
+      let kelompok = null, sk = '', no = 0;
+      setKeRows(set).forEach(r => {
+        if (!kelompok || r.sk !== sk) {
+          sk = r.sk;
+          kelompok = { headers: ['No', 'Pernyataan'].concat(SKALA[sk]), rows: [], widths: [700, 5400, 1150, 1150, 1150, 1150] };
+          items.push({ text: '' }, { table: kelompok });
+        }
+        kelompok.rows.push([String(++no), r.teks, '', '', '', '']);
+      });
+      unduhDocx_('Soal ' + set.nama + (kat ? ' - ' + kat : '').replace(/[\\/:*?"<>|]+/g, ' ') + '.docx', items);
+      toast('Soal ' + set.nama + ' berhasil diunduh.', 'success');
+    } catch (e) { toast('Gagal mengunduh soal: ' + e.message, 'error'); }
+  }
   function unduhTemplate(jenis) {
     try {
       const J = JENIS[jenis]; if (!J) return;
@@ -2130,7 +2158,7 @@ const Survei = (function () {
   const _bukaDetailSiswa = ExamEngine.bukaDetailJawaban;
   ExamEngine.bukaDetailJawaban = async function () { await _bukaDetailSiswa.call(ExamEngine); try { await siapkanDetailSiswa(); } catch (e) { } };
 
-  return { pratinjauForm, pratinjauHasil, pratinjauDim, pratinjauPeringatan, pratinjauWaktu, pratinjauPanelWaktu, pratinjauKonfirmasi, bukaPratinjau, pratinjauEditor, tutupPratinjau, saranDim, toggleRagu, jenisUntukUjian, setUntukUjian, cariPaket, muatPaket, badgePaket, badgeBelumLengkap, renderKartuKategori, bukaKategoriKelola, imporKeKategori, hapusPaket, bukaEditor, tutupEditor, edTambah, edHapus, edGeser, edAturHalaman, edBawaan, edSimpan, mulai, skala, pilih, pilihId, geser, lompat, lompatButir, kirim, jenisUntukUjian, bangunSet, hitung, periksaKualitas, kategoriIndeks, kategoriKesungguhan, JENIS, guruMuat, guruRender, guruUnduh,
+  return { pratinjauForm, pratinjauHasil, pratinjauDim, pratinjauPeringatan, pratinjauWaktu, pratinjauPanelWaktu, pratinjauKonfirmasi, bukaPratinjau, pratinjauEditor, tutupPratinjau, saranDim, toggleRagu, jenisUntukUjian, setUntukUjian, cariPaket, muatPaket, badgePaket, badgeBelumLengkap, renderKartuKategori, bukaKategoriKelola, imporKeKategori, hapusPaket, bukaEditor, tutupEditor, edTambah, edHapus, edGeser, edAturHalaman, edBawaan, edSimpan, mulai, skala, pilih, pilihId, geser, lompat, lompatButir, kirim, jenisUntukUjian, bangunSet, hitung, periksaKualitas, kategoriIndeks, kategoriKesungguhan, JENIS, guruMuat, guruRender, guruUnduh, unduhSoal,
     modeDetail, gabungKeRekap, selRekap, ringkasSurvei, setDraft, draftJson, statusForm, pakaiBawaan, unduhTemplate, htmlPembahasan, bukaDetail, tutupDetail, pindahDetail, cetakDetail, cetakDetailBanyak };
 })();
 
