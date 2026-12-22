@@ -2108,6 +2108,6 @@ details.tm-det > summary { cursor: pointer; font-weight: 700; font-size: .88rem;
 
 /* v43z508: sumber bacaan kecil, miring, tidak mengganggu fokus */
 .sumber-soal, .sumber-soal * { font-style: italic !important; font-weight: 400 !important; }
-.sumber-soal { font-size: .74em !important; line-height: 1.35; opacity: .75; overflow-wrap: anywhere; word-break: break-word; }
+.sumber-soal { display: block; margin: 0; font-size: .74em !important; line-height: 1.15 !important; opacity: .75; overflow-wrap: anywhere; word-break: break-word; }
 .sumber-soal * { font-size: inherit !important; }
-p:has(> .sumber-soal:only-child) { line-height: 1.35; margin-top: 0; margin-bottom: .15em; }
+p:has(> .sumber-soal:only-child), div:has(> .sumber-soal:only-child) { line-height: 1.15 !important; margin: 0 !important; padding: 0 !important; }

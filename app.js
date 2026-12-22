@@ -2576,7 +2576,8 @@ function tandaiSumber_(html) {
   const bagian = String(html).split(/(<\/?(?:p|div|br|table|thead|tbody|tr|td|th|ul|ol|li|h\d|img|pre|blockquote)\b[^>]*>|\n)/i);
   const JUDUL = /^\(?\s*(?:sumber(?:\s+(?:bacaan|informasi|referensi|ilustrasi|gambar|cerita|teks|data|rujukan|foto|tabel|grafik|infografik|puisi)(?:\s+[a-z]+){0,3})?\s*:|(?:cerita |teks )?(?:dikembangkan|diadaptasi|disadur|dikutip) dari\s*:)/i;
   const RUJUKAN = /https?:\/\/|www\.|\(\s*(?:19|20)\d\d[a-z]?\s*\)|penerbit|diakses|^situs /i;
-  let dalamSumber = false, baruJudul = false;
+  let dalamSumber = false, baruJudul = false, akhir = -1;
+  const JEDA = /^(<br\s*\/?>|\n)$/i;
   for (let i = 0; i < bagian.length; i += 2) {
     const t = bagian[i].replace(/<[^>]*>/g, '').replace(/&nbsp;/gi, ' ').replace(/[*_]/g, '').trim();
     if (!t) continue;
@@ -2585,6 +2586,10 @@ function tandaiSumber_(html) {
     const lanjutan = dalamSumber && t.length <= 400 && !/\?$/.test(t) && (RUJUKAN.test(t) || (baruJudul && t.length <= 150));
     if (judul || alamat || lanjutan) {
       bagian[i] = '<span class="sumber-soal">' + bagian[i] + '</span>';
+      // v43z509: baris sumber sudah berupa blok, jadi ganti baris di antara dan sesudahnya dibuang (tidak jadi baris kosong)
+      if (dalamSumber && akhir >= 0) for (let j = akhir + 1; j < i; j++) if (JEDA.test(bagian[j] || '')) bagian[j] = '';
+      if (JEDA.test(bagian[i + 1] || '')) bagian[i + 1] = '';
+      akhir = i;
       dalamSumber = true; baruJudul = judul && /:\s*$/.test(t);
     } else { dalamSumber = false; baruJudul = false; }
   }
