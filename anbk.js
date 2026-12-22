@@ -245,6 +245,8 @@ const Anbk = (function () {
     let kiri = '';
     let gambarAkhir = '';
     if (!stim.trim() && !soal.gambar && /<img/i.test(tanya)) { const h = pisahGambarAkhir(tanya); tanya = h.teks; gambarAkhir = h.gambar; } // v43z404
+    // v43z506: kalimat pengantar ("Cermati/Perhatikan ...") ditaruh DI ATAS gambar dari kolom "Gambar"
+    if (!stim.trim() && (soal.gambar || gambarAkhir)) { const p = pisahPengantar_(tanya); if (p.pengantar) { stim = p.pengantar; tanya = p.sisa; } }
     if (stim.trim()) kiri += '<div class="pertanyaan">' + kontenSoalHtml(stim) + '</div>';
     if (soal.gambar) kiri += tagGambarAman_(soal.gambar, 'gambar-soal', 'Gambar soal');
     if (gambarAkhir) kiri += '<div class="pertanyaan">' + kontenSoalHtml(gambarAkhir) + '</div>';

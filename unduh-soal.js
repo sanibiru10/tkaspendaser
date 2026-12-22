@@ -148,10 +148,11 @@ const UnduhSoal = (() => {
     }
     const pemb = (kunci && m.pembahasan) ? '<div class="dj-pembahasan" data-us="pembahasan"><div class="dj-label">Pembahasan</div>' + kontenSoalHtml(m.pembahasan) + '</div>' : '';
     const media = (m.audio || m.video) ? '<p class="us-media">Catatan: soal ini memiliki ' + (m.audio && m.video ? 'audio dan video' : (m.audio ? 'audio' : 'video')) + ' yang hanya dapat diputar di aplikasi.</p>' : '';
+    const gb = soalBergambar_(m.pertanyaan, m.gambar ? tagGambarAman_(m.gambar, 'gambar-soal', 'Gambar soal') : ''); // v43z507
     return '<article class="dj-card us-soal" data-tipe="' + esc(m.tipe) + '" data-no="' + no + '" data-bobot="' + esc(m.bobot == null ? '' : m.bobot) + '">' +
       '<header class="dj-head"><span class="dj-no">Soal ' + no + '</span><span class="dj-badge us-tipe">' + esc(labelTab(m.tipe)) + '</span>' + (m.bobot != null && m.bobot !== '' ? '<span class="dj-skor">Bobot ' + esc(m.bobot) + '</span>' : '') + '</header>' + (stat ? htmlStat(stat) : '') +
-      '<div class="pertanyaan" data-us="pertanyaan">' + kontenSoalHtml(m.pertanyaan) + '</div>' +
-      (m.gambar ? tagGambarAman_(m.gambar, 'gambar-soal', 'Gambar soal') : '') + media + isi + kuncirRingkas + pemb + '</article>';
+      '<div class="pertanyaan" data-us="pertanyaan">' + gb.teks + '</div>' +
+      gb.luar + media + isi + kuncirRingkas + pemb + '</article>';
   }
 
   function infoDokumen(daftar, opsi) {

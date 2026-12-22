@@ -422,7 +422,14 @@ const FeedbackSurvei = (function () {
   // Portal siswa: tagih feedback yang belum terkirim (server menyembunyikan nilainya sampai dikirim)
   async function tertunda(daftar, sesudah) {
     if (modal || !daftar || !daftar.length) return;
-    await wajib({ sesiId: daftar[0] });
+    const sesiId = daftar[0];
+    await wajib({ sesiId });
+    // v43z504: "LIHAT NILAI" harus membuka halaman nilai, bukan hanya kembali ke beranda (mis. setelah halaman disegarkan)
+    let h = null;
+    try { h = await api('getHasil', { sesiId, siswaId: state.user && state.user.id }); } catch (e) { h = null; }
+    const ada = !!(h && h.ok && h.selesai), judul = (h && h.judulUjian) || 'Ujian';
+    state.sesiId = sesiId; state.ujian = { id: '', judul };
+    await ExamEngine.tampilkanHasil(ada ? h.nilai : undefined, ada ? h.lulus : undefined, judul); // gagal dimuat: fungsi ini mencoba lagi & memberi tahu siswa
     if (sesudah) sesudah();
   }
   // v43z441: siswa yang belum mengirim survei diarahkan kembali ke survei (muat ulang / ganti HP / dikumpulkan guru)

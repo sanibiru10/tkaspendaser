@@ -562,12 +562,15 @@ const Survei = (function () {
   function periksaKualitas(jenis, jawaban, detik, set) {
     const J = set || JENIS[jenis]; const alasan = []; const n = J.butir.length;
     const ids = J.butir.map(r => r[0]);
-    // 1) terlalu cepat: rata-rata < 3 dtk/butir, atau >= 40% butir dijawab < 1,5 dtk
+    // 1) terlalu cepat: waktu tengah (median) < 3 dtk/butir, atau >= 40% butir dijawab < 1,5 dtk
     const waktu = ids.map(id => Number((detik || {})[id]) || 0);
-    const total = waktu.reduce((a, b) => a + b, 0);
-    const cepat = waktu.filter(w => w < 1.5).length;
-    const terlaluCepat = (total / n) < 3 || (cepat / n) >= 0.4;
-    if (terlaluCepat) alasan.push('Terlalu cepat (rata-rata ' + (total / n).toFixed(1).replace('.', ',') + ' detik per butir' + (total / n >= 3 ? '; ' + Math.floor(cepat / n * 100) + '% butir dijawab di bawah 1,5 detik' : '') + ')');
+    // v43z505: median butir yang dijawab, supaya diam lama di satu-dua butir tidak menaikkan skor
+    const urut = ids.filter(id => (jawaban || {})[id]).map(id => Number((detik || {})[id]) || 0).sort((a, b) => a - b);
+    const m = urut.length;
+    const tengah = m ? (urut[Math.floor((m - 1) / 2)] + urut[Math.floor(m / 2)]) / 2 : 0;
+    const cepat = urut.filter(w => w < 1.5).length, bagianCepat = m ? cepat / m : 1;
+    const terlaluCepat = tengah < 3 || bagianCepat >= 0.4;
+    if (terlaluCepat) alasan.push('Terlalu cepat (waktu tengah ' + tengah.toFixed(1).replace('.', ',') + ' detik per butir' + (tengah >= 3 ? '; ' + Math.floor(bagianCepat * 100) + '% butir dijawab di bawah 1,5 detik' : '') + ')');
     // 2) seragam: >= 85% butir dijawab dengan nomor pilihan yang sama padahal ada butir positif & negatif
     const hit = {}; ids.forEach(id => { const p = (jawaban || {})[id]; if (p) hit[p] = (hit[p] || 0) + 1; });
     const maks = Math.max.apply(null, Object.keys(hit).map(k => hit[k]).concat([0]));
@@ -586,20 +589,20 @@ const Survei = (function () {
     const klamp = (x) => Math.max(0, Math.min(1, x));
     const adaPasangan = (J.pasangan || []).length > 0;
     const bW = adaPasangan ? 45 : 60, bV = adaPasangan ? 25 : 40, bK = adaPasangan ? 30 : 0;
-    const rata = total / n, bagi = maks / n;
-    const pW = bW * klamp((rata - 1) / 3);                       // rata-rata <= 1 dtk/butir = 0; >= 4 dtk = penuh
+    const bagi = maks / n;
+    const pW = bW * klamp((tengah - 1) / 3);                       // median <= 1 dtk/butir = 0; >= 4 dtk = penuh
     const pV = bV * klamp((0.90 - bagi) / (0.90 - 0.55));        // >= 90% pilihan sama = 0; <= 55% = penuh
     const pK = adaPasangan ? bK * klamp(1 - bertentangan.length / Math.max(1, Math.min(3, J.pasangan.length))) : 0; // 3 pasang bertentangan = 0
     const dasar = Math.round(pW + pV + pK);
-    // v43z502: batas atas skor bila terlalu cepat (rata-rata < 2 dtk/butir maks 40; selain itu maks 59)
-    const batas = rata < 2 ? 40 : terlaluCepat ? 59 : 100; // v43z503: termasuk >= 40% butir < 1,5 dtk
+    // v43z502: batas atas skor bila terlalu cepat (median < 2 dtk/butir maks 40; selain itu maks 59)
+    const batas = tengah < 2 ? 40 : terlaluCepat ? 59 : 100; // v43z503: termasuk >= 40% butir < 1,5 dtk
     const nilai = Math.min(dasar, batas);
     if (nilai < dasar) { // keterangan agar siswa tahu mengapa jumlah komponen lebih besar dari skor
       const ket = ' \u2014 skor dibatasi maksimal ' + batas;
       if (terlaluCepat) alasan[0] += ket;
     }
     if (nilai < 60 && alasan.length === 0) alasan.push('Nilai kesungguhan rendah');
-    return { baik: alasan.length === 0, alasan, terlaluCepat, seragam, tidakKonsisten, bertentangan, rataDetik: bulat2(total / n), nilai,
+    return { baik: alasan.length === 0, alasan, terlaluCepat, seragam, tidakKonsisten, bertentangan, rataDetik: bulat2(tengah), nilai,
       komponen: { waktu: [Math.round(pW), bW], variasi: [Math.round(pV), bV], konsistensi: adaPasangan ? [Math.round(pK), bK] : null } };
   }
 

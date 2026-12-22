@@ -2564,13 +2564,33 @@ function isiKayaOtomatis_(str) { return /<[a-z][\s\S]*>/i.test(String(str || '')
 // Dipakai untuk menampilkan konten yang BISA berupa teks polos lama (sebelum
 // fitur format kaya ada) ATAU HTML hasil kotak rich text baru — supaya data
 // lama tetap tampil benar tanpa perlu migrasi.
-function kontenSoalHtml(str) {
+function kontenSoalDasar_(str) {
   const s = String(str == null ? '' : str);
   if (!s) return '';
   if (isiKayaOtomatis_(s)) return rapikanKontenKaya_(sanitasiHtmlKaya_(s));
   // teks polos: buang baris kosong di awal/akhir & ringkas >2 baris kosong beruntun
   return teksSoalHtml(s.replace(/\r\n?/g, '\n').replace(/^\s*\n+/, '').replace(/\s+$/, '').replace(/\n{3,}/g, '\n\n'));
 }
+// v43z508: baris sumber/rujukan ditandai supaya tampil kecil & miring. Teks soal di database tidak berubah.
+function tandaiSumber_(html) {
+  const bagian = String(html).split(/(<\/?(?:p|div|br|table|thead|tbody|tr|td|th|ul|ol|li|h\d|img|pre|blockquote)\b[^>]*>|\n)/i);
+  const JUDUL = /^\(?\s*(?:sumber(?:\s+(?:bacaan|informasi|referensi|ilustrasi|gambar|cerita|teks|data|rujukan|foto|tabel|grafik|infografik|puisi)(?:\s+[a-z]+){0,3})?\s*:|(?:cerita |teks )?(?:dikembangkan|diadaptasi|disadur|dikutip) dari\s*:)/i;
+  const RUJUKAN = /https?:\/\/|www\.|\(\s*(?:19|20)\d\d[a-z]?\s*\)|penerbit|diakses|^situs /i;
+  let dalamSumber = false, baruJudul = false;
+  for (let i = 0; i < bagian.length; i += 2) {
+    const t = bagian[i].replace(/<[^>]*>/g, '').replace(/&nbsp;/gi, ' ').replace(/[*_]/g, '').trim();
+    if (!t) continue;
+    const judul = JUDUL.test(t) && t.length <= 400;
+    const alamat = /^\(?https?:\/\/\S+(?:\s.{0,40})?$/i.test(t);
+    const lanjutan = dalamSumber && t.length <= 400 && !/\?$/.test(t) && (RUJUKAN.test(t) || (baruJudul && t.length <= 150));
+    if (judul || alamat || lanjutan) {
+      bagian[i] = '<span class="sumber-soal">' + bagian[i] + '</span>';
+      dalamSumber = true; baruJudul = judul && /:\s*$/.test(t);
+    } else { dalamSumber = false; baruJudul = false; }
+  }
+  return bagian.join('');
+}
+function kontenSoalHtml(str) { return tandaiSumber_(kontenSoalDasar_(str)); }
 
 // Merapikan HTML teks kaya: membuang elemen/baris kosong di awal & akhir serta meringkas
 // <br> / <div> / <p> kosong beruntun. Tanpa ini, pembahasan hasil impor/tempel dari Word
@@ -2701,6 +2721,36 @@ function tabelKunciJodoh_(soal, kunci) {
 // menyimpang seiring waktu. opts.jawaban dipakai untuk menandai opsi yang
 // sudah dipilih (kosong/diabaikan saat pratinjau, karena pratinjau tidak
 // mewakili jawaban siswa mana pun).
+// v43z506: pisahkan kalimat pengantar stimulus di AWAL teks soal (mis. "Cermati stimulus berikut ...!",
+// "Perhatikan gambar/wacana ...", "Bacalah ...") supaya bisa ditampilkan di atas gambar. Teks soal tidak diubah di database.
+function soalBergambar_(pertanyaan, tagImg) { // v43z507: pengantar -> gambar -> teks, dalam satu kotak (PDF/Word tetap membaca satu blok)
+  const a = tagImg && !/\[\[PISAH\]\]|---/.test(String(pertanyaan || '')) ? pisahPengantar_(pertanyaan) : null;
+  if (!a || !a.pengantar) return { teks: kontenSoalHtml(pertanyaan), luar: tagImg || '' };
+  return { teks: kontenSoalHtml(a.pengantar) + '<p>' + tagImg + '</p>' + (a.sisa ? kontenSoalHtml(a.sisa) : ''), luar: '' };
+}
+function pisahPengantar_(raw) {
+  const asli = String(raw || ''), tidak = { pengantar: '', sisa: asli };
+  const polos = (h) => h.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/[*_]/g, '').replace(/\s+/g, ' ').trim();
+  const RE = /^(?:untuk (?:menjawab )?(?:soal|pertanyaan)[^,.!?]{0,60},\s*)?(?:cermati|perhatikan|baca|simak|amati|lihat|pelajari|telaah|teliti)(?:lah)?(?![a-z])/i;
+  const cocok = (t) => t.length <= 220 && RE.test(t) && !/\?/.test(t) && !(/pernyataan/i.test(t) && !/gambar|stimulus/i.test(t));
+  // blok pertama: paragraf HTML, atau baris pertama teks biasa (paragraf kosong di awal dilewati)
+  const m = /^((?:\s|<br\s*\/?>|<(p|div)\b[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/\2>)*)(?:(<(p|div)\b[^>]*>)([\s\S]*?)(<\/\4>)|([\s\S]*?)(?=<br\s*\/?>|\n|<(?:p|div|table|ul|ol|img)\b|$))/i.exec(asli);
+  if (!m) return tidak;
+  const buka = m[3] || '', tutup = m[6] || '', isi = buka ? m[5] : (m[7] || ''), ekor = asli.slice(m[0].length);
+  if (/<(img|table|div|p)\b/i.test(isi)) return tidak;
+  const baris = isi.split(/<br\s*\/?>/i)[0];
+  if (cocok(polos(baris)) && baris.length < isi.length) return { pengantar: buka + baris + tutup, sisa: buka + isi.slice(baris.length).replace(/^<br\s*\/?>/i, '') + tutup + ekor };
+  // pengantar + pertanyaan dalam satu paragraf: ambil kalimat pertama saja (bila tag di dalamnya utuh)
+  const k = /^(?:<[^>]*>|[^<])*?[!.:](?=(?:<\/[^>]*>)*(?:\s|&nbsp;|$))/.exec(isi);
+  if (k && k[0].length < isi.length) {
+    const depan = k[0] + (/^(?:<\/[^>]*>)*/.exec(isi.slice(k[0].length))[0]), belakang = isi.slice(depan.length);
+    const utuh = (h) => (h.match(/<(?!br|\/)[a-z][^>]*>/gi) || []).length === (h.match(/<\/[a-z]+>/gi) || []).length;
+    if (cocok(polos(depan)) && utuh(depan) && polos(belakang)) return { pengantar: buka + depan + tutup, sisa: buka + belakang.replace(/^(?:\s|&nbsp;)+/, '') + tutup + ekor };
+  }
+  if (cocok(polos(isi))) return { pengantar: buka + isi + tutup, sisa: ekor.replace(/^(?:\s|<br\s*\/?>)+/i, '') };
+  return tidak;
+}
+
 function renderKontenSoal(soal, opts) {
   opts = opts || {};
   if (opts.anbk && window.Anbk) return Anbk.renderSoal(soal, opts);
@@ -2713,8 +2763,10 @@ function renderKontenSoal(soal, opts) {
   // opts.pecah (hanya layar ujian siswa): bagian soal (teks + gambar) dibungkus .soal-kiri dan pilihan jawaban
   // .soal-kanan, supaya pada layar lebar bisa tampil dua kolom -- soal di kiri, jawaban selalu terlihat di kanan.
   if (opts.pecah) html += '<div class="soal-kiri">';
-  html += `<div class="pertanyaan">${kontenSoalHtml(soal.pertanyaan)}</div>`;
-  if (soal.gambar) html += tagGambarAman_(soal.gambar, 'gambar-soal', 'Gambar soal');
+  const awal = soal.gambar ? pisahPengantar_(soal.pertanyaan) : { pengantar: '', sisa: soal.pertanyaan }; // v43z506
+  if (awal.pengantar) html += `<div class="pertanyaan">${kontenSoalHtml(awal.pengantar)}</div>` + tagGambarAman_(soal.gambar, 'gambar-soal', 'Gambar soal');
+  if (awal.sisa) html += `<div class="pertanyaan">${kontenSoalHtml(awal.sisa)}</div>`;
+  if (soal.gambar && !awal.pengantar) html += tagGambarAman_(soal.gambar, 'gambar-soal', 'Gambar soal');
   if (opts.pecah) html += '</div><div class="soal-kanan">';
 
   // Setiap item opsi bisa berupa string polos (data lama) atau objek
@@ -6350,8 +6402,7 @@ const Guru = {
         <div class="soal-item-nomor">${i + 1}</div>
         <div class="soal-item-body">
           <div class="meta">${labelKategori(s.kategori)}${s.subkategori ? ' • ' + escapeHtml_(s.subkategori) : ''}${s.topik ? ' • ' + escapeHtml_(s.topik) : ''} • ${labelTipe(s.tipe)} • Bobot ${s.bobot} • ${labelKesulitan(s.tingkat_kesulitan)} • <span class="badge no">Arsip</span></div>
-          <div>${kontenSoalHtml(s.pertanyaan)}</div>
-          ${s.gambar ? tagGambarAman_(s.gambar, '', 'Gambar soal') : ''}
+          ${(() => { const g = soalBergambar_(s.pertanyaan, s.gambar ? tagGambarAman_(s.gambar, '', 'Gambar soal') : ''); return '<div>' + g.teks + '</div>' + g.luar; })()}
           <div class="aksi">
             <button class="secondary small" onclick="Guru.kembalikanSoal('${s.id}')">↩ Kembalikan ke Bank Soal</button>
             <button class="danger small" onclick="Guru.hapusSoalPermanen('${s.id}')">🗑 Hapus Permanen</button>
@@ -6512,8 +6563,7 @@ const Guru = {
         <div class="soal-item-nomor">${i + 1}</div>
         <div class="soal-item-body">
           <div class="meta">${labelKategori(s.kategori)}${s.subkategori ? ' • ' + escapeHtml_(s.subkategori) : ''}${s.topik ? ' • ' + escapeHtml_(s.topik) : ''} • ${labelTipe(s.tipe)} • Bobot ${s.bobot} • ${labelKesulitan(s.tingkat_kesulitan)} • ${badgeKunci}${arsip ? ' • <span class="badge no">Arsip</span>' : ''}${dipakai ? ` • <span class="badge warn" title="${escapeHtml_(dipakai.join(', '))}">🕘 Pernah dipakai (${dipakai.length}×)</span>` : ''}</div>
-          <div>${kontenSoalHtml(s.pertanyaan)}</div>
-          ${s.gambar ? tagGambarAman_(s.gambar, '', 'Gambar soal') : ''}
+          ${(() => { const g = soalBergambar_(s.pertanyaan, s.gambar ? tagGambarAman_(s.gambar, '', 'Gambar soal') : ''); return '<div>' + g.teks + '</div>' + g.luar; })()}
           ${s.audio ? `<audio controls src="${escapeHtml_(s.audio)}" style="margin-top:.5rem;max-width:320px"></audio>` : ''}
           ${s.video ? `<video controls src="${escapeHtml_(s.video)}" style="margin-top:.5rem;max-width:320px;display:block"></video>` : ''}
           <div class="aksi">
@@ -11863,8 +11913,7 @@ const ExamEngine = {
         <span class="dj-badge dj-badge-${it.status}">${label}</span>
         <span class="dj-skor">Skor ${it.skor} / ${it.bobot}</span>
       </header>
-      <div class="pertanyaan">${kontenSoalHtml(it.pertanyaan)}</div>
-      ${it.gambar ? tagGambarAman_(it.gambar, 'gambar-soal', 'Gambar soal') + '<div class="dj-zoom-hint"><i class="fa-solid fa-magnifying-glass-plus"></i> Ketuk gambar untuk memperbesar</div>' : ''}
+      ${(() => { const g = soalBergambar_(it.pertanyaan, it.gambar ? tagGambarAman_(it.gambar, 'gambar-soal', 'Gambar soal') + '<span class="dj-zoom-hint" style="display:block"><i class="fa-solid fa-magnifying-glass-plus"></i> Ketuk gambar untuk memperbesar</span>' : ''); return '<div class="pertanyaan">' + g.teks + '</div>' + g.luar; })()}
       ${isi}
       ${pembahasan}
     </article>`;

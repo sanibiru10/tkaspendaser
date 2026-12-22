@@ -2105,3 +2105,9 @@ details.tm-det > summary { cursor: pointer; font-weight: 700; font-size: .88rem;
 .soal-galeri-aksi { display: flex; gap: .3rem; margin-top: .3rem; }
 .soal-galeri-aksi button { flex: 1; padding: .2rem .3rem; font-size: .72rem; }
 .soal-galeri-no { position: absolute; top: 2px; left: 2px; background: #1e3a8a; color: #fff; border-radius: 999px; font-size: .65rem; min-width: 1.1rem; height: 1.1rem; line-height: 1.1rem; text-align: center; z-index: 1; }
+
+/* v43z508: sumber bacaan kecil, miring, tidak mengganggu fokus */
+.sumber-soal, .sumber-soal * { font-style: italic !important; font-weight: 400 !important; }
+.sumber-soal { font-size: .74em !important; line-height: 1.35; opacity: .75; overflow-wrap: anywhere; word-break: break-word; }
+.sumber-soal * { font-size: inherit !important; }
+p:has(> .sumber-soal:only-child) { line-height: 1.35; margin-top: 0; margin-bottom: .15em; }
