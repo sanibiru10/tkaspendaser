@@ -80,7 +80,15 @@
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) segarkan(true); });
   window.addEventListener('focus', () => segarkan(false));
-  setInterval(() => segarkan(true), JEDA_CEK);
+  // v43z529: tidak menarik data selagi siswa diam; sentuhan pertama setelah diam langsung mengecek lagi.
+  const BATAS_DIAM = 180000;
+  let sentuhTerakhir = Date.now();
+  ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart'].forEach((ev) => document.addEventListener(ev, () => {
+    const diam = Date.now() - sentuhTerakhir >= BATAS_DIAM;
+    sentuhTerakhir = Date.now();
+    if (diam) segarkan(true);
+  }, { passive: true, capture: true }));
+  setInterval(() => { if (Date.now() - sentuhTerakhir < BATAS_DIAM) segarkan(true); }, JEDA_CEK);
   segarkan(false);
   window.MulaiSimulasi = { segarkan: () => segarkan(true), _status: () => ({ aktif, judul }) };
 })();

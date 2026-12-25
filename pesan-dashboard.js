@@ -14,7 +14,9 @@
    ============================================================================ */
 'use strict';
 (function () {
-  const JEDA = 8000, UMUR = 20000;
+  const JEDA = 8000, UMUR = 120000;
+  const JEDA_CEK = 300000, BATAS_DIAM = 180000;   // v43z529: cek ulang 5 menit (dulu 30 detik); berhenti bila siswa diam 3 menit
+  let sentuhTerakhir = Date.now();
   const H = { uid: null, ujian: [], semuaSelesai: false, ok: false, waktu: 0, minta: false };
   let timer = null, idx = 0, tahan = false, manual = false, raf = 0;
 
@@ -184,8 +186,9 @@
   document.addEventListener('focusin', (e) => { if (dalam(e)) tahan = true; });
   document.addEventListener('focusout', (e) => { if (dalam(e)) tahan = false; });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { H.waktu = 0; jadwal(); } });
-  // guru bisa membuka simulasi saat siswa sedang di dashboard -> cek ulang tiap 30 detik (hanya bila banner tampil & tab terlihat)
-  setInterval(() => { if (!document.hidden && document.querySelector('#sw-isi .sw-hero > p.pdp-wrap')) { H.waktu = 0; jadwal(); } }, 30000);
+  // v43z529: cek ulang berkala hanya bila banner tampil, tab terlihat, dan siswa masih aktif
+  ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart'].forEach((ev) => document.addEventListener(ev, () => { sentuhTerakhir = Date.now(); }, { passive: true, capture: true }));
+  setInterval(() => { if (!document.hidden && Date.now() - sentuhTerakhir < BATAS_DIAM && document.querySelector('#sw-isi .sw-hero > p.pdp-wrap')) { H.waktu = 0; jadwal(); } }, JEDA_CEK);
 
   // Portal Siswa menggambar ulang #sw-isi setiap pindah menu / data selesai dimuat
   const isi = document.getElementById('sw-isi');
