@@ -7325,6 +7325,33 @@ const Guru = {
   },
 
   // ---------------- UJIAN ----------------
+  // v43z534: cari, filter status, dan urutan kartu ujian (hanya tampilan).
+  saringUjian_() {
+    const wadah = document.querySelector('#daftar-ujian .uj-daftar');
+    const info = document.getElementById('info-daftar-ujian');
+    if (!wadah) { if (info) info.textContent = ''; return; }
+    const list = state.guru.ujianList || [];
+    const q = normCari_(document.getElementById('cari-daftar-ujian')?.value);
+    const status = document.getElementById('status-daftar-ujian')?.value || '';
+    const urut = document.getElementById('urut-daftar-ujian')?.value || '';
+    const kartu = [...wadah.querySelectorAll(':scope > .uj-kartu')];
+    kartu.forEach((el, i) => { if (el.dataset.i === undefined) el.dataset.i = i; });
+    const u = el => list[el.dataset.i] || {};
+    const waktu = el => Date.parse(u(el).mulai) || null;
+    kartu.sort((a, b) => {
+      if (urut === 'judul') return String(u(a).judul).localeCompare(String(u(b).judul), 'id', { numeric: true });
+      if (urut) { const x = waktu(a), y = waktu(b); return (x === null) - (y === null) || (urut === 'baru' ? y - x : x - y); }
+      return a.dataset.i - b.dataset.i;
+    });
+    let n = 0;
+    kartu.forEach(el => {
+      const ya = (!q || normCari_(u(el).judul).includes(q)) && (!status || statusUjian_(u(el)) === status);
+      el.style.display = ya ? '' : 'none'; if (ya) n++;
+      wadah.appendChild(el);
+    });
+    if (info) info.textContent = `Menampilkan ${n} dari ${kartu.length} ujian`;
+  },
+
   async muatDaftarUjian() {
     const res = await api('getDaftarUjian', { guruId: state.user.id });
     const cont = document.getElementById('daftar-ujian');
@@ -7400,6 +7427,7 @@ const Guru = {
           </div>
         </article>`;
       }).join('') + `</div>`;
+    Guru.saringUjian_();
   },
 
   // Aktifkan / nonaktifkan fitur anti curang untuk SATU ujian (tidak mempengaruhi ujian lain).
@@ -7657,8 +7685,47 @@ const Guru = {
     const saringBlokir = !!document.getElementById('blokir-rekap')?.checked;
     const hasil = document.getElementById('status-rekap')?.value || ''; // '' | 'lulus' | 'remedial'
     const saringCepat = !!document.getElementById('cepat-rekap')?.checked;
-    return (state.guru._rekapAktif || []).filter(r => cocokFilterSiswa_(r, 'kelas-rekap', 'cari-rekap') && (!saringBlokir || r.status === 'diblokir') && (!saringCepat || Guru.cepatBermasalah_(r))
-      && (!hasil || (hasil.indexOf('kat:') === 0 ? kategoriNilai_(r.nilai).kode === hasil.slice(4) : (hasil === 'lulus') === (String(r.lulus) === 'true'))));
+    const hari = Number(document.getElementById('waktu-rekap')?.value || 0); // v43z533
+    const langgar = document.getElementById('pelanggaran-rekap')?.value || '';
+    const tglWita = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' });
+    const batas = hari ? tglWita(Date.now() - (hari - 1) * 86400000) : '';
+    const data = (state.guru._rekapAktif || []).filter(r => cocokFilterSiswa_(r, 'kelas-rekap', 'cari-rekap') && (!saringBlokir || r.status === 'diblokir') && (!saringCepat || Guru.cepatBermasalah_(r))
+      && (!hasil || (hasil.indexOf('kat:') === 0 ? kategoriNilai_(r.nilai).kode === hasil.slice(4) : (hasil === 'lulus') === (String(r.lulus) === 'true')))
+      && (!batas || (!isNaN(Date.parse(r.selesai)) && tglWita(r.selesai) >= batas))
+      && (!langgar || (Number(r.pelanggaran) > 0) === (langgar === 'ada')));
+    return Guru.urutkanRekap_(data, document.getElementById('urut-rekap')?.value || '');
+  },
+
+  // v43z535: urutan nilai survei hanya ditawarkan bila ujian punya survei.
+  aturOpsiSurvei_(ada) {
+    const sel = document.getElementById('urut-rekap');
+    if (!sel) return;
+    const lama = [...sel.options].filter(o => o.value.startsWith('survei-'));
+    if (ada && !lama.length) [['survei-turun', 'Nilai survei tertinggi'], ['survei-naik', 'Nilai survei terendah']].forEach(([v, t]) => sel.add(new Option(t, v)));
+    if (!ada && lama.length) { if (sel.value.startsWith('survei-')) sel.value = ''; lama.forEach(o => o.remove()); }
+  },
+
+  // v43z533: urutan tabel Rekap Nilai. Data kosong selalu di bawah; nilai sama diurutkan menurut nama.
+  urutkanRekap_(data, urut) {
+    if (!urut) return data;
+    const [kunci, arah] = urut.split('-');
+    const teks = (a, b) => String(a || '').localeCompare(String(b || ''), 'id', { numeric: true, sensitivity: 'base' });
+    const angka = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
+    const ambil = {
+      nilai: r => angka(r.nilai),
+      selesai: r => angka(Date.parse(r.selesai)),
+      durasi: r => hitungDurasiDetik_(r.mulai, r.selesai),
+      pelanggaran: r => Number(r.pelanggaran) || 0,
+      survei: r => { const x = typeof Survei !== 'undefined' && r.survei ? Survei.ringkasSurvei(r) : null; return x ? angka(x.nilai) : null; }
+    }[kunci];
+    const balik = arah === 'turun' ? -1 : 1;
+    return data.slice().sort((a, b) => {
+      if (kunci === 'nama') return balik * teks(a.nama, b.nama);
+      if (kunci === 'kelas') return teks(a.kelas, b.kelas) || teks(a.nama, b.nama);
+      const x = ambil(a), y = ambil(b);
+      if (x === null || y === null) return (x === null) - (y === null) || teks(a.nama, b.nama);
+      return balik * (x - y) || teks(a.nama, b.nama);
+    });
   },
 
   // Sel "Bukti Orak-Orik" di sebelah nilai: miniatur + jumlah foto (klik = galeri) atau status belum unggah.
@@ -7720,6 +7787,7 @@ const Guru = {
     if (semua.length === 0) { tampilkanInfoFilter_('kelas-rekap-info', 0, 0); cont.innerHTML = '<p class="subtitle">Belum ada siswa yang <strong>menyelesaikan</strong> ujian ini (siswa yang masih mengerjakan tidak dihitung di sini — lihat tab "Pemantauan Ujian" untuk yang sedang berlangsung).</p>'; return; }
     hanyaBlokir_('blokir-rekap', semua.filter(r => r.status === 'diblokir').length);
     hanyaBlokir_('cepat-rekap', semua.filter(r => Guru.cepatBermasalah_(r)).length);
+    Guru.aturOpsiSurvei_(!!state.guru._rekapSurveiJenis);
     const data = Guru.rekapTersaring_();
     const angka = data.map(r => Number(r.nilai)).filter(n => !isNaN(n) && n !== null);
     const rata = angka.length ? (angka.reduce((a, b) => a + b, 0) / angka.length) : null;
@@ -7727,7 +7795,7 @@ const Guru = {
     const hitungKat = { istimewa: 0, baik: 0, memadai: 0, kurang: 0 };
     data.forEach(r => { hitungKat[kategoriNilai_(r.nilai).kode]++; });
     tampilkanInfoFilter_('kelas-rekap-info', data.length, semua.length, (rata === null ? '' : 'rata-rata nilai ' + fmtNilai_(rata) + ' • ') + jmlLulus + ' lulus, ' + (data.length - jmlLulus) + ' remedial • Istimewa ' + hitungKat.istimewa + ', Baik ' + hitungKat.baik + ', Memadai ' + hitungKat.memadai + ', Kurang ' + hitungKat.kurang);
-    if (data.length === 0) { cont.innerHTML = '<p class="subtitle">Tidak ada siswa yang cocok dengan kelas/pencarian ini.</p>'; return; }
+    if (data.length === 0) { cont.innerHTML = '<p class="subtitle">Tidak ada siswa yang cocok dengan filter yang dipilih.</p>'; return; }
     const adaSurvei = !!state.guru._rekapSurveiJenis;
     const adaKolomBukti = !!state.guru._rekapBuktiMode || semua.some(r => Array.isArray(r.bukti) && r.bukti.length);
     const adaCepat = semua.some(r => r.cepat);
@@ -8160,7 +8228,7 @@ const Guru = {
   },
 
   hapusSemuaNilaiUjian() {
-    const disaring = filterAktif_('kelas-rekap', 'cari-rekap') || !!document.getElementById('blokir-rekap')?.checked || !!document.getElementById('cepat-rekap')?.checked || !!document.getElementById('status-rekap')?.value;
+    const disaring = filterAktif_('kelas-rekap', 'cari-rekap') || !!document.getElementById('blokir-rekap')?.checked || !!document.getElementById('cepat-rekap')?.checked || !!document.getElementById('status-rekap')?.value || !!document.getElementById('waktu-rekap')?.value || !!document.getElementById('pelanggaran-rekap')?.value;
     const ids = Guru.rekapTersaring_().map(r => r.sesiId).filter(Boolean);
     if (!ids.length) { toast('Belum ada nilai untuk dihapus.', 'error'); return; }
     const kelasDipilih = document.getElementById('kelas-rekap')?.value || '';
@@ -8188,7 +8256,8 @@ const Guru = {
     const judulUjian = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : 'Ujian';
     const kelasFilter = document.getElementById('kelas-rekap')?.value || '';
     const bersih = t => String(t).replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 60);
-    const urut = (arr, denganUjian) => [...arr].sort((a, b) =>
+    // v43z536: bila guru memilih urutan di layar, Excel satu ujian mengikutinya (tidak diurutkan ulang).
+    const urut = (arr, denganUjian) => !denganUjian && document.getElementById('urut-rekap')?.value ? [...arr] : [...arr].sort((a, b) =>
       (denganUjian ? String(a._ujian || '').localeCompare(String(b._ujian || ''), 'id', { numeric: true }) : 0) ||
       String(a.kelas || '').localeCompare(String(b.kelas || ''), 'id', { numeric: true }) ||
       String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
@@ -8269,9 +8338,15 @@ const Guru = {
     if (!semuaData || semuaData.length === 0) { toast('Tidak ada data untuk diunduh.', 'error'); return; }
 
     if (mode === 'semua') {
-      const { wb, jumlahKelas } = bukuPerKelas(semuaData, false, 'Semua Kelas');
-      XLSX.writeFile(wb, 'rekap-nilai-' + bersih(judulUjian) + '-semua-kelas.xlsx');
-      toast(`Rekap ${semuaData.length} siswa (${jumlahKelas} kelas) berhasil diunduh.`, 'success');
+      // v43z536: semua kelas, tetapi filter lain (cari, hasil, waktu, pelanggaran, dll.) dan urutan tetap diikuti
+      const elKelas = document.getElementById('kelas-rekap');
+      if (elKelas) elKelas.value = '';
+      let pilihan;
+      try { pilihan = Guru.rekapTersaring_(); } finally { if (elKelas) elKelas.value = kelasFilter; }
+      if (!pilihan.length) { toast('Tidak ada data yang cocok dengan filter untuk diunduh.', 'error'); return; }
+      const { wb, jumlahKelas } = bukuPerKelas(pilihan, false, 'Semua Kelas');
+      XLSX.writeFile(wb, 'rekap-nilai-' + bersih(judulUjian) + '-semua-kelas' + (pilihan.length < semuaData.length ? '-tersaring' : '') + '.xlsx');
+      toast(`Rekap ${pilihan.length} dari ${semuaData.length} siswa (${jumlahKelas} kelas) berhasil diunduh.`, 'success');
       return;
     }
 
@@ -8336,7 +8411,18 @@ const Guru = {
     });
     if (isiKelas === true) isiOpsiKelas_('kelas-log', kelasUnikDari_(semua));
     if (semua.length === 0) { tampilkanInfoFilter_('kelas-log-info', 0, 0); cont.innerHTML = '<p class="subtitle">Tidak ada pelanggaran tercatat.</p>'; return; }
-    const data = semua.filter(l => cocokFilterSiswa_(l, 'kelas-log', 'cari-log'));
+    // v43z534: pilihan jenis dibuat dari data, lalu saring dan urutkan
+    const elJenis = document.getElementById('jenis-log');
+    if (elJenis && isiKelas === true) {
+      const dipilih = elJenis.value, daftar = [...new Set(semua.map(l => String(l.jenis || '')))].filter(Boolean).sort();
+      elJenis.innerHTML = '<option value="">Semua Jenis</option>' + daftar.map(j => `<option value="${escapeHtml_(j)}">${labelPelanggaran(j)}</option>`).join('');
+      elJenis.value = daftar.includes(dipilih) ? dipilih : '';
+    }
+    const jenis = elJenis?.value || '', urut = document.getElementById('urut-log')?.value || '';
+    const data = semua.filter(l => cocokFilterSiswa_(l, 'kelas-log', 'cari-log') && (!jenis || String(l.jenis) === jenis));
+    const waktu = l => Date.parse(l.waktu) || 0;
+    if (urut) data.sort(urut === 'nama' ? (a, b) => String(a.nama).localeCompare(String(b.nama), 'id') || waktu(b) - waktu(a)
+      : (a, b) => urut === 'baru' ? waktu(b) - waktu(a) : waktu(a) - waktu(b));
     tampilkanInfoFilter_('kelas-log-info', new Set(data.map(l => l.siswa_id)).size, new Set(semua.map(l => l.siswa_id)).size, data.length + ' catatan');
     if (data.length === 0) { cont.innerHTML = '<p class="subtitle">Tidak ada pelanggaran yang cocok dengan kelas/pencarian ini.</p>'; return; }
     cont.innerHTML = `<table class="ledger"><thead><tr><th>Siswa</th><th>Kelas</th><th>Jenis Pelanggaran</th><th>Waktu</th><th></th></tr></thead><tbody>` +
@@ -8797,6 +8883,23 @@ const Guru = {
     return true;
   },
 
+  // v43z534: mengurutkan di tempat. Dipakai juga filter-pemantauan.js agar urutannya sama dengan baris tabel.
+  urutkanPemantauan_(data) {
+    const u = document.getElementById('urut-pemantauan')?.value || '';
+    if (!u) return data;
+    const teks = (a, b) => String(a || '').localeCompare(String(b || ''), 'id', { numeric: true, sensitivity: 'base' });
+    const sisa = s => s.status === 'berlangsung' ? Number(s.sisaDetik) || 0 : Infinity;
+    const banding = {
+      pelanggaran: (a, b) => (Number(b.pelanggaran) || 0) - (Number(a.pelanggaran) || 0),
+      sisa: (a, b) => sisa(a) === sisa(b) ? 0 : (sisa(a) < sisa(b) ? -1 : 1),
+      sedikit: (a, b) => (Number(a.terjawab) || 0) - (Number(b.terjawab) || 0),
+      banyak: (a, b) => (Number(b.terjawab) || 0) - (Number(a.terjawab) || 0),
+      nama: () => 0,
+      kelas: (a, b) => teks(a.kelas, b.kelas)
+    }[u];
+    return data.sort((a, b) => banding(a, b) || teks(a.nama, b.nama));
+  },
+
   renderTabelPemantauan() {
     const cont = document.getElementById('tabel-pemantauan');
     const semuaPemantauan = state.guru._pemantauanAktif || [];
@@ -8804,6 +8907,7 @@ const Guru = {
     if (semuaPemantauan.length === 0) { tampilkanInfoFilter_('kelas-pemantauan-info', 0, 0); cont.innerHTML = '<p class="subtitle">Belum ada siswa yang membuka ujian ini.</p>'; return; }
     const saringBlokirP = hanyaBlokir_('blokir-pemantauan', semuaPemantauan.filter(s => s.status === 'diblokir').length);
     const data = semuaPemantauan.filter(s => cocokFilterSiswa_(s, 'kelas-pemantauan', 'cari-pemantauan') && (!saringBlokirP || s.status === 'diblokir'));
+    Guru.urutkanPemantauan_(data); // v43z534
     tampilkanInfoFilter_('kelas-pemantauan-info', data.length, semuaPemantauan.length, data.filter(s => s.status === 'berlangsung').length + ' sedang mengerjakan');
     if (saringBlokirP && data.length === 0) { cont.innerHTML = '<p class="subtitle">Tidak ada siswa yang diblokir pada ujian ini.</p>'; return; }
     if (data.length === 0) { cont.innerHTML = '<p class="subtitle">Tidak ada siswa yang cocok dengan kelas/pencarian ini.</p>'; return; }

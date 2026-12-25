@@ -30,6 +30,7 @@
     bar.innerHTML = PILIHAN.map(([id, ikon, label, cocok]) => `<button type="button" data-fp="${id}" aria-pressed="${aktif === id}"><i class="fa-solid ${ikon}" aria-hidden="true"></i><span>${label}</span><b>${data.filter(cocok).length}</b></button>`).join('');
     const cek = document.getElementById('blokir-pemantauan');
     const tampil = data.filter((s) => !(cek && cek.checked) || s.status === 'diblokir'); // urutan sama dengan baris tabel
+    if (Guru.urutkanPemantauan_) Guru.urutkanPemantauan_(tampil);
     const baris = tabel.querySelectorAll('tbody tr');
     const cocok = PILIHAN.find((p) => p[0] === aktif)[3];
     let ada = 0;

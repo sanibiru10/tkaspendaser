@@ -182,7 +182,7 @@
       } else {                                           // "Lihat siswa": nyalakan filter & buang filter yang menyembunyikan mereka
         cek.checked = true;
         if (sembunyi) {
-          const dibuka = ['status-rekap', 'kelas-rekap', 'cari-rekap', 'blokir-rekap'].filter(kosongkanFilter_);
+          const dibuka = ['status-rekap', 'kelas-rekap', 'cari-rekap', 'blokir-rekap', 'waktu-rekap', 'pelanggaran-rekap'].filter(kosongkanFilter_);
           if (dibuka.length) { try { toast('Filter kelas/pencarian/hasil dikembalikan ke "Semua" agar siswa yang menunggu keputusan tampil.', 'info'); } catch (e) { /* abaikan */ } }
         }
       }

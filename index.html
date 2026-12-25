@@ -716,6 +716,7 @@
           <button class="accent" onclick="UI.bukaModalUjian()">+ Buat Ujian</button>
         </div>
 
+        <div class="filter-bar"><input type="search" id="cari-daftar-ujian" placeholder="🔍 Cari judul ujian..." oninput="Guru.saringUjian_()" autocomplete="off"><select id="status-daftar-ujian" onchange="Guru.saringUjian_()" title="Filter status" style="width:auto"><option value="">Semua Status</option><option value="berlangsung">Berlangsung</option><option value="terjadwal">Akan datang</option><option value="selesai">Selesai</option><option value="nonaktif">Nonaktif</option></select><select id="urut-daftar-ujian" onchange="Guru.saringUjian_()" title="Urutkan daftar" style="width:auto"><option value="">Urutan bawaan</option><option value="baru">Jadwal paling baru</option><option value="lama">Jadwal paling lama</option><option value="judul">Judul A → Z</option></select><span class="filter-info" id="info-daftar-ujian"></span></div>
         <div id="daftar-ujian">Memuat...</div>
       </div>
     </section>
@@ -733,8 +734,8 @@
         <div class="toolbar">
           <select id="pilih-ujian-rekap" onchange="Guru.muatRekap()" style="max-width:320px"></select>
           <button type="button" class="secondary btn-segarkan" title="Ambil data terbaru tanpa mengubah pilihan ujian &amp; kelas" onclick="Guru.segarkan('tab-rekap', this)"><i class="fa-solid fa-rotate"></i> Segarkan</button><span class="segar-info" id="segar-info-tab-rekap" aria-live="polite"></span>
-          <button class="secondary" onclick="Guru.unduhRekapCSV()" title="Unduh nilai sesuai Filter Kelas & pencarian yang sedang tampil (pilih satu kelas = nilai kelas itu saja)">⬇ Unduh (sesuai filter)</button>
-          <button class="secondary" onclick="Guru.unduhRekapCSV('semua')" title="Unduh nilai SEMUA kelas pada ujian ini: 1 sheet gabungan + 1 sheet per kelas">⬇ Semua Kelas</button>
+          <button class="secondary" onclick="Guru.unduhRekapCSV()" title="Unduh nilai sesuai filter dan urutan yang sedang tampil (pilih satu kelas = nilai kelas itu saja)">⬇ Unduh (sesuai filter)</button>
+          <button class="secondary" onclick="Guru.unduhRekapCSV('semua')" title="Unduh nilai semua kelas pada ujian ini sesuai filter lain dan urutan yang dipilih: 1 sheet gabungan + 1 sheet per kelas">⬇ Semua Kelas</button>
           <button class="secondary" onclick="Guru.unduhEvaluasiSalah()" title="Unduh Excel evaluasi: ringkasan benar/salah per siswa + daftar soal yang salah beserta jawaban siswa & kunci (mengikuti filter yang tampil)">⬇ Evaluasi Jawaban Salah</button>
           <button class="secondary" onclick="Guru.cetakDetailKelas()" title="Cetak / simpan PDF detail jawaban seluruh siswa yang tampil (pilih Filter Kelas dulu untuk satu kelas): halaman 1 daftar nama, lalu tiap siswa satu bagian berisi soal yang salah">🖨 Cetak Detail Kelas (PDF)</button>
           <button class="secondary" onclick="Guru.unduhRekapCSV('semuaUjian')" title="Unduh nilai dari SEMUA ujian sekaligus (mengikuti Filter Kelas): 1 sheet gabungan + 1 sheet per kelas">⬇ Semua Ujian</button>
@@ -744,6 +745,7 @@
         </div>
         <div class="filter-bar">
           <input type="search" id="cari-rekap" placeholder="🔍 Cari nama siswa..." oninput="Guru.renderTabelRekap_()" autocomplete="off"><label class="filter-cek" id="lbl-blokir-rekap" title="Tampilkan hanya yang diblokir"><input type="checkbox" id="blokir-rekap" onchange="Guru.renderTabelRekap_()"> 🚫 Diblokir saja <span id="blokir-rekap-jml"></span></label><label class="filter-cek" id="lbl-cepat-rekap" title="Tampilkan hanya siswa yang menjawab terlalu cepat / sempat diperingatkan"><input type="checkbox" id="cepat-rekap" onchange="Guru.renderTabelRekap_()"> ⚡ Terlalu cepat saja <span id="cepat-rekap-jml"></span></label><select id="status-rekap" onchange="Guru.renderTabelRekap_()" title="Filter hasil: lulus/remedial atau kategori nilai" style="width:auto"><option value="">Semua Hasil</option><option value="lulus">✅ Lulus</option><option value="remedial">🔁 Remedial</option><option value="kat:istimewa">🏅 Istimewa (≥ 95)</option><option value="kat:baik">👍 Baik (≥ 76,67)</option><option value="kat:memadai">➖ Memadai (50 – 76,66)</option><option value="kat:kurang">⚠️ Kurang (&lt; 50)</option></select>
+          <select id="urut-rekap" onchange="Guru.renderTabelRekap_()" title="Urutkan tabel" style="width:auto"><option value="">Urutan bawaan</option><option value="nilai-turun">Nilai tertinggi → terendah</option><option value="nilai-naik">Nilai terendah → tertinggi</option><option value="selesai-turun">Selesai paling baru → lama</option><option value="selesai-naik">Selesai paling lama → baru</option><option value="durasi-naik">Durasi tercepat → terlama</option><option value="durasi-turun">Durasi terlama → tercepat</option><option value="nama-naik">Nama A → Z</option><option value="nama-turun">Nama Z → A</option><option value="kelas-naik">Kelas, lalu nama</option><option value="pelanggaran-turun">Pelanggaran terbanyak</option><option value="survei-turun">Nilai survei tertinggi</option><option value="survei-naik">Nilai survei terendah</option></select><select id="waktu-rekap" onchange="Guru.renderTabelRekap_()" title="Filter waktu selesai" style="width:auto"><option value="">Semua Waktu</option><option value="1">Selesai hari ini</option><option value="2">Hari ini & kemarin</option><option value="7">7 hari terakhir</option><option value="30">30 hari terakhir</option></select><select id="pelanggaran-rekap" onchange="Guru.renderTabelRekap_()" title="Filter pelanggaran" style="width:auto"><option value="">Semua Pelanggaran</option><option value="ada">Ada pelanggaran</option><option value="nol">Tanpa pelanggaran</option></select>
           <select id="kelas-rekap" onchange="Guru.renderTabelRekap_()" title="Filter per kelas"><option value="">Semua Kelas</option></select>
           <span class="filter-info" id="kelas-rekap-info"></span>
         </div>
@@ -1272,6 +1274,7 @@
         <div class="filter-bar">
           <input type="search" id="cari-log" placeholder="🔍 Cari nama siswa..." oninput="Guru.renderLogPelanggaran_()" autocomplete="off">
           <select id="kelas-log" onchange="Guru.renderLogPelanggaran_()" title="Filter per kelas"><option value="">Semua Kelas</option></select>
+          <select id="jenis-log" onchange="Guru.renderLogPelanggaran_()" title="Filter jenis pelanggaran" style="width:auto"><option value="">Semua Jenis</option></select><select id="urut-log" onchange="Guru.renderLogPelanggaran_()" title="Urutkan tabel" style="width:auto"><option value="">Urutan bawaan</option><option value="baru">Waktu paling baru</option><option value="lama">Waktu paling lama</option><option value="nama">Nama A → Z</option></select>
           <span class="filter-info" id="kelas-log-info"></span>
         </div>
         <div id="tabel-log">Pilih ujian terlebih dahulu.</div>
@@ -1307,6 +1310,7 @@
         <div class="filter-bar">
           <span class="fs-cari"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" id="cari-pemantauan" placeholder="Cari nama siswa..." oninput="Guru.renderTabelPemantauan()" autocomplete="off"></span><label class="filter-cek" id="lbl-blokir-pemantauan" title="Tampilkan hanya yang diblokir"><input type="checkbox" id="blokir-pemantauan" onchange="Guru.renderTabelPemantauan()"> <i class="fa-solid fa-ban" aria-hidden="true"></i> Diblokir saja <span id="blokir-pemantauan-jml"></span></label>
           <span class="fs-pilih"><i class="fs-ik fs-ik-emas fa-solid fa-school" aria-hidden="true"></i><select id="kelas-pemantauan" onchange="Guru.renderTabelPemantauan()" title="Filter per kelas"><option value="">Semua Kelas</option></select></span>
+          <select id="urut-pemantauan" onchange="Guru.renderTabelPemantauan()" title="Urutkan tabel" style="width:auto"><option value="">Urutan bawaan</option><option value="pelanggaran">Pelanggaran terbanyak</option><option value="sisa">Sisa waktu paling sedikit</option><option value="sedikit">Soal terjawab paling sedikit</option><option value="banyak">Soal terjawab paling banyak</option><option value="nama">Nama A → Z</option><option value="kelas">Kelas, lalu nama</option></select>
           <span class="filter-info" id="kelas-pemantauan-info"></span>
         </div>
         <div id="tabel-pemantauan">Pilih ujian terlebih dahulu.</div>
@@ -2510,8 +2514,8 @@
 </div>
 
 <script src="config.js"></script>
-<script src="app.js?v=196-528"></script>
-<script src="filter-pemantauan.js?v=1"></script>
+<script src="app.js?v=196-536"></script>
+<script src="filter-pemantauan.js?v=2"></script>
 <script src="filter-siswa-mewah.js?v=5"></script>
 <script src="filter-semua-mewah.js?v=2"></script>
 <script src="anbk.js?v=79-506"></script>
