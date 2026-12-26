@@ -272,18 +272,22 @@ const Leaderboard = (function () {
   // ---------------- foto profil / karakter siswa (untuk podium) ----------------
   // Memakai aksi yang sudah ada (getDaftarSiswa) -> tanpa perubahan Code.gs. Tiap siswa: foto (data URL),
   // atau karakter pilihannya ('kar:...'), atau kosong (=> karakter bawaan sama seperti di akun siswa).
-  const F = { peta: {}, nama: {}, dimuat: false, tunggu: null, tanda: '', gagal: 0, info: false };
+  const F = { peta: {}, nama: {}, dimuat: false, tunggu: null, tanda: '', gagal: 0, info: false, ada: {}, waktu: {}, antri: new Set(), jalan: false };
   async function ambilFoto_() {
-    const r = await api('getDaftarSiswa', { guruId: state.user.id });
+    // v43z562: daftar tanpa isi foto (hemat egress); foto diminta hanya untuk siswa yang tampil di podium.
+    const r = await api('getDaftarSiswa', { guruId: state.user.id, tanpaFoto: true, podium: true });
     if (!r || !r.ok || !Array.isArray(r.data)) throw new Error('gagal');
-    const peta = {}, nama = {}; let tanda = String(r.data.length);
+    const peta = {}, nama = {}, ada = {}, waktu = {}; let tanda = String(r.data.length);
     r.data.forEach(x => {
-      const f = String(x.foto || ''); peta[String(x.id)] = f;
+      const id = String(x.id), w = String(x.fotoWaktu || '');
+      // foto yang sudah dimiliki dipakai lagi selama waktunya sama
+      const f = String(x.foto || (x.fotoAda && F.waktu[id] === w && F.peta[id]) || '');
+      peta[id] = f; waktu[id] = w; ada[id] = !!(f || x.fotoAda);
       nama[norm(x.nama) + '|' + norm(x.kelas)] = String(x.id);
-      tanda += '|' + f.length + f.slice(-12);
+      tanda += '|' + (ada[id] ? 1 : 0) + w + String(x.foto || '').slice(-12);
     });
     const berubah = tanda !== F.tanda;
-    F.peta = peta; F.nama = nama; F.tanda = tanda; F.dimuat = true; F.gagal = 0; F.info = false;
+    F.peta = peta; F.nama = nama; F.ada = ada; F.waktu = waktu; F.tanda = tanda; F.dimuat = true; F.gagal = 0; F.info = false;
     return berubah;
   }
   // Mengembalikan Promise<boolean> = "ada perubahan data foto". Tidak pernah melempar galat.
@@ -309,6 +313,32 @@ const Leaderboard = (function () {
       w.classList.remove('lb-av-foto'); w.textContent = w.getAttribute('data-ini') || '?';
     } catch (e) { }
   }
+  // v43z562: ambil foto podium yang belum dimiliki, lalu pasang ke lingkaran yang sedang menunggu.
+  function antriFoto_(sid) {
+    F.antri.add(sid);
+    if (!F.jalan) { F.jalan = true; setTimeout(tarikFoto_, 50); }
+  }
+  async function tarikFoto_() {
+    const ids = [...F.antri].slice(0, 30);
+    let ok = false;
+    try {
+      const r = await api('getFotoSiswa', { guruId: state.user.id, ids, _senyap: true });
+      if (r && r.ok && r.data) {
+        ok = true;
+        ids.forEach(id => { const d = r.data[id]; F.peta[id] = (d && d.f) || ''; F.ada[id] = !!F.peta[id]; });
+        document.querySelectorAll('.lb-pod-av [data-fid]').forEach(el => {
+          const sid = el.getAttribute('data-fid'), w = el.closest('.lb-pod-av');
+          if (!ids.includes(sid)) return;
+          const n = w.closest('.lb-pod').querySelector('.lb-pod-nama');
+          const av = avatarSiswa({ id: 'id:' + sid, nama: n ? n.textContent : '' });
+          w.innerHTML = av.html; if (av.cls) w.classList.add('lb-av-foto');
+        });
+      }
+    } catch (e) { /* gagal: podium tetap inisial, dicoba lagi pada tampilan berikutnya */ }
+    ids.forEach(id => F.antri.delete(id));
+    F.jalan = false;
+    if (ok && F.antri.size) antriFoto_([...F.antri][0]);
+  }
   // Mengembalikan { html, cls, ini } untuk isi lingkaran avatar podium.
   function avatarSiswa(r) {
     const ini = inisial(r.nama);
@@ -318,6 +348,7 @@ const Leaderboard = (function () {
     const kid = String(r.id || '');
     const sid = kid.indexOf('id:') === 0 ? kid.slice(3) : (F.nama[norm(r.nama) + '|' + norm(r.kelas)] || '');
     const f = (sid && F.peta[sid]) || '';
+    if (!f && sid && F.ada[sid]) { antriFoto_(sid); return { html: `<span data-fid="${esc(sid)}">${esc(ini)}</span>`, cls: '', ini }; }
     const kar = f.slice(0, 4) === 'kar:';
     try {
       let h = FP.avatarHtml(r.nama, kar ? '' : f, 'fp-live', sid || r.nama, kar ? f : '');
