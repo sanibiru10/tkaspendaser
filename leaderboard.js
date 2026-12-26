@@ -597,6 +597,8 @@ const Leaderboard = (function () {
   function render() {
     const hero = $('lb-hero'), stats = $('lb-stats'), pod = $('lb-podium'), tab = $('lb-tabel');
     if (!tab) return;
+    const akar = tab.closest('.lb-root');
+    if (akar && akar.dataset.lbtKunci) { akar.dataset.lbtTunda = '1'; return; }
     const g = kelompok();
     if (S.tes !== 'semua' && !g.tesList.some(t => t.key === S.tes)) S.tes = 'semua';
     const chipsTes = $('lb-chips-tes'), chipsKelas = $('lb-chips-kelas');

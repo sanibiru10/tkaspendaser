@@ -317,6 +317,8 @@ const LeaderboardSurvei = (function () {
   function render() {
     const hero = $('ls-hero'), stats = $('ls-stats'), pod = $('ls-podium'), tab = $('ls-tabel');
     if (!tab) return;
+    const akar = tab.closest('.lb-root');
+    if (akar && akar.dataset.lbtKunci) { akar.dataset.lbtTunda = '1'; return; }
     const g = kelompok();
     if (S.tes !== 'semua' && !g.tesList.some(t => t.key === S.tes)) S.tes = 'semua';
     const chipsTes = $('ls-chips-tes'), chipsKelas = $('ls-chips-kelas');

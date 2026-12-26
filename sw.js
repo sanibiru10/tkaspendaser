@@ -8,7 +8,7 @@
      supaya soal, nilai, dan jawaban ujian selalu langsung dari server.
    Setelah mengganti file aplikasi, naikkan angka VERSI di bawah ini.
    ============================================================================ */
-const VERSI = 'spendaser-v2-hp592';
+const VERSI = 'spendaser-v2-hp594';
 const CACHE_APP = VERSI + '-app';
 const CACHE_CDN = VERSI + '-cdn';
 
@@ -62,8 +62,19 @@ async function jaringanDulu(req, namaCache) {
 
 async function cacheDulu(req, namaCache) {
   const cache = await caches.open(namaCache);
-  const hit = await cache.match(req);
-  const ambil = fetch(req).then((res) => { if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone()); return res; }).catch(() => null);
+  let hit = await cache.match(req, { ignoreVary: true });
+  // salinan tanpa CORS (opaque) tidak bisa dibaca oleh permintaan CORS (unduh gambar Leaderboard)
+  if (hit && hit.type === 'opaque' && req.mode === 'cors') hit = undefined;
+  const ambil = (async () => {
+    let res = null;
+    // lembar gaya & huruf diminta dengan CORS agar salinannya bisa dipakai kedua jenis permintaan, juga saat offline
+    if (req.mode === 'no-cors') {
+      try { res = await fetch(req.url, { mode: 'cors', credentials: 'omit' }); if (!res.ok) res = null; } catch (e) { res = null; }
+    }
+    if (!res) res = await fetch(req);
+    if (res.ok || (res.type === 'opaque' && !hit)) cache.put(req, res.clone());
+    return res;
+  })().catch(() => null);
   return hit || (await ambil) || Response.error();
 }
 

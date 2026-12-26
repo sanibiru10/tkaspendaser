@@ -842,17 +842,19 @@ ${R} .lbt-baris{display:flex;align-items:center;justify-content:space-between;ga
     tutup.type = 'button'; tutup.className = 'lbt-tutup'; tutup.textContent = 'Tutup (Esc)';
     sec.classList.add('lbt-penuh'); sec.appendChild(tutup);
     const pas = () => {
+      if (sedangPotret && sec.classList.contains('lbt-potret')) return;
       isi.forEach(e => { e.style.zoom = 1; });
       const tinggi = isi.reduce((n, e) => n + e.getBoundingClientRect().height, 0) + 40;
       isi.forEach(e => { e.style.zoom = Math.min(1, window.innerHeight / tinggi); });
       sec.scrollTop = 0;
     };
-    const selesai = () => {
+    const selesai = paksa => {
+      if (sedangPotret && paksa !== true) return;
       sec.classList.remove('lbt-penuh'); tutup.remove(); isi.forEach(e => { e.style.zoom = ''; });
       document.removeEventListener('keydown', esc); window.removeEventListener('resize', pas);
     };
     const esc = e => { if (e.key === 'Escape') selesai(); };
-    tutup.onclick = selesai; document.addEventListener('keydown', esc); window.addEventListener('resize', pas);
+    tutup.onclick = () => selesai(); sec._tutupLayar = selesai; document.addEventListener('keydown', esc); window.addEventListener('resize', pas);
     pas(); tutup.focus();
   }
 
@@ -865,22 +867,73 @@ ${R} .lbt-baris{display:flex;align-items:center;justify-content:space-between;ga
   async function cssHuruf(sec) {
     const nama = f => f.split(',')[0].replace(/["']/g, '').trim().toLowerCase(), dipakai = new Set();
     [sec, ...sec.querySelectorAll('*')].forEach(e => ['', '::before', '::after'].forEach(p => dipakai.add(nama(getComputedStyle(e, p).fontFamily))));
-    const keData = async u => { const b = await (await fetch(u)).blob(); return new Promise((ok, gagal) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = gagal; r.readAsDataURL(b); }); };
+    // v43z593: sw.js bisa menyimpan salinan tanpa CORS yang tidak bisa dibaca; salinan itu dibuang lalu diambil ulang
+    let gagalHuruf = false;
+    const ambil = async u => {
+      try { const r = await fetch(u); if (r.ok) return r; } catch (e) { }
+      // saat offline salinan cache jangan dibuang
+      if (navigator.onLine) try { for (const k of await caches.keys()) await (await caches.open(k)).delete(u); } catch (e) { }
+      const r = await fetch(u);
+      if (!r.ok) throw new Error('huruf tidak terambil');
+      return r;
+    };
+    const keData = async u => { const b = await (await ambil(u)).blob(); return new Promise((ok, gagal) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = gagal; r.readAsDataURL(b); }); };
     // lembar gaya yang dipasang lewat <link> maupun @import (style.css)
     const impor = [...document.styleSheets].flatMap(s => { try { return [...s.cssRules].filter(r => r.href).map(r => r.href); } catch (e) { return []; } });
     const alamat = [...new Set([...[...document.querySelectorAll('link[rel="stylesheet"]')].map(l => l.href), ...impor].filter(h => /fonts\.googleapis\.com|font-awesome/.test(h)))];
     const blok = await Promise.all(alamat.map(async h => {
       try {
-        const semua = (await (await fetch(h)).text()).match(/@font-face\s*{[^}]*}/g) || [];
+        const semua = (await (await ambil(h)).text()).match(/@font-face\s*{[^}]*}/g) || [];
         return Promise.all(semua.filter(b => dipakai.has(nama((/font-family:\s*([^;}]+)/.exec(b) || ['', ''])[1])) && !/unicode-range:(?!\s*U\+0(000|100)\b)/i.test(b)).map(async b => {
           const u = /url\((['"]?)([^'")]+)\1\)/.exec(b);
-          try { return u ? b.replace(/src:[^;}]+(;\s*src:[^;}]+)*/, `src:url("${await keData(new URL(u[2], h).href)}")`) : ''; } catch (e) { return ''; }
+          try { return u ? b.replace(/src:[^;}]+(;\s*src:[^;}]+)*/, `src:url("${await keData(new URL(u[2], h).href)}")`) : ''; } catch (e) { gagalHuruf = true; return ''; }
         }));
-      } catch (e) { return []; }
+      } catch (e) { gagalHuruf = true; return []; }
     }));
-    return [...new Set(blok.flat())].join('\n');
+    return { css: [...new Set(blok.flat())].join('\n'), gagal: gagalHuruf };
   }
   let sedangPotret = false;
+  // v43z593: pop up proses unduh, menutup layar supaya tampilan tidak tersentuh selagi gambar dibuat
+  function popupUnduh() {
+    const el = document.createElement('div');
+    el.className = 'lbt-proses';
+    el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Proses unduh gambar');
+    el.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,10,24,.96)';
+    el.innerHTML = `<div tabindex="-1" style="width:min(380px,100%);box-sizing:border-box;padding:28px 24px;text-align:center;border-radius:22px;border:1px solid #e6c875;background:#141a33;color:#f8f1de;box-shadow:0 24px 60px rgba(0,0,0,.6),inset 0 0 0 4px #141a33,inset 0 0 0 5px rgba(230,200,117,.35);font-family:Poppins,sans-serif">
+      <div aria-hidden="true" style="font-size:42px;line-height:1">🏆</div>
+      <b style="display:block;margin:12px 0 6px;font:700 22px/1.3 'Playfair Display',Georgia,serif;color:#f6dc94">Mengunduh gambar</b>
+      <div role="status" style="min-height:3em;font-size:14px;line-height:1.5"></div>
+      <div style="height:8px;margin:14px 0;border-radius:99px;background:#2a335c;overflow:hidden"><i style="display:block;width:40%;height:100%;border-radius:99px;background:linear-gradient(90deg,#cfa84a,#f8e3a3)"></i></div>
+      <small style="display:block;font-size:12px;color:#cfc9de">Mohon tunggu, jangan tutup halaman ini.</small>
+      <button type="button" style="margin:14px auto 0;width:auto;padding:8px 26px;border-radius:999px;border:1px solid #e6c875;background:transparent;color:#f6dc94;font:600 13px Poppins,sans-serif;cursor:pointer">Batal</button></div>`;
+    const batang = el.querySelector('i'), teks = el.querySelector('[role="status"]'), kecil = el.querySelector('small');
+    const tombolBatal = el.querySelector('button');
+    let gagalkan, dibatalkan = null;
+    const batal = new Promise((_, tolak) => { gagalkan = alasan => { dibatalkan = dibatalkan || alasan; tolak(new Error(alasan)); }; });
+    batal.catch(() => { });
+    tombolBatal.onclick = () => gagalkan('batal');
+    const batasWaktu = setTimeout(() => gagalkan('lama'), 180000);
+    const blok = e => {
+      if (!['Escape', 'Enter', ' ', 'Tab'].includes(e.key) || (e.target === tombolBatal && (e.key === 'Enter' || e.key === ' '))) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (e.key === 'Tab') tombolBatal.focus();
+    };
+    window.addEventListener('keydown', blok, true);
+    document.body.appendChild(el);
+    el.firstElementChild.focus();
+    // gerak memakai transform supaya tetap berjalan walau peramban sedang sibuk menggambar
+    const gerak = batang.animate?.([{ transform: 'translateX(-100%)' }, { transform: 'translateX(250%)' }], { duration: 1200, iterations: Infinity });
+    const tutup = () => { clearTimeout(batasWaktu); window.removeEventListener('keydown', blok, true); el.remove(); };
+    return {
+      // setiap pekerjaan ditunggu lewat sini, sehingga Batal / batas waktu langsung menghentikan alurnya
+      tunggu: p => Promise.race([p, batal]),
+      get dibatalkan() { return dibatalkan; },
+      // jeda singkat agar tulisan sempat tampil sebelum pekerjaan berat dimulai
+      tahap: t => { teks.textContent = t; return new Promise(r => setTimeout(r, 120)); },
+      selesai: (t, lama) => { clearTimeout(batasWaktu); tombolBatal.remove(); gerak?.cancel(); batang.style.width = '100%'; teks.textContent = t; kecil.textContent = ''; setTimeout(tutup, lama); },
+      tutup
+    };
+  }
   // v43z566: bentuk '' = persis layar, 'lebar' / 'tegak' / 'status' (v43z568) = poster 10 besar dengan tema yang sama seperti di layar.
   function pasangPoster(sec, bentuk, warna) {
     const survei = sec.id === 'tab-lb-survei', M = survei ? window.LeaderboardSurvei : window.Leaderboard, h = M._S.hasil;
@@ -925,20 +978,22 @@ ${R} .lbt-baris{display:flex;align-items:center;justify-content:space-between;ga
   async function potretLayar(sec, bentuk, tombol) {
     if (sedangPotret) return;
     sedangPotret = true;
-    let lepas = null;
+    let lepas = null, hasil = null;
+    const popup = popupUnduh();
     // poster selalu berisi 10 besar, walau kotak cari sedang terisi
     const M = sec.id === 'tab-lb-survei' ? window.LeaderboardSurvei : window.Leaderboard;
     const cari = bentuk ? sec.querySelector('input[type="search"]') : null, kata = cari ? cari.value : '';
     if (kata) { cari.value = ''; M.render(); }
+    sec.dataset.lbtKunci = '1'; // gambar ulang tabel (mis. foto baru termuat) ditunda sampai selesai
     const diam = document.createElement('style');
     diam.textContent = '.lbt-potret, .lbt-potret *, .lbt-potret *::before, .lbt-potret *::after{animation:none!important;transition:none!important}.lbt-potret .lb-pod-kelas{white-space:nowrap!important}';
     try {
-      await muatPemotret();
+      await popup.tunggu(popup.tahap('Menata tampilan…'));
+      await popup.tunggu(muatPemotret());
       satuLayar(sec);
       if (!sec.classList.contains('lbt-penuh')) return;
       if (bentuk) lepas = pasangPoster(sec, bentuk, getComputedStyle(tombol).backgroundColor);
       else lepas = rapatkan(sec);
-      toast('Menyiapkan gambar HD…');
       document.head.appendChild(diam); sec.classList.add('lbt-potret');
       // pemandangan dilukis ulang 3x lebih tajam khusus untuk gambar
       const d = sec.dataset, url = (...a) => `url(${lukis(...a)})`;
@@ -946,8 +1001,8 @@ ${R} .lbt-baris{display:flex;align-items:center;justify-content:space-between;ga
       if (ALAM.some(a => a[0] === d.tb)) { sec.style.setProperty('--alamP', url(d.tb, 1200, 620, 4, false, 3)); sec.style.setProperty('--alamL', url(d.tb, 1200, 620, 4, true, 3)); }
       const isi = [...sec.children].filter(e => e.offsetParent !== null && !e.matches('.lbt, .lbt-tutup') && getComputedStyle(e).position !== 'fixed');
       isi.forEach(e => { e.style.zoom = 1; });
-      await document.fonts.ready;
-      await new Promise(r => setTimeout(r, 150));
+      await popup.tunggu(document.fonts.ready);
+      await popup.tunggu(new Promise(r => setTimeout(r, 150)));
       // v43z568: Status WA harus tepat 9:16. Bila isinya lebih tinggi, bidangnya dilebarkan sebanding.
       const status = bentuk === 'status';
       if (status) for (let i = 0; i < 4; i++) {
@@ -959,26 +1014,39 @@ ${R} .lbt-baris{display:flex;align-items:center;justify-content:space-between;ga
       const lebar = sec.clientWidth, tinggi = status ? Math.round(lebar * 16 / 9) : Math.ceil(Math.max(...isi.map(e => e.getBoundingClientRect().bottom)) - sec.getBoundingClientRect().top + sec.scrollTop) + 14;
       const skala = status ? 1080 / lebar : !bentuk ? Math.min(2160 / lebar, Math.sqrt(16e6 / (lebar * tinggi))) : Math.min(6, (bentuk === 'tegak' ? 2400 : 3840) / lebar, Math.sqrt(16e6 / (lebar * tinggi)));
       const latar = getComputedStyle(sec).backgroundColor;
-      const huruf = await cssHuruf(sec);
-      const blob = await window.modernScreenshot.domToBlob(sec, {
-        font: huruf ? { cssText: huruf } : {},
+      await popup.tunggu(popup.tahap('Memuat huruf dan ikon…'));
+      const huruf = await popup.tunggu(cssHuruf(sec));
+      await popup.tunggu(popup.tahap('Membuat gambar HD… bisa memakan waktu beberapa puluh detik.'));
+      const blob = await popup.tunggu(window.modernScreenshot.domToBlob(sec, {
+        font: huruf.css ? { cssText: huruf.css } : {},
         // variabel CSS (--alam1 dst. berisi gambar pemandangan beberapa MB) tidak disalin ke tiap elemen: memori habis, tab mati
         includeStyleProperties: [...getComputedStyle(sec)].filter(n => !n.startsWith('--')),
         width: lebar, height: tinggi, scale: skala, backgroundColor: /, 0\)$/.test(latar) ? '#ffffff' : latar,
         style: { position: 'static', inset: 'auto', width: lebar + 'px', height: tinggi + 'px', overflow: 'hidden', margin: '0' },
         filter: n => !(n.classList && ['lbt', 'lbt-tutup', 'lbt-lewat', 'lbt-lewat-kolom'].some(k => n.classList.contains(k)))
-      });
+      }));
+      if (popup.dibatalkan) throw new Error(popup.dibatalkan);
+      // jangan menyimpan gambar bila papan peringkat sempat berpindah halaman
+      if (!sec.getClientRects().length) throw new Error('tampilan berubah');
       const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: (sec.id === 'tab-lb-survei' ? 'leaderboard-survei' : 'leaderboard') + (bentuk === 'status' ? `-status-WA-${new Date().toLocaleDateString('en-CA')}.png` : bentuk ? `-10-besar-${bentuk === 'lebar' ? 'laptop-' : ''}${new Date().toLocaleDateString('en-CA')}.png` : '-layar-HD.png') });
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      hasil = huruf.gagal ? ['Gambar tersimpan, tetapi sebagian huruf atau ikon tidak termuat. Periksa internet lalu unduh ulang.', 6000] : ['Gambar tersimpan di folder Unduhan.', 1600];
     } catch (e) {
-      console.error(e); toast('Gambar gagal dibuat. Muat ulang halaman lalu coba lagi.', 'error');
+      console.error(e);
+      hasil = popup.dibatalkan === 'batal' ? ['Unduhan dibatalkan.', 900]
+        : popup.dibatalkan === 'lama' ? ['Terlalu lama (lebih dari 3 menit), dihentikan. Muat ulang halaman lalu coba lagi.', 6000]
+          : ['Gambar gagal dibuat. Muat ulang halaman lalu coba lagi.', 5000];
     } finally {
       sec.classList.remove('lbt-potret'); diam.remove();
       sec.style.removeProperty('width'); sec.style.removeProperty('height');
       if (lepas) lepas();
-      sec.querySelector(':scope > .lbt-tutup')?.click();
-      if (kata) { cari.value = kata; M.render(); }
+      sec._tutupLayar?.(true);
+      const tertunda = sec.dataset.lbtTunda;
+      delete sec.dataset.lbtKunci; delete sec.dataset.lbtTunda;
+      if (kata) cari.value = kata;
+      if (kata || tertunda) M.render();
       terapkan(); sedangPotret = false;
+      if (hasil) popup.selesai(...hasil); else popup.tutup();
     }
   }
 
