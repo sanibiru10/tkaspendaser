@@ -1,3 +1,5 @@
+// v43z581 — Esc, panel setengah layar di HP, foto asli teratas di daftar pilihan.
+// v43z580 — Pilih tema: tampilan mewah, tema foto asli paling atas, tombol Keluar.
 // v43z537 — Ganti tema halaman Leaderboard & Leaderboard Survei (hanya Portal Guru, tersimpan di perangkat ini).
 // Hanya CSS: tidak memanggil server.
 (function () {
@@ -186,6 +188,54 @@ ${K('onyx')}.g1::after,${K('onyx')}.g2::after,${K('onyx')}.g3::after{color:#f3d7
 #guru-portal .lbt-aksi{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #guru-portal .lbt-aksi span{padding:8px;border-radius:10px;background:#eef2f7;text-align:center;cursor:pointer;font-weight:600;user-select:none}
 #guru-portal .lbt-aksi span[aria-disabled="true"]{opacity:.4;cursor:default}
+/* v43z580: panel pilih tema */
+#guru-portal .lbt .lbt-tema:not([hidden]){display:flex;flex-direction:column;overflow:hidden;width:min(400px,calc(100vw - 24px));max-height:min(720px,calc(100vh - 120px));max-height:min(720px,calc(100dvh - 120px));padding:0;border:1px solid #e6c875;border-radius:20px;background:#141a33;color:#f8f1de;box-shadow:0 24px 60px rgba(5,8,24,.55),inset 0 0 0 3px #141a33,inset 0 0 0 4px rgba(230,200,117,.35)}
+#guru-portal .lbt:has(.lbt-tema:not([hidden])){right:12px;bottom:16px;z-index:9001}
+#guru-portal .lbt:has(.lbt-tema:not([hidden])) .lbt-buka{display:none}
+#guru-portal .lbt .lbt-tema .lbt-atas{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:16px 16px 12px;border-bottom:1px solid rgba(230,200,117,.35)}
+#guru-portal .lbt .lbt-tema .lbt-atas b{font:700 22px/1.2 'Playfair Display',Georgia,serif;color:#f6dc94}
+#guru-portal .lbt .lbt-tema .lbt-silang{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid #e6c875;color:#f6dc94;cursor:pointer}
+#guru-portal .lbt .lbt-tema .lbt-atas input{grid-column:1/-1;width:100%;box-sizing:border-box;margin:0;padding:9px 14px;border-radius:999px;border:1px solid rgba(230,200,117,.45);background:#0d1226!important;color:#f8f1de!important}
+#guru-portal .lbt .lbt-tema .lbt-atas input::placeholder{color:#b9b4c9}
+#guru-portal .lbt .lbt-tema .lbt-isi{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px 14px 16px}
+#guru-portal .lbt .lbt-tema label{display:block;margin:16px 0 8px;font:600 16px/1.3 'Playfair Display',Georgia,serif;color:#f6dc94!important}
+#guru-portal .lbt .lbt-tema .lbt-aksi{gap:8px}
+#guru-portal .lbt .lbt-tema .lbt-aksi span{display:flex;align-items:center;gap:8px;min-width:0;padding:10px;border:1px solid rgba(230,200,117,.22);border-radius:12px;background:#1f2748;color:#f8f1de;text-align:left;line-height:1.25;font-weight:600}
+#guru-portal .lbt .lbt-tema .lbt-isi .lbt-aksi span::before{content:"";flex:0 0 14px;height:14px;border-radius:50%;background:linear-gradient(135deg,var(--w1,#1f4e79),var(--w2,#0f2942));box-shadow:0 0 0 1.5px #e6c875}
+#guru-portal .lbt .lbt-tema .lbt-aksi span:hover,#guru-portal .lbt .lbt-tema [role="button"]:focus-visible{border-color:#e6c875;outline:2px solid #f6dc94;outline-offset:1px}
+#guru-portal .lbt .lbt-tema .lbt-aksi span[aria-pressed="true"]{border-color:#f6dc94;background:#3a3458;box-shadow:0 0 0 2px #f6dc94}
+#guru-portal .lbt .lbt-tema .lbt-asli .lbt-aksi span{display:block;position:relative;padding:0;aspect-ratio:4/3;overflow:hidden;background:#1f2748}
+#guru-portal .lbt .lbt-tema .lbt-asli .lbt-aksi span::before{content:none}
+#guru-portal .lbt .lbt-tema .lbt-asli img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#guru-portal .lbt .lbt-tema .lbt-asli em{position:absolute;left:0;right:0;bottom:0;padding:22px 9px 7px;background:linear-gradient(transparent,rgba(8,10,24,.92));color:#fff;font-style:normal;font-size:12.5px}
+#guru-portal .lbt .lbt-tema .lbt-asli span[aria-pressed="true"]::after{content:"✓";position:absolute;top:6px;right:6px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#f6dc94;color:#141a33;font-weight:800}
+#guru-portal .lbt .lbt-tema .lbt-bunga{margin-top:16px}
+#guru-portal .lbt .lbt-tema .lbt-bunga summary{padding:11px 12px;border:1px solid rgba(230,200,117,.45);border-radius:12px;background:#1f2748;color:#f6dc94}
+#guru-portal .lbt .lbt-tema .lbt-bunga[open] summary{margin-bottom:8px}
+#guru-portal .lbt .lbt-tema select{margin-top:4px;padding:8px;border-radius:10px;border:1px solid rgba(230,200,117,.35);background:#0d1226!important;color:#f8f1de!important;font-family:Poppins,sans-serif;font-size:14px}
+#guru-portal .lbt .lbt-tema .lbt-bawah{padding:10px 14px 14px;border-top:1px solid rgba(230,200,117,.35);background:#10152b}
+#guru-portal .lbt .lbt-tema .lbt-nav{grid-template-columns:44px 44px 1fr 1fr}
+#guru-portal .lbt .lbt-tema .lbt-nav span{justify-content:center;padding:8px 4px}
+#guru-portal .lbt .lbt-tema .lbt-bawah p{margin:8px 0;font-size:12.5px;color:#cfc9de;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#guru-portal .lbt .lbt-tema .lbt-bawah p strong{color:#f6dc94}
+#guru-portal .lbt .lbt-tema .lbt-selesai{display:block;padding:12px;border-radius:999px;background:linear-gradient(180deg,#f8e3a3,#cfa84a);color:#1b1530;text-align:center;font-weight:800;cursor:pointer;user-select:none}
+/* v43z581: di HP panel setengah layar agar hasil tema terlihat */
+@media (max-width:700px){
+#guru-portal .lbt:has(.lbt-tema:not([hidden])){right:8px;bottom:8px}
+#guru-portal .lbt .lbt-tema:not([hidden]){width:calc(100vw - 16px);height:55vh;height:55dvh;min-height:330px;max-height:calc(100dvh - 16px)}
+#guru-portal .lbt .lbt-tema .lbt-atas{padding:8px 10px}
+#guru-portal .lbt .lbt-tema .lbt-atas b,#guru-portal .lbt .lbt-tema .lbt-bawah p{display:none}
+#guru-portal .lbt .lbt-tema .lbt-atas input{grid-column:1;grid-row:1}
+#guru-portal .lbt .lbt-tema .lbt-silang{grid-column:2;grid-row:1}
+#guru-portal .lbt .lbt-tema label{margin:10px 0 6px}
+#guru-portal .lbt .lbt-tema .lbt-isi{padding:2px 10px 10px}
+#guru-portal .lbt .lbt-tema .lbt-asli .lbt-aksi{grid-template-columns:repeat(3,1fr);gap:6px}
+#guru-portal .lbt .lbt-tema .lbt-asli em{padding:14px 5px 4px;font-size:10.5px}
+#guru-portal .lbt .lbt-tema .lbt-bawah{padding:6px 10px 8px}
+#guru-portal .lbt .lbt-tema .lbt-nav{margin-bottom:6px}
+#guru-portal .lbt .lbt-tema .lbt-nav span{padding:6px 4px}
+#guru-portal .lbt .lbt-tema .lbt-selesai{padding:8px}
+}
 #guru-portal .lb-root.lbt-penuh.lbt-poster{right:auto;bottom:auto;height:100vh;box-sizing:border-box;padding:0 16px 16px}
 #guru-portal .lb-root.lbt-penuh.lbt-lebar{width:1600px;display:grid!important;grid-template-columns:620px minmax(0,1fr);gap:14px;align-content:start;align-items:stretch}
 #guru-portal .lb-root.lbt-penuh.lbt-tegak{width:760px}
@@ -297,7 +347,27 @@ ${B(k)}{background:${latar}}
 ${P}[data-tb="${k}"] .lb-podium{background:${latar};border-color:color-mix(in srgb,${aksen} 20%,transparent)}`;
   }).join('\n');
 
-  document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css + bersama(cssAlam + '\n' + cssPodium) + '\n' + cssMinim }));
+  // v43z585: kartu berfoto asli lebih terang; tulisan dijaga dengan bayangan yang lebih pekat
+  const fotoKartu = `${P}[data-foto][data-tk^="f-"] .lb-podium .lb-pod.lb-pod`;
+  const cssFoto = [1, 2, 3].map(i => `\n${fotoKartu}.g${i}{background:linear-gradient(180deg,rgba(6,8,16,0),rgba(6,8,16,.24) 34%,rgba(6,8,16,.28) 68%,rgba(6,8,16,0) 86%),var(--alam${i}) center/cover #1b2233}`).join('')
+    + `\n${fotoKartu} > :not(.lb-pod-medal,.lb-pod-rank,.lb-pod-av),${fotoKartu} > :not(.lb-pod-medal,.lb-pod-rank,.lb-pod-av) *{text-shadow:0 0 3px rgba(0,0,0,.95),0 1px 8px rgba(0,0,0,.9)}`;
+  // v43z585: ikon sembunyikan tema dan daftar pemulihannya
+  const R = '#guru-portal .lbt .lbt-tema';
+  const cssBuang = `
+${R} .lbt-isi .lbt-aksi span[data-d]{position:relative;padding-right:36px}
+${R} .lbt-isi .lbt-asli .lbt-aksi span[data-d]{padding-right:0}
+${R} .lbt-buang{position:absolute;top:50%;right:6px;translate:0 -50%;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid rgba(246,220,138,.75);background:rgba(12,15,32,.82);color:#f6dc94;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.45);z-index:1}
+${R} .lbt-asli .lbt-buang{top:5px;left:5px;right:auto;translate:none}
+${R} .lbt-buang:hover{background:linear-gradient(180deg,#f8e3a3,#cfa84a);color:#1b1530}
+${R} .lbt-buang svg{width:14px;height:14px}
+${R} .lbt-isi .lbt-tersembunyi{display:none!important}
+${R} .lbt-urung,${R} .lbt-pulih{margin-top:12px;padding:10px 12px;border:1px solid rgba(230,200,117,.45);border-radius:14px;background:linear-gradient(180deg,#232b50,#171d38);color:#f8f1de}
+${R} .lbt-urung{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;border-radius:0;border-width:1px 0 0;font-size:12.5px}
+${R} .lbt-urung[hidden],${R} .lbt-pulih[hidden]{display:none}
+${R} .lbt-pulih summary{cursor:pointer;color:#f6dc94;font-weight:700}
+${R} .lbt-emas{flex:0 0 auto;padding:6px 12px;border:0;border-radius:999px;background:linear-gradient(180deg,#f8e3a3,#cfa84a);color:#1b1530;font:800 12.5px Poppins,sans-serif;cursor:pointer}
+${R} .lbt-baris{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid rgba(230,200,117,.18);font-size:13px}`;
+  document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css + bersama(cssAlam + '\n' + cssPodium) + '\n' + cssMinim + cssFoto + cssBuang }));
 
   // v43z550: pemandangan alam dilukis di canvas (tidak mengunduh gambar); dibuat hanya saat temanya dipakai.
   function lukis(kunci, w, h, benih, samar, m = 1) {
@@ -689,10 +759,20 @@ ${P}[data-tb="${k}"] .lb-podium{background:${latar};border-color:color-mix(in sr
       ['--lb-acc', '--c-primary'].forEach(v => w[1] ? s.style.setProperty(v, w[1]) : s.style.removeProperty(v));
       w[2] ? s.style.setProperty('--lb-acc2', w[2]) : s.style.removeProperty('--lb-acc2');
       s.dataset.tk = KARTU[t[1]][0]; s.dataset.tl = LETAK[t[2]][0]; s.dataset.tt = TABEL[t[3]][0]; s.dataset.tb = LATAR[t[4]][0]; s.dataset.th = HURUF[t[5]][0];
+      s.toggleAttribute('data-foto', KARTU[t[1]][1].includes('📷 foto'));
       // pemandangan hanya dilukis untuk tema alam yang sedang dipakai
       if (ALAM.some(a => a[0] === s.dataset.tk)) [1, 2, 3].forEach(i => s.style.setProperty('--alam' + i, pemandangan(s.dataset.tk, 520, 760, i)));
       if (ALAM.some(a => a[0] === s.dataset.tb)) { s.style.setProperty('--alamP', pemandangan(s.dataset.tb, 1200, 620, 4)); s.style.setProperty('--alamL', pemandangan(s.dataset.tb, 1200, 620, 4, true)); }
       s.querySelectorAll('.lbt select').forEach((el, i) => { el.value = t[i]; });
+      // v43z580: ubin tema yang sedang dipakai diberi tanda, namanya ditulis di kaki panel
+      let dipakai = 'Racikan sendiri';
+      s.querySelectorAll('.lbt [data-d]').forEach(u => {
+        const sama = String(SIAP[u.dataset.d][1]) === String(t);
+        u.setAttribute('aria-pressed', sama);
+        if (sama) dipakai = SIAP[u.dataset.d][0].replace(' · 📷 foto', '');
+      });
+      if (String(t) === String(AWAL)) dipakai = 'Bawaan';
+      const nama = s.querySelector('.lbt-dipakai'); if (nama) nama.textContent = dipakai;
       s.querySelector('[data-a="mundur"]')?.setAttribute('aria-disabled', posisi === 0);
       s.querySelector('[data-a="maju"]')?.setAttribute('aria-disabled', posisi === riwayat.length - 1);
     });
@@ -703,10 +783,29 @@ ${P}[data-tb="${k}"] .lb-podium{background:${latar};border-color:color-mix(in sr
     riwayat = riwayat.slice(0, posisi + 1).concat([t]).slice(-100);
     posisi = riwayat.length - 1; terapkan();
   }
+  // v43z585: tema yang tidak disukai disembunyikan di perangkat ini (tidak ada berkas yang dihapus)
+  const KUNCI_SEMBUNYI = 'lb-tema-sembunyi';
+  const namaTema = n => n.replace(' · 📷 foto', '');
+  let sembunyi = new Set();
+  try { sembunyi = new Set(JSON.parse(localStorage.getItem(KUNCI_SEMBUNYI)) || []); } catch (e) { }
+
+  const terbuang = t => sembunyi.has(namaTema(KARTU[t[1]][1])) || sembunyi.has(namaTema(LATAR[t[4]][1]));
+  // v43z586: ◀ ▶ melewati tema yang disembunyikan
+  function langkah(arah) {
+    let i = posisi + arah;
+    while (riwayat[i] && terbuang(riwayat[i])) i += arah;
+    if (riwayat[i]) { posisi = i; terapkan(); }
+  }
+
   const AKSI = {
-    mundur: () => { if (posisi > 0) { posisi--; terapkan(); } },
-    maju: () => { if (posisi < riwayat.length - 1) { posisi++; terapkan(); } },
-    acak: () => pilih(BAGIAN.map((b, i) => (riwayat[posisi][i] + 1 + Math.floor(Math.random() * (b[1].length - 1))) % b[1].length)),
+    mundur: () => langkah(-1),
+    maju: () => langkah(1),
+    acak: () => {
+      const undi = () => BAGIAN.map((b, i) => (riwayat[posisi][i] + 1 + Math.floor(Math.random() * (b[1].length - 1))) % b[1].length);
+      let t = undi();
+      for (let i = 0; i < 100 && terbuang(t); i++) t = undi();
+      pilih(t);
+    },
     awal: () => pilih(AWAL.slice())
   };
 
@@ -862,11 +961,76 @@ ${P}[data-tb="${k}"] .lb-podium{background:${latar};border-color:color-mix(in sr
     }
   }
 
+  // v43z581: pilihan berfoto asli dikelompokkan paling atas; value tetap nomor aslinya
+  const daftarPilihan = o => {
+    const semua = o.map((x, i) => [x, `<option value="${i}">${x.replace(' · 📷 foto', '')}</option>`]);
+    const foto = semua.filter(a => a[0].includes('📷 foto')).map(a => a[1]).join('');
+    const lain = semua.filter(a => !a[0].includes('📷 foto')).map(a => a[1]).join('');
+    return foto ? `<optgroup label="Foto asli">${foto}</optgroup><optgroup label="Lainnya">${lain}</optgroup>` : lain;
+  };
+  const IKON_BUANG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
+  function segarkanSembunyi() {
+    document.querySelectorAll('.lbt').forEach(el => {
+      el.querySelectorAll('.lbt-isi [data-d]').forEach(u => u.classList.toggle('lbt-tersembunyi', sembunyi.has(namaTema(SIAP[u.dataset.d][0]))));
+      el.querySelectorAll('.lbt-isi select').forEach((sel, i) => {
+        if (i === 1 || i === 4) [...sel.options].forEach(o => { o.hidden = o.disabled = sembunyi.has(o.textContent); });
+      });
+      // kelompok yang semua temanya disembunyikan tidak menyisakan judul kosong
+      el.querySelectorAll('.lbt-isi .lbt-aksi').forEach(g => {
+        const habis = !g.querySelector('[data-d]:not(.lbt-tersembunyi)');
+        const kotak = g.closest('.lbt-asli, .lbt-bunga');
+        if (kotak) kotak.classList.toggle('lbt-tersembunyi', habis);
+        else { g.classList.toggle('lbt-tersembunyi', habis); g.previousElementSibling?.classList.toggle('lbt-tersembunyi', habis); }
+      });
+      const judul = el.querySelector('.lbt-bunga summary');
+      if (judul) judul.textContent = `🌸 Koleksi ${el.querySelectorAll('.lbt-bunga [data-d]:not(.lbt-tersembunyi)').length} bunga lukisan`;
+      const pulih = el.querySelector('.lbt-pulih');
+      pulih.hidden = !sembunyi.size;
+      pulih.replaceChildren(Object.assign(document.createElement('summary'), { textContent: `Tema tersembunyi (${sembunyi.size})` }));
+      const tombol = (nama, teks) => {
+        const b = Object.assign(document.createElement('button'), { type: 'button', className: 'lbt-emas', textContent: teks });
+        b.dataset.pulih = nama; return b;
+      };
+      sembunyi.forEach(nama => {
+        const baris = Object.assign(document.createElement('div'), { className: 'lbt-baris' });
+        baris.append(Object.assign(document.createElement('span'), { textContent: nama }), tombol(nama, 'Pulihkan'));
+        pulih.appendChild(baris);
+      });
+      if (sembunyi.size > 1) pulih.appendChild(tombol('*', 'Pulihkan semua'));
+    });
+  }
+  function simpanSembunyi() {
+    try { localStorage.setItem(KUNCI_SEMBUNYI, JSON.stringify([...sembunyi])); } catch (e) { }
+    segarkanSembunyi();
+    // v43z586: hasil pencarian yang sedang tampil ikut dihitung ulang
+    document.querySelectorAll('.lbt-atas input').forEach(i => { if (i.value.trim()) i.dispatchEvent(new Event('input')); });
+  }
+  function buang(i, urung) {
+    const nama = namaTema(SIAP[i][0]), dipakai = String(SIAP[i][1]) === String(riwayat[posisi]);
+    sembunyi.add(nama); simpanSembunyi();
+    // tema yang sedang tampil ikut diganti ke Bawaan
+    if (dipakai) pilih(AWAL.slice());
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'lbt-emas', textContent: 'Urungkan' });
+    b.dataset.pulih = nama;
+    urung.replaceChildren(Object.assign(document.createElement('span'), { textContent: nama + ' disembunyikan.' }), b);
+    urung.hidden = false;
+  }
+  function kembalikan(nama) {
+    if (nama === '*') sembunyi.clear(); else sembunyi.delete(nama);
+    document.querySelectorAll('.lbt-urung').forEach(u => { u.hidden = true; });
+    simpanSembunyi();
+  }
+  const NOMOR_BUNGA = SIAP.map((d, i) => i).slice(AWAL_BUNGA);
+  const FOTO_ASLI = NOMOR_BUNGA.filter(i => SIAP[i][0].includes('📷 foto'));
+  const LUKISAN = NOMOR_BUNGA.filter(i => !SIAP[i][0].includes('📷 foto'));
   document.querySelectorAll(P).forEach(s => {
     const el = document.createElement('div');
     el.className = 'lbt';
-    el.innerHTML = `<div class="lbt-panel lbt-gambar" hidden><div class="lbt-aksi"><span role="button" tabindex="0" data-g="2" style="grid-column:1/-1">📸 Persis layar (HD)</span><span role="button" tabindex="0" data-g="1">🖥 Melebar (laptop)</span><span role="button" tabindex="0" data-g="0">📱 Tegak (HP)</span><span role="button" tabindex="0" data-g="3" style="grid-column:1/-1">🟢 Status WA (9:16)</span></div></div><div class="lbt-panel lbt-tema" hidden><div class="lbt-aksi"><span role="button" tabindex="0" data-a="mundur">◀ Sebelumnya</span><span role="button" tabindex="0" data-a="maju">Berikutnya ▶</span><span role="button" tabindex="0" data-a="acak">🎲 Acak</span><span role="button" tabindex="0" data-a="awal">↺ Bawaan</span></div><details class="lbt-bunga"><summary>🌸 Koleksi ${BUNGA.length} Bunga (ketuk untuk membuka)</summary><input type="search" class="fs-abaikan" placeholder="Cari bunga, mis. mawar" aria-label="Cari bunga"><div class="lbt-aksi">`
-      + SIAP.slice(AWAL_BUNGA).map((d, i) => `<span role="button" tabindex="0" data-d="${i + AWAL_BUNGA}">${d[0]}</span>`).join('') + `</div></details><label>Desain mewah siap pakai</label><div class="lbt-aksi">`
+    el.innerHTML = `<div class="lbt-panel lbt-gambar" hidden><div class="lbt-aksi"><span role="button" tabindex="0" data-g="2" style="grid-column:1/-1">📸 Persis layar (HD)</span><span role="button" tabindex="0" data-g="1">🖥 Melebar (laptop)</span><span role="button" tabindex="0" data-g="0">📱 Tegak (HP)</span><span role="button" tabindex="0" data-g="3" style="grid-column:1/-1">🟢 Status WA (9:16)</span></div></div><div class="lbt-panel lbt-tema" hidden><div class="lbt-atas"><b>Pilih tema</b><span role="button" tabindex="0" class="lbt-keluar lbt-silang" title="Keluar (Esc)" aria-label="Keluar dari pilihan tema">✕</span><input type="search" class="fs-abaikan" placeholder="Cari bunga, mis. mawar" aria-label="Cari bunga"></div><div class="lbt-isi">`
+      // v43z580: tema berfoto asli paling atas; nomor data-d tetap, jadi pilihan tersimpan tidak bergeser
+      + (FOTO_ASLI.length ? `<div class="lbt-asli"><label>Foto asli</label><div class="lbt-aksi">` + FOTO_ASLI.map(i => `<span role="button" tabindex="0" data-d="${i}"><img src="foto-bunga/kecil/${KARTU[SIAP[i][1][1]][0].slice(2)}.jpg" alt="" loading="lazy" decoding="async"><em>${SIAP[i][0].replace(' · 📷 foto', '')}</em></span>`).join('') + `</div></div>` : '')
+      + `<details class="lbt-bunga"><summary>🌸 Koleksi ${LUKISAN.length} bunga lukisan</summary><div class="lbt-aksi">`
+      + LUKISAN.map(i => `<span role="button" tabindex="0" data-d="${i}">${SIAP[i][0]}</span>`).join('') + `</div></details><label>Desain mewah siap pakai</label><div class="lbt-aksi">`
       + SIAP.slice(0, 8).map((d, i) => `<span role="button" tabindex="0" data-d="${i}">${d[0]}</span>`).join('') + `</div><label>Tema alam</label><div class="lbt-aksi">`
       + SIAP.slice(8, 16).map((d, i) => `<span role="button" tabindex="0" data-d="${i + 8}">${d[0]}</span>`).join('') + `</div><label>Tema istimewa</label><div class="lbt-aksi">`
       + SIAP.slice(16, 24).map((d, i) => `<span role="button" tabindex="0" data-d="${i + 16}">${d[0]}</span>`).join('') + `</div><label>Koleksi premium</label><div class="lbt-aksi">`
@@ -876,21 +1040,73 @@ ${P}[data-tb="${k}"] .lb-podium{background:${latar};border-color:color-mix(in sr
       + SIAP.slice(AWAL_MINIM, AWAL_MINIM + 8).map((d, i) => `<span role="button" tabindex="0" data-d="${i + AWAL_MINIM}">${d[0]}</span>`).join('') + `</div><label>Angkasa &amp; rimba</label><div class="lbt-aksi">`
       + SIAP.slice(AWAL_BARU, AWAL_PLANET).map((d, i) => `<span role="button" tabindex="0" data-d="${i + AWAL_BARU}">${d[0]}</span>`).join('') + `</div><label>Planet</label><div class="lbt-aksi">`
       + SIAP.slice(AWAL_PLANET, AWAL_BUNGA).map((d, i) => `<span role="button" tabindex="0" data-d="${i + AWAL_PLANET}">${d[0]}</span>`).join('') + `</div>`
-      + BAGIAN.map(([n, o]) => `<label>${n}<select class="fs-abaikan" data-fs="0">${o.map((x, i) => `<option value="${i}">${x}</option>`).join('')}</select></label>`).join('')
-      + `</div><button type="button" class="lbt-buka lbt-lihat" title="Lihat papan peringkat (satu layar)" aria-label="Lihat papan peringkat"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg></button><button type="button" class="lbt-buka lbt-unduh" title="Unduh gambar 10 besar (HD), termasuk yang seri" aria-label="Unduh gambar 10 besar"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button><button type="button" class="lbt-buka" title="Ganti tema" aria-label="Ganti tema">🎨</button>`;
+      + BAGIAN.map(([n, o]) => `<label>${n}<select class="fs-abaikan" data-fs="0">${daftarPilihan(o)}</select></label>`).join('')
+      + `</div><div class="lbt-bawah"><div class="lbt-aksi lbt-nav"><span role="button" tabindex="0" data-a="mundur" title="Sebelumnya" aria-label="Sebelumnya">◀</span><span role="button" tabindex="0" data-a="maju" title="Berikutnya" aria-label="Berikutnya">▶</span><span role="button" tabindex="0" data-a="acak">🎲 Acak</span><span role="button" tabindex="0" data-a="awal">↺ Bawaan</span></div><p>Dipakai: <strong class="lbt-dipakai"></strong></p><span role="button" tabindex="0" class="lbt-keluar lbt-selesai">Keluar</span></div></div><button type="button" class="lbt-buka lbt-lihat" title="Lihat papan peringkat (satu layar)" aria-label="Lihat papan peringkat"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg></button><button type="button" class="lbt-buka lbt-unduh" title="Unduh gambar 10 besar (HD), termasuk yang seri" aria-label="Unduh gambar 10 besar"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button><button type="button" class="lbt-buka" title="Ganti tema" aria-label="Ganti tema">🎨</button>`;
     const tema = el.querySelector('.lbt-tema'), gambar = el.querySelector('.lbt-gambar'), unduh = el.querySelector('.lbt-unduh');
     el.querySelector('.lbt-lihat').onclick = () => { tema.hidden = true; gambar.hidden = true; satuLayar(s); };
     unduh.onclick = () => { tema.hidden = true; gambar.hidden = !gambar.hidden; };
     el.querySelector('[title="Ganti tema"]').onclick = () => { gambar.hidden = true; tema.hidden = !tema.hidden; };
-    const jalankan = e => { const a = e.target.closest('[data-a]'); if (a) AKSI[a.dataset.a]();
+    el.querySelectorAll('.lbt-isi [data-d]').forEach(u => {
+      const nama = namaTema(SIAP[u.dataset.d][0]);
+      const x = Object.assign(document.createElement('i'), { className: 'lbt-buang', tabIndex: 0, title: 'Sembunyikan tema ini', innerHTML: IKON_BUANG });
+      x.setAttribute('role', 'button'); x.setAttribute('aria-label', 'Sembunyikan tema ' + nama);
+      u.appendChild(x);
+    });
+    const urung = Object.assign(document.createElement('div'), { className: 'lbt-urung', hidden: true });
+    const pulih = Object.assign(document.createElement('details'), { className: 'lbt-pulih', hidden: true });
+    urung.setAttribute('role', 'status');
+    el.querySelector('.lbt-isi').appendChild(pulih);
+    el.querySelector('.lbt-bawah').before(urung);
+    const jalankan = e => {
+      const x = e.target.closest('.lbt-buang');
+      if (x) { e.preventDefault(); buang(Number(x.parentElement.dataset.d), urung); return; }
+      const k = e.target.closest('[data-pulih]');
+      if (k) { e.preventDefault(); kembalikan(k.dataset.pulih); return; }
+      const a = e.target.closest('[data-a]'); if (a) AKSI[a.dataset.a]();
       const d = e.target.closest('[data-d]'); if (d) pilih(SIAP[d.dataset.d][1].slice());
       const u = e.target.closest('[data-g]'); if (u) { gambar.hidden = true; potretLayar(s, u.dataset.g === '3' ? 'status' : u.dataset.g === '2' ? '' : u.dataset.g === '1' ? 'lebar' : 'tegak', unduh); } };
     el.addEventListener('click', jalankan);
     el.addEventListener('keydown', e => { if (e.key === 'Enter') jalankan(e); });
-    el.querySelector('.lbt-bunga input').oninput = e => { const k = e.target.value.trim().toLowerCase(); el.querySelectorAll('.lbt-bunga [data-d]').forEach(t => { t.style.display = t.textContent.toLowerCase().includes(k) ? '' : 'none'; }); };
+    el.querySelectorAll('.lbt-tema [data-d]').forEach(u => {
+      const w = WARNA[SIAP[u.dataset.d][1][0]];
+      if (w[1]) { u.style.setProperty('--w1', w[1]); u.style.setProperty('--w2', w[2]); }
+    });
+    // v43z580: tombol keluar (pilihan tema tetap tersimpan)
+    const buka = el.querySelector('[title="Ganti tema"]');
+    const keluar = () => { tema.hidden = true; buka.focus({ preventScroll: true }); };
+    el.querySelectorAll('.lbt-keluar').forEach(k => k.addEventListener('click', keluar));
+    el.addEventListener('keydown', e => {
+      if (e.key === ' ' && e.target.matches('.lbt-tema [role="button"]')) { e.preventDefault(); e.target.click(); }
+    });
+    // v43z581: didengar di dokumen, sebab tombol palet disembunyikan saat panel terbuka sehingga fokus lepas
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !tema.hidden) keluar(); });
+    const kosong = Object.assign(document.createElement('p'), { className: 'lbt-kosong', hidden: true, textContent: 'Bunga tidak ditemukan.' });
+    kosong.setAttribute('role', 'status');
+    kosong.style.cssText = 'color:#f3e3b0;font-weight:600;text-align:center;margin:14px 0';
+    el.querySelector('.lbt-isi').prepend(kosong);
+    // v43z584: bila foto kecil belum ada (mis. foto baru ditambahkan), pakai foto penuhnya
+    el.addEventListener('error', e => {
+      if (e.target.tagName === 'IMG' && e.target.src.includes('foto-bunga/kecil/')) e.target.src = e.target.src.replace('/kecil/', '/');
+    }, true);
+    el.querySelector('.lbt-atas input').oninput = e => {
+      const k = e.target.value.trim().toLowerCase();
+      el.querySelectorAll('.lbt-asli [data-d], .lbt-bunga [data-d]').forEach(t => { t.style.display = SIAP[t.dataset.d][0].toLowerCase().includes(k) ? '' : 'none'; });
+      if (k) el.querySelector('.lbt-bunga').open = true;
+      // v43z584: kelompok tanpa hasil disembunyikan, dan diberi keterangan bila tidak ada yang cocok
+      let cocok = 0;
+      ['.lbt-asli', '.lbt-bunga'].forEach(g => {
+        const kotak = el.querySelector(g);
+        if (!kotak) return;
+        const n = [...kotak.querySelectorAll('[data-d]')].filter(t => t.style.display !== 'none' && !t.classList.contains('lbt-tersembunyi')).length;
+        kotak.style.display = n ? '' : 'none'; cocok += n;
+      });
+      kosong.hidden = !k || cocok > 0;
+      el.querySelector('.lbt-isi').scrollTop = 0;
+    };
     el.addEventListener('change', e => e.target.tagName === 'SELECT' && pilih([...el.querySelectorAll('select')].map(x => Number(x.value))));
     s.appendChild(el);
   });
+  segarkanSembunyi();
   terapkan();
   const guru = document.getElementById('guru-portal');
   if (guru) {

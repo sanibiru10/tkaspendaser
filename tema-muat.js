@@ -1,7 +1,7 @@
 // v43z579 — Berkas tema Leaderboard baru diunduh saat Portal Guru dibuka; perangkat siswa tidak memuatnya.
 (function () {
   // urutan penting: tema-leaderboard.js membaca daftar bunga dari tema-bunga.js
-  const BERKAS = ['tema-bunga.js?v=6', 'tema-leaderboard.js?v=37'];
+  const BERKAS = ['tema-bunga.js?v=10', 'tema-leaderboard.js?v=42'];
   const guru = document.getElementById('guru-portal');
   if (!guru) return;
   let sibuk = false, selesai = 0;

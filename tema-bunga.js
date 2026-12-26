@@ -205,6 +205,51 @@
     ['Muscari', 'paku', 'r', '#2c3fb0', '#9db7ff', '#ffe27a', 5, 10, 2],
     ['Petunia Bintang', 'terompet', 'r', '#c4104f', '#ffffff', '#ffe27a', 5, 4, 2]
   );
+  // v43z582: 20 tema foto tambahan. Tambahkan hanya di akhir.
+  BUNGA.push(
+    ['Mawar Putih Monokrom', 'mawar', 'r', '#8fa3b8', '#eef3f8', '#ffe27a', 5, 9, 2],
+    ['Mawar Biru Malam', 'mawar', 'r', '#3b3fa8', '#b9a7f5', '#ffe27a', 5, 10, 2],
+    ['Mawar Biru Langit', 'mawar', 'r', '#2f6fc4', '#cfe4f7', '#ffe27a', 5, 1, 2],
+    ['Mawar Pink Senja', 'mawar', 'r', '#c2487a', '#f6a8c4', '#ffe27a', 5, 6, 2],
+    ['Pyracantha', 'bulat', 'r', '#d9d8c4', '#ffffff', '#ffe27a', 5, 11, 2],
+    ['Hortensia Putih', 'bola', 'r', '#cfc4d0', '#f6f2f6', '#ffe27a', 5, 9, 2],
+    ['Lili Perdamaian', 'lili', 'r', '#d9e2c4', '#fffdf2', '#ffe27a', 5, 11, 2],
+    ['Clematis Montana', 'bulat', 'r', '#e58ca8', '#ffd6e2', '#ffe27a', 5, 6, 2],
+    ['Mawar Mini Pink', 'mawar', 'r', '#c2487a', '#ffd6e6', '#ffe27a', 5, 17, 2],
+    ['Mawar Liar', 'bulat', 'r', '#e58ca8', '#ffffff', '#ffe27a', 5, 2, 2],
+    ['Hortensia Tiga Warna', 'bola', 'r', '#9a62a8', '#f0dcec', '#ffe27a', 5, 13, 2],
+    ['Phlox Magenta', 'bulat', 'r', '#b0208a', '#f6a8e0', '#ffe27a', 5, 13, 2],
+    ['Mawar Liar Putih', 'bulat', 'r', '#b8c8c8', '#ffffff', '#ffe27a', 5, 15, 2],
+    ['Bunga Timi', 'paku', 'r', '#8a5fb0', '#e6c8f0', '#ffe27a', 5, 3, 2],
+    ['Mawar Merah Tepi Putih', 'mawar', 'r', '#a8101a', '#ff5a6a', '#ffe27a', 5, 4, 2],
+    ['Tapak Dara Embun', 'bulat', 'r', '#e58ca8', '#ffe6ee', '#ffe27a', 5, 17, 2],
+    ['Lilac', 'paku', 'r', '#8a6fb0', '#e0ccf0', '#ffe27a', 5, 3, 2],
+    ['Osteospermum Senja', 'jari', 'r', '#c2186b', '#ff9a6a', '#ffe27a', 5, 17, 2],
+    ['Dahlia Anggur', 'pom', 'r', '#86195f', '#e8a0c8', '#ffe27a', 5, 13, 2],
+    ['Aubrieta Biru', 'bulat', 'r', '#4f6fd0', '#c4d4fa', '#ffe27a', 5, 12, 2]
+  );
+  // v43z583: 19 tema foto tambahan. Tambahkan hanya di akhir.
+  BUNGA.push(
+    ['Pacar Air Embun', 'bulat', 'r', '#d4557f', '#ffc0cc', '#ffe27a', 5, 6, 2],
+    ['Sedum Putih', 'bulat', 'r', '#d9d4c0', '#ffffff', '#ffe27a', 5, 14, 2],
+    ['Bunga Kucai', 'payung', 'r', '#c8cdd6', '#ffffff', '#ffe27a', 5, 12, 2],
+    ['Tagetes Jingga', 'pom', 'r', '#c2320a', '#ff8a2a', '#ffe27a', 5, 5, 2],
+    ['Osteospermum Ungu', 'jari', 'r', '#a8107f', '#e870d0', '#ffe27a', 5, 13, 2],
+    ['Marigold Merah', 'pom', 'r', '#8a1408', '#ff5a1f', '#ffe27a', 5, 4, 2],
+    ['Mawar Kuning Malam', 'mawar', 'r', '#e8931c', '#ffe27a', '#ffe27a', 5, 8, 2],
+    ['Mawar Damask', 'mawar', 'r', '#c2487a', '#ffc0dc', '#ffe27a', 5, 6, 2],
+    ['Physocarpus', 'bulat', 'r', '#c8d8b8', '#ffffff', '#ffe27a', 5, 11, 2],
+    ['Hortensia Gelap', 'bola', 'r', '#9a98a8', '#e8e4ee', '#ffe27a', 5, 9, 2],
+    ['Mawar Putih Rimbun', 'mawar', 'r', '#d8d0bc', '#fffaf0', '#ffe27a', 5, 11, 2],
+    ['Mawar Salem', 'mawar', 'r', '#d4607a', '#ffc4c4', '#ffe27a', 5, 17, 2],
+    ['Rhaphiolepis', 'bulat', 'r', '#d8dcd8', '#ffffff', '#ffe27a', 5, 15, 2],
+    ['Lilac Putih', 'paku', 'r', '#b0b0d0', '#f4f4ff', '#ffe27a', 5, 10, 2],
+    ['Taman Mawar Pastel', 'mawar', 'r', '#e590a0', '#ffe4e4', '#ffe27a', 5, 6, 2],
+    ['Plumbago Malam', 'bulat', 'r', '#2f4fc4', '#9db7ff', '#ffe27a', 5, 12, 2],
+    ['Ladang Nemophila', 'bulat', 'r', '#1f7fe0', '#d4f0ff', '#ffe27a', 5, 1, 2],
+    ['Mawar Ungu Senja', 'mawar', 'r', '#7b2f9a', '#d9a0ee', '#ffe27a', 5, 3, 2],
+    ['Nemophila Taman', 'bulat', 'r', '#4f7fd8', '#eef7ff', '#ffe27a', 5, 16, 2]
+  );
   // langit: gradasi atas → bawah, semuanya sekeluarga dengan tema Sakura
   const LANGIT = [['#6d86b8', '#c9b4d4', '#f3cdd8', '#8d5a73'], ['#6a7fa8', '#bdb6cc', '#ead3d0', '#7d5a6a'], ['#62809a', '#b4c4cc', '#e9ddd0', '#6e5f66'], ['#75709f', '#c4aec6', '#efd2c8', '#805668'],
     ['#5f7d86', '#a9c2b8', '#e6e3c9', '#5d6a57'], ['#4d5684', '#8d87ae', '#d8b9c4', '#4c3d5c'], ['#8a7590', '#d3b2ac', '#f3dfc8', '#745560']];
@@ -215,18 +260,31 @@
   const LAMBANG = { mawar: '🌹', terompet: '🌺', jari: '🌼', takik: '🌸', tulip: '🌷', teratai: '🪷', paku: '🪻', kacang: '🪻', bintang: '💮', narsis: '🌼', payung: '🪻' };
   // [kunci, nama tampil, warna aksen] — urutan jangan diubah: pilihan tema disimpan berdasarkan nomor urut
   // v43z574: bunga yang fotonya disertakan, dengan titik pusat potongan [x, y]. Cari "foto" di kotak cari.
-  const PUSAT = {'petunia-pink': [0.52, 0.5], 'zinnia': [0.45, 0.42], 'anemon': [0.5, 0.52], 'daisy': [0.5, 0.58], 'delphinium': [0.55, 0.4], 'weigela': [0.45, 0.55], 'cleome': [0.5, 0.38], 'rudbeckia': [0.5, 0.48], 'osteospermum': [0.5, 0.5], 'geranium': [0.52, 0.45], 'mawar-merah-muda': [0.5, 0.52], 'tapak-dara-taman': [0.4, 0.45], 'sweet-william': [0.48, 0.65], 'hortensia-ungu': [0.35, 0.7], 'salvia-merah': [0.4, 0.45], 'phlox': [0.45, 0.57], 'calla-lily': [0.48, 0.53], 'hortensia-biru': [0.55, 0.55], 'tapak-dara': [0.5, 0.5], 'ageratum': [0.55, 0.45], 'petunia-warna-warni': [0.42, 0.66], 'crocosmia': [0.62, 0.34], 'rudbeckia-senja': [0.5, 0.46], 'zinnia-kembar': [0.53, 0.38], 'tapak-dara-lembut': [0.45, 0.44], 'zinnia-pastel': [0.66, 0.54], 'million-bells': [0.5, 0.56], 'plumbago': [0.5, 0.46], 'taman-petunia': [0.47, 0.48], 'thalictrum': [0.5, 0.52], 'echinacea': [0.44, 0.52], 'geranium-gantung': [0.45, 0.47], 'geranium-petunia': [0.56, 0.52], 'hortensia-embun': [0.52, 0.46], 'veronica-biru': [0.5, 0.57], 'muscari': [0.52, 0.6], 'petunia-bintang': [0.54, 0.66]};
+  const PUSAT = {'pacar-air-embun': [0.46, 0.48], 'sedum-putih': [0.6, 0.47], 'bunga-kucai': [0.57, 0.52], 'tagetes-jingga': [0.5, 0.45], 'osteospermum-ungu': [0.45, 0.52], 'marigold-merah': [0.6, 0.7], 'mawar-kuning-malam': [0.55, 0.7], 'mawar-damask': [0.3, 0.42], 'physocarpus': [0.57, 0.62], 'hortensia-gelap': [0.48, 0.5], 'mawar-putih-rimbun': [0.55, 0.38], 'mawar-salem': [0.55, 0.65], 'rhaphiolepis': [0.48, 0.56], 'lilac-putih': [0.5, 0.45], 'taman-mawar-pastel': [0.65, 0.62], 'plumbago-malam': [0.5, 0.45], 'ladang-nemophila': [0.5, 0.58], 'mawar-ungu-senja': [0.5, 0.48], 'nemophila-taman': [0.5, 0.55], 'mawar-putih-monokrom': [0.5, 0.4], 'mawar-biru-malam': [0.52, 0.4], 'mawar-biru-langit': [0.38, 0.48], 'mawar-pink-senja': [0.5, 0.46], 'pyracantha': [0.58, 0.55], 'hortensia-putih': [0.5, 0.52], 'lili-perdamaian': [0.5, 0.46], 'clematis-montana': [0.42, 0.42], 'mawar-mini-pink': [0.56, 0.57], 'mawar-liar': [0.6, 0.45], 'hortensia-tiga-warna': [0.48, 0.45], 'phlox-magenta': [0.7, 0.6], 'mawar-liar-putih': [0.58, 0.5], 'bunga-timi': [0.58, 0.42], 'mawar-merah-tepi-putih': [0.53, 0.42], 'tapak-dara-embun': [0.55, 0.42], 'lilac': [0.55, 0.6], 'osteospermum-senja': [0.5, 0.48], 'dahlia-anggur': [0.42, 0.55], 'aubrieta-biru': [0.5, 0.55], 'petunia-pink': [0.52, 0.5], 'zinnia': [0.45, 0.42], 'anemon': [0.5, 0.52], 'daisy': [0.5, 0.58], 'delphinium': [0.55, 0.4], 'weigela': [0.45, 0.55], 'cleome': [0.5, 0.38], 'rudbeckia': [0.5, 0.48], 'osteospermum': [0.5, 0.5], 'geranium': [0.52, 0.45], 'mawar-merah-muda': [0.5, 0.52], 'tapak-dara-taman': [0.4, 0.45], 'sweet-william': [0.48, 0.65], 'hortensia-ungu': [0.35, 0.7], 'salvia-merah': [0.4, 0.45], 'phlox': [0.45, 0.57], 'calla-lily': [0.48, 0.53], 'hortensia-biru': [0.55, 0.55], 'tapak-dara': [0.5, 0.5], 'ageratum': [0.55, 0.45], 'petunia-warna-warni': [0.42, 0.66], 'crocosmia': [0.62, 0.34], 'rudbeckia-senja': [0.5, 0.46], 'zinnia-kembar': [0.53, 0.38], 'tapak-dara-lembut': [0.45, 0.44], 'zinnia-pastel': [0.66, 0.54], 'million-bells': [0.5, 0.56], 'plumbago': [0.5, 0.46], 'taman-petunia': [0.47, 0.48], 'thalictrum': [0.5, 0.52], 'echinacea': [0.44, 0.52], 'geranium-gantung': [0.45, 0.47], 'geranium-petunia': [0.56, 0.52], 'hortensia-embun': [0.52, 0.46], 'veronica-biru': [0.5, 0.57], 'muscari': [0.52, 0.6], 'petunia-bintang': [0.54, 0.66]};
   const DAFTAR = BUNGA.map(b => [slug(b[0]), (LAMBANG[b[1]] || '🏵️') + ' ' + b[0] + (b[9] ? ' · ' + b[9] : '') + (PUSAT[slug(b[0]).slice(2)] ? ' · 📷 foto' : ''), b[7]]);
   const PETA = Object.fromEntries(BUNGA.map(b => [slug(b[0]), b]));
 
   // v43z573: foto asli. Bila ada berkas foto-bunga/<nama>.jpg, foto itu dipakai; bila belum ada, bunga dilukis seperti biasa.
   // Foto diambil hanya saat temanya dipakai, dari GitHub Pages (bukan Supabase).
-  const FOTO = {};
+  const FOTO = {}, COBA = {}, GAGAL = new Set();
+  function ulang(kunci) {
+    if (!GAGAL.delete(kunci)) return;
+    delete FOTO[kunci];
+    foto(kunci);
+  }
+  window.addEventListener('online', () => [...GAGAL].forEach(k => { COBA[k] = 0; ulang(k); }));
   function foto(kunci) {
     let f = FOTO[kunci];
     if (!f) {
       f = FOTO[kunci] = new Image();
       f.onload = () => window.dispatchEvent(new CustomEvent('foto-bunga', { detail: kunci }));
+      // v43z584: foto yang tersedia tetapi gagal dimuat (sinyal putus) dicoba lagi, paling banyak 3 kali
+      f.onerror = () => {
+        if (!PUSAT[kunci.slice(2)]) return; // tema lukisan memang tidak punya foto
+        GAGAL.add(kunci);
+        const n = COBA[kunci] = (COBA[kunci] || 0) + 1;
+        if (n <= 3) setTimeout(() => ulang(kunci), n * 3000);
+      };
       f.src = 'foto-bunga/' + kunci.slice(2) + '.jpg';
     }
     return f.complete && f.naturalWidth ? f : null;
@@ -237,9 +295,11 @@
     // bunga utama ditaruh di tengah bidang, tanpa keluar dari tepi foto
     const posisi = (bidang, foto, p) => Math.min(0, Math.max(bidang - foto, bidang / 2 - p * foto + (acak(.06) - .03) * bidang));
     x.drawImage(f, posisi(w, l, fx), posisi(h, t, fy), l, t);
+    // v43z585: foto diterangkan sedikit, terutama bagian yang gelap
+    x.save(); x.globalCompositeOperation = 'screen'; x.fillStyle = 'rgba(255,244,236,.13)'; x.fillRect(0, 0, w, h); x.restore();
     // selubung tipis di atas dan bawah supaya tulisan tetap terbaca
     const g = x.createLinearGradient(0, 0, 0, h);
-    [[0, .3], [.3, .05], [.65, .1], [1, .45]].forEach(([p, a]) => g.addColorStop(p, `rgba(20,8,24,${a})`));
+    [[0, .16], [.3, 0], [.65, .02], [1, .28]].forEach(([p, a]) => g.addColorStop(p, `rgba(20,8,24,${a})`));
     x.fillStyle = g; x.fillRect(0, 0, w, h);
   }
 
