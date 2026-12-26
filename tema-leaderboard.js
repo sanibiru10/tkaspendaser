@@ -183,6 +183,67 @@ ${K('onyx')}.g1::after,${K('onyx')}.g2::after,${K('onyx')}.g3::after{color:#f3d7
 #guru-portal .lb-root.lbt-penuh.lbt-poster table.lb-table{font-size:.95rem}
 #guru-portal .lb-root.lbt-penuh.lbt-poster table.lb-table :is(th,td){min-width:0!important;position:static;box-shadow:none}
 #guru-portal .lb-root.lbt-penuh.lbt-poster .lbt-lewat-kolom{display:none}
+/* v43z568: gambar Status WA 9:16 (1080x1920) — huruf besar, daftar tanpa kolom melebar */
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status{width:540px;height:auto;min-height:0;overflow:hidden;display:flex!important;flex-direction:column;justify-content:space-between;gap:8px;padding:0 12px 10px}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status > *{flex:0 0 auto;margin:0!important}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status > .lbt-kepala{margin:0 -12px!important;padding:12px 14px}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status > .lbt-kepala b{font-size:22px;line-height:1.2}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status > .lbt-kepala span{font-size:14px;font-weight:600}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status > .lbt-kaki{padding:6px}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status:not(#_):not(#__) .lb-podium{flex-direction:row!important;flex-wrap:nowrap!important;align-items:flex-end!important;gap:8px!important;padding:24px 6px 8px!important}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status:not(#_):not(#__) .lb-pod{flex:1 1 0!important;width:auto!important;max-width:none!important;min-width:0!important;min-height:0!important;height:auto!important;padding-top:16px!important;padding-left:5px!important;padding-right:5px!important}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status:not(#_):not(#__) .lb-pod[data-p="1"]{padding-top:22px!important;margin-bottom:6px!important}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status:not(#_):not(#__) .lb-pod-av{width:46px!important;height:46px!important;margin:2px auto 4px!important}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status:not(#_):not(#__) .lb-pod-nama{font-size:17px!important;line-height:1.2!important;min-height:2.4em;overflow-wrap:anywhere}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status:not(#_):not(#__) .lb-pod-kelas{display:block!important;width:fit-content!important;font-size:12px!important;letter-spacing:0!important;margin:3px auto!important;padding:2px 8px!important;white-space:nowrap}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status:not(#_):not(#__) .lb-pod-nilai,#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status:not(#_):not(#__) .lb-pod[data-p="1"] .lb-pod-nilai{font-size:28px!important;margin:0!important}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status:not(#_):not(#__) .lb-pod-nilai small{font-size:10px!important}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status:not(#_):not(#__) .lb-pod-mini{display:none!important}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status:not(#_):not(#__) .lb-pod-rank{margin:2px auto!important;gap:4px!important;padding:2px 3px 2px 8px!important;transform:none!important}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status:not(#_):not(#__) .lb-pod .lb-pod-nama{margin-bottom:4px!important}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status > .panel{padding:6px!important}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status .lb-scroll{border:0;overflow:hidden}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status table.lb-table{display:block;width:100%!important;min-width:0!important}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status table.lb-table thead{display:none}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status table.lb-table tbody{display:block}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status table.lb-table tbody tr:not(.lbt-lewat){display:grid;grid-template-columns:38px auto auto minmax(0,1fr) auto;column-gap:10px;align-items:center;padding:4px 8px;border-bottom:1px solid #e5e7eb;background:#fff}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status table.lb-table tbody tr td{display:none!important}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status table.lb-table tbody tr td:is(.lbt-rk,.lbt-nm,.lbt-kl,.lbt-n1,.lbt-n2,.lbt-ak){display:block!important;width:auto!important;padding:0!important;border:0!important;background:transparent!important;text-align:left;white-space:nowrap}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status table.lb-table tbody td.lbt-rk{grid-area:1/1/3/2;text-align:center}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status table.lb-table tbody td.lbt-nm{grid-area:1/2/2/5;font-size:17px!important;font-weight:700;line-height:1.25;overflow:hidden;text-overflow:ellipsis}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status table.lb-table tbody td.lbt-nm .badge{display:none}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status table.lb-table tbody td.lbt-kl{grid-area:2/2}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status table.lb-table tbody td.lbt-n1{grid-area:2/3}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status table.lb-table tbody td.lbt-n2{grid-area:2/4}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status table.lb-table tbody td:is(.lbt-kl,.lbt-n1,.lbt-n2),#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status table.lb-table tbody td:is(.lbt-n1,.lbt-n2) *{font-size:13px!important;font-weight:600}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status table.lb-table tbody td[data-l]::before{content:attr(data-l) " ";color:#4b5563}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status table.lb-table tbody td.lbt-ak{grid-area:1/5/3/6;text-align:right}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status table.lb-table tbody td.lbt-ak *{font-size:22px!important}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status table.lb-table tbody td :is(.lb-ang,.lb-akhir){display:inline}
+#guru-portal .lb-root.lbt-penuh.lbt-poster.lbt-status table.lb-table tbody td:is(.lbt-n1,.lbt-n2,.lbt-ak) > :not(.lb-ang,.lb-akhir,.lb-kosong){display:none!important}
+/* v43z569: "Persis layar (HD)" dirapatkan — podium dan tabel memenuhi bidang 720px */
+#guru-portal .lb-root.lbt-penuh.lbt-rapat{right:auto;bottom:auto;width:640px;height:auto;min-height:0;box-sizing:border-box;padding:8px}
+#guru-portal .lb-root.lbt-penuh.lbt-rapat > .panel{margin:8px 0 0!important;padding:4px!important;min-width:0}
+#guru-portal .lb-root.lbt-penuh.lbt-rapat:not(#_):not(#__) .lb-podium{flex-direction:row!important;flex-wrap:nowrap!important;align-items:flex-end!important;gap:10px!important;margin:0!important;padding:26px 8px 10px!important}
+#guru-portal .lb-root.lbt-penuh.lbt-rapat:not(#_):not(#__) .lb-pod{flex:1 1 0!important;width:auto!important;max-width:none!important;min-width:0!important}
+#guru-portal .lb-root.lbt-penuh.lbt-rapat:not(#_):not(#__) .lb-pod-nama{font-size:19px!important;line-height:1.2!important}
+#guru-portal .lb-root.lbt-penuh.lbt-rapat:not(#_):not(#__) .lb-pod-kelas{font-size:14px!important}
+#guru-portal .lb-root.lbt-penuh.lbt-rapat:not(#_):not(#__) .lb-pod-mini b{font-size:18px!important}
+#guru-portal .lb-root.lbt-penuh.lbt-rapat:not(#_):not(#__) .lb-pod-mini span{font-size:12px!important}
+#guru-portal .lb-root.lbt-penuh.lbt-rapat .lb-scroll{border:0}
+#guru-portal .lb-root.lbt-penuh.lbt-rapat:not(#_):not(#__) table.lb-table{width:100%!important;min-width:0!important;table-layout:auto}
+#guru-portal .lb-root.lbt-penuh.lbt-rapat:not(#_):not(#__) table.lb-table :is(th,td){min-width:0!important;width:auto!important;padding:7px 5px!important;position:static;box-shadow:none}
+#guru-portal .lb-root.lbt-penuh.lbt-rapat:not(#_):not(#__) table.lb-table th{font-size:11px!important;letter-spacing:0!important;white-space:normal;line-height:1.2;vertical-align:bottom}
+#guru-portal .lb-root.lbt-penuh.lbt-rapat:not(#_):not(#__) table.lb-table td{font-size:16px!important;line-height:1.25}
+#guru-portal .lb-root.lbt-penuh.lbt-rapat:not(#_):not(#__) table.lb-table td :is(.lb-ang,.lb-akhir){font-size:17px!important;white-space:nowrap}
+#guru-portal .lb-root.lbt-penuh.lbt-rapat:not(#_):not(#__) table.lb-table td .badge{font-size:13px!important;padding:2px 8px!important;white-space:nowrap}
+#guru-portal .lb-root.lbt-penuh.lbt-rapat:not(#_):not(#__) table.lb-table .lb-bar{width:100%!important;min-width:0!important}
+/* v43z569: kotak Literasi/Numerasi berdampingan, nilai akhir lebih besar */
+#guru-portal .lb-root.lbt-penuh.lbt-rapat:not(#_):not(#__) .lb-pod-mini{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important}
+#guru-portal .lb-root.lbt-penuh.lbt-rapat:not(#_):not(#__) .lb-pod .lb-pod-nilai{font-size:36px!important}
+/* v43z570: ruang kosong di bawah kartu podium dibuang */
+#guru-portal .lb-root.lbt-penuh.lbt-rapat:not(#_):not(#__) .lb-pod{min-height:0!important;height:auto!important;padding-bottom:2.7rem!important}
+#guru-portal .lb-root.lbt-penuh.lbt-rapat:not(#_):not(#__) .lb-pod[data-p="1"]{margin-bottom:8px!important}
 #guru-portal .lb-root .lbt-kepala{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;margin:0 -16px 14px;padding:22px 24px 18px;border-bottom:5px solid #e8c463;background:linear-gradient(110deg,rgba(0,0,0,.55),rgba(0,0,0,.1)),var(--lbt-kepala);color:#fff}
 #guru-portal .lb-root.lbt-lebar .lbt-kepala{margin-bottom:0}
 #guru-portal .lb-root .lbt-kepala small{font:600 18px Poppins,sans-serif;color:#f6dc94}
@@ -678,25 +739,46 @@ ${P}[data-tb="${k}"] .lb-podium{background:${latar};border-color:color-mix(in sr
     return [...new Set(blok.flat())].join('\n');
   }
   let sedangPotret = false;
-  // v43z566: bentuk '' = persis layar, 'lebar' / 'tegak' = poster 10 besar dengan tema yang sama seperti di layar.
+  // v43z566: bentuk '' = persis layar, 'lebar' / 'tegak' / 'status' (v43z568) = poster 10 besar dengan tema yang sama seperti di layar.
   function pasangPoster(sec, bentuk, warna) {
     const survei = sec.id === 'tab-lb-survei', M = survei ? window.LeaderboardSurvei : window.Leaderboard, h = M._S.hasil;
     const batas = h.rows[Math.min(10, h.rows.length) - 1].rank, seri = h.rows.filter((r, i) => i < 10 || r.rank <= batas).length;
     // v43z567: paling banyak 30 nama; sisa yang seri cukup disebut jumlahnya
-    sec.querySelectorAll('[id$="-tabel"] table.lb-table tbody tr').forEach((tr, i) => { if (i >= 30) tr.classList.add('lbt-lewat'); });
+    // v43z568: Status WA paling banyak 12 nama supaya hurufnya tetap besar
+    const maks = bentuk === 'status' ? 12 : 30;
+    sec.querySelectorAll('[id$="-tabel"] table.lb-table tbody tr').forEach((tr, i) => { if (i >= maks) tr.classList.add('lbt-lewat'); });
     // v43z567: di poster melebar, tata letak yang menumpuk ke bawah diganti berjajar
     const letak = sec.dataset.tl;
-    if (bentuk === 'lebar' && ['daftar', 'mahkota'].includes(letak)) sec.dataset.tl = '';
+    if (bentuk === 'status' || (bentuk === 'lebar' && ['daftar', 'mahkota'].includes(letak))) sec.dataset.tl = '';
     let sekolah = ''; try { sekolah = Guru._identitasSekolah_().namaSekolah || ''; } catch (e) { }
     const buat = (kelas, baris) => { const d = document.createElement('div'); d.className = kelas; baris.forEach(([tag, t]) => d.appendChild(Object.assign(document.createElement(tag), { textContent: t }))); return d; };
     const kepala = buat('lbt-kepala', [['small', sekolah.toUpperCase()], ['b', survei ? 'Leaderboard Survei Karakter & Sulingjar' : 'Leaderboard Literasi & Numerasi'],
-      ['span', `${h.labelTes}  ·  ${M._S.kelas ? 'Kelas ' + M._S.kelas : 'Seluruh Kelas'}  ·  ${Math.min(seri, 30)} Siswa Terbaik`]]);
+      ['span', `${h.labelTes}  ·  ${M._S.kelas ? 'Kelas ' + M._S.kelas : 'Seluruh Kelas'}  ·  ${Math.min(seri, maks)} Siswa Terbaik`]]);
     kepala.style.setProperty('--lbt-kepala', warna);
-    const kaki = buat('lbt-kepala lbt-kaki', [['span', (seri > 30 ? `+${seri - 30} siswa lain seri di peringkat ${batas}  ·  ` : '') + 'Dicetak ' + new Date().toLocaleDateString('id-ID', { dateStyle: 'long' })]]);
+    const kaki = buat('lbt-kepala lbt-kaki', [['span', (seri > maks ? `+${seri - maks} siswa lain seri di peringkat ${batas}  ·  ` : '') + 'Dicetak ' + new Date().toLocaleDateString('id-ID', { dateStyle: 'long' })]]);
     // hanya 6 kolom pertama (peringkat, nama, kelas, dua nilai, nilai akhir) supaya terbaca
     sec.querySelectorAll('[id$="-tabel"] table.lb-table tr').forEach(tr => [...tr.children].filter(c => !c.matches('.lbk-th, .lbk-td')).forEach((c, i) => c.classList.toggle('lbt-lewat-kolom', i >= 6)));
+    // v43z568: Status WA menyusun tiap baris jadi dua baris; sel diberi nama dan judul kolom nilainya
+    const NAMA_SEL = ['lbt-rk', 'lbt-nm', 'lbt-kl', 'lbt-n1', 'lbt-n2', 'lbt-ak'], diberi = [];
+    if (bentuk === 'status') {
+      const judul = [...sec.querySelectorAll('[id$="-tabel"] table.lb-table thead th:not(.lbk-th)')].map(th => (th.firstChild?.textContent || '').trim());
+      sec.querySelectorAll('[id$="-tabel"] table.lb-table tbody tr').forEach(tr => [...tr.children].filter(c => !c.matches('.lbk-td')).slice(0, 6).forEach((c, i) => {
+        c.classList.add(NAMA_SEL[i]); diberi.push(c);
+        if (i === 3 || i === 4) c.dataset.l = judul[i] || '';
+      }));
+    }
     sec.classList.add('lbt-poster', 'lbt-' + bentuk); sec.prepend(kepala); sec.appendChild(kaki);
-    return () => { if (letak !== undefined) sec.dataset.tl = letak; sec.classList.remove('lbt-poster', 'lbt-' + bentuk); kepala.remove(); kaki.remove(); sec.querySelectorAll('.lbt-lewat-kolom').forEach(c => c.classList.remove('lbt-lewat-kolom')); };
+    return () => { diberi.forEach(c => { c.classList.remove(...NAMA_SEL); delete c.dataset.l; }); if (letak !== undefined) sec.dataset.tl = letak; sec.classList.remove('lbt-poster', 'lbt-' + bentuk); kepala.remove(); kaki.remove(); sec.querySelectorAll('.lbt-lewat-kolom').forEach(c => c.classList.remove('lbt-lewat-kolom')); };
+  }
+  // v43z569: unduhan "Persis layar (HD)" dirapatkan: bidang sempit, semua kolom tetap ada, huruf tampak besar di HP
+  function rapatkan(sec) {
+    const letak = sec.dataset.tl;
+    sec.dataset.tl = ''; sec.classList.add('lbt-rapat');
+    // tabel dengan kolom lebih banyak (mis. survei) melebarkan bidang seperlunya saja
+    const tabel = sec.querySelector('[id$="-tabel"] table.lb-table');
+    const perlu = tabel ? tabel.offsetWidth + 40 : 0;
+    if (perlu > sec.clientWidth) sec.style.setProperty('width', Math.ceil(perlu) + 'px', 'important');
+    return () => { if (letak !== undefined) sec.dataset.tl = letak; sec.classList.remove('lbt-rapat'); };
   }
   async function potretLayar(sec, bentuk, tombol) {
     if (sedangPotret) return;
@@ -713,6 +795,7 @@ ${P}[data-tb="${k}"] .lb-podium{background:${latar};border-color:color-mix(in sr
       satuLayar(sec);
       if (!sec.classList.contains('lbt-penuh')) return;
       if (bentuk) lepas = pasangPoster(sec, bentuk, getComputedStyle(tombol).backgroundColor);
+      else lepas = rapatkan(sec);
       toast('Menyiapkan gambar HD…');
       document.head.appendChild(diam); sec.classList.add('lbt-potret');
       // pemandangan dilukis ulang 3x lebih tajam khusus untuk gambar
@@ -720,11 +803,19 @@ ${P}[data-tb="${k}"] .lb-podium{background:${latar};border-color:color-mix(in sr
       if (ALAM.some(a => a[0] === d.tk)) [1, 2, 3].forEach(i => sec.style.setProperty('--alam' + i, url(d.tk, 520, 760, i, false, 3)));
       if (ALAM.some(a => a[0] === d.tb)) { sec.style.setProperty('--alamP', url(d.tb, 1200, 620, 4, false, 3)); sec.style.setProperty('--alamL', url(d.tb, 1200, 620, 4, true, 3)); }
       const isi = [...sec.children].filter(e => e.offsetParent !== null && !e.matches('.lbt, .lbt-tutup') && getComputedStyle(e).position !== 'fixed');
-      if (bentuk) isi.forEach(e => { e.style.zoom = 1; });
+      isi.forEach(e => { e.style.zoom = 1; });
       await document.fonts.ready;
       await new Promise(r => setTimeout(r, 150));
-      const lebar = sec.clientWidth, tinggi = Math.ceil(Math.max(...isi.map(e => e.getBoundingClientRect().bottom)) - sec.getBoundingClientRect().top + sec.scrollTop) + 14;
-      const skala = Math.min(6, (bentuk === 'tegak' ? 2400 : 3840) / lebar, Math.sqrt(16e6 / (lebar * tinggi)));
+      // v43z568: Status WA harus tepat 9:16. Bila isinya lebih tinggi, bidangnya dilebarkan sebanding.
+      const status = bentuk === 'status';
+      if (status) for (let i = 0; i < 4; i++) {
+        const perlu = Math.ceil(sec.getBoundingClientRect().height * 9 / 16);
+        if (perlu <= sec.clientWidth) break;
+        sec.style.setProperty('width', Math.ceil(perlu / 9) * 9 + 'px', 'important');
+      }
+      if (status) sec.style.setProperty('height', sec.clientWidth * 16 / 9 + 'px', 'important');
+      const lebar = sec.clientWidth, tinggi = status ? Math.round(lebar * 16 / 9) : Math.ceil(Math.max(...isi.map(e => e.getBoundingClientRect().bottom)) - sec.getBoundingClientRect().top + sec.scrollTop) + 14;
+      const skala = status ? 1080 / lebar : !bentuk ? Math.min(2160 / lebar, Math.sqrt(16e6 / (lebar * tinggi))) : Math.min(6, (bentuk === 'tegak' ? 2400 : 3840) / lebar, Math.sqrt(16e6 / (lebar * tinggi)));
       const latar = getComputedStyle(sec).backgroundColor;
       const huruf = await cssHuruf(sec);
       const blob = await window.modernScreenshot.domToBlob(sec, {
@@ -735,12 +826,13 @@ ${P}[data-tb="${k}"] .lb-podium{background:${latar};border-color:color-mix(in sr
         style: { position: 'static', inset: 'auto', width: lebar + 'px', height: tinggi + 'px', overflow: 'hidden', margin: '0' },
         filter: n => !(n.classList && ['lbt', 'lbt-tutup', 'lbt-lewat', 'lbt-lewat-kolom'].some(k => n.classList.contains(k)))
       });
-      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: (sec.id === 'tab-lb-survei' ? 'leaderboard-survei' : 'leaderboard') + (bentuk ? `-10-besar-${bentuk === 'lebar' ? 'laptop-' : ''}${new Date().toLocaleDateString('en-CA')}.png` : '-layar-HD.png') });
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: (sec.id === 'tab-lb-survei' ? 'leaderboard-survei' : 'leaderboard') + (bentuk === 'status' ? `-status-WA-${new Date().toLocaleDateString('en-CA')}.png` : bentuk ? `-10-besar-${bentuk === 'lebar' ? 'laptop-' : ''}${new Date().toLocaleDateString('en-CA')}.png` : '-layar-HD.png') });
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     } catch (e) {
       console.error(e); toast('Gambar gagal dibuat. Muat ulang halaman lalu coba lagi.', 'error');
     } finally {
       sec.classList.remove('lbt-potret'); diam.remove();
+      sec.style.removeProperty('width'); sec.style.removeProperty('height');
       if (lepas) lepas();
       sec.querySelector(':scope > .lbt-tutup')?.click();
       if (kata) { cari.value = kata; M.render(); }
@@ -751,7 +843,7 @@ ${P}[data-tb="${k}"] .lb-podium{background:${latar};border-color:color-mix(in sr
   document.querySelectorAll(P).forEach(s => {
     const el = document.createElement('div');
     el.className = 'lbt';
-    el.innerHTML = `<div class="lbt-panel lbt-gambar" hidden><div class="lbt-aksi"><span role="button" tabindex="0" data-g="2" style="grid-column:1/-1">📸 Persis layar (HD)</span><span role="button" tabindex="0" data-g="1">🖥 Melebar (laptop)</span><span role="button" tabindex="0" data-g="0">📱 Tegak (HP)</span></div></div><div class="lbt-panel lbt-tema" hidden><div class="lbt-aksi"><span role="button" tabindex="0" data-a="mundur">◀ Sebelumnya</span><span role="button" tabindex="0" data-a="maju">Berikutnya ▶</span><span role="button" tabindex="0" data-a="acak">🎲 Acak</span><span role="button" tabindex="0" data-a="awal">↺ Bawaan</span></div><label>Desain mewah siap pakai</label><div class="lbt-aksi">`
+    el.innerHTML = `<div class="lbt-panel lbt-gambar" hidden><div class="lbt-aksi"><span role="button" tabindex="0" data-g="2" style="grid-column:1/-1">📸 Persis layar (HD)</span><span role="button" tabindex="0" data-g="1">🖥 Melebar (laptop)</span><span role="button" tabindex="0" data-g="0">📱 Tegak (HP)</span><span role="button" tabindex="0" data-g="3" style="grid-column:1/-1">🟢 Status WA (9:16)</span></div></div><div class="lbt-panel lbt-tema" hidden><div class="lbt-aksi"><span role="button" tabindex="0" data-a="mundur">◀ Sebelumnya</span><span role="button" tabindex="0" data-a="maju">Berikutnya ▶</span><span role="button" tabindex="0" data-a="acak">🎲 Acak</span><span role="button" tabindex="0" data-a="awal">↺ Bawaan</span></div><label>Desain mewah siap pakai</label><div class="lbt-aksi">`
       + SIAP.slice(0, 8).map((d, i) => `<span role="button" tabindex="0" data-d="${i}">${d[0]}</span>`).join('') + `</div><label>Tema alam</label><div class="lbt-aksi">`
       + SIAP.slice(8, 16).map((d, i) => `<span role="button" tabindex="0" data-d="${i + 8}">${d[0]}</span>`).join('') + `</div><label>Tema istimewa</label><div class="lbt-aksi">`
       + SIAP.slice(16, 24).map((d, i) => `<span role="button" tabindex="0" data-d="${i + 16}">${d[0]}</span>`).join('') + `</div><label>Koleksi premium</label><div class="lbt-aksi">`
@@ -769,7 +861,7 @@ ${P}[data-tb="${k}"] .lb-podium{background:${latar};border-color:color-mix(in sr
     el.querySelector('[title="Ganti tema"]').onclick = () => { gambar.hidden = true; tema.hidden = !tema.hidden; };
     const jalankan = e => { const a = e.target.closest('[data-a]'); if (a) AKSI[a.dataset.a]();
       const d = e.target.closest('[data-d]'); if (d) pilih(SIAP[d.dataset.d][1].slice());
-      const u = e.target.closest('[data-g]'); if (u) { gambar.hidden = true; potretLayar(s, u.dataset.g === '2' ? '' : u.dataset.g === '1' ? 'lebar' : 'tegak', unduh); } };
+      const u = e.target.closest('[data-g]'); if (u) { gambar.hidden = true; potretLayar(s, u.dataset.g === '3' ? 'status' : u.dataset.g === '2' ? '' : u.dataset.g === '1' ? 'lebar' : 'tegak', unduh); } };
     el.addEventListener('click', jalankan);
     el.addEventListener('keydown', e => { if (e.key === 'Enter') jalankan(e); });
     el.addEventListener('change', () => pilih([...el.querySelectorAll('select')].map(x => Number(x.value))));
