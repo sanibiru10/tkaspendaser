@@ -74,6 +74,16 @@
     KARTU.push([a[0], a[1]]); LATAR.push([a[0], a[1]]);
   });
 
+  // v43z571: koleksi 100 bunga (tema-bunga.js). Ditambahkan di akhir supaya pilihan tersimpan tidak bergeser.
+  const AWAL_BUNGA = SIAP.length, BUNGA = window.TemaBunga?.DAFTAR || [];
+  BUNGA.forEach(([k, nama, warna]) => {
+    ALAM.push([k, nama]); SIAP.push([nama, [warna, KARTU.length, 0, 6, LATAR.length, 2]]);
+    KARTU.push([k, nama]); LATAR.push([k, nama]);
+  });
+  // 100 bunga memakai satu aturan CSS bersama ([data-tk^="f-"]) supaya halaman tetap ringan
+  const GAYA = ALAM.filter(a => !a[0].startsWith('f-')).concat(BUNGA.length ? [['f-']] : []);
+  const bersama = t => t.replace(/\[(data-t[kb])="f-"\]/g, '[$1^="f-"]');
+
   const BAGIAN = [['Warna', WARNA.map(w => w[0])], ['Kartu juara', KARTU.map(x => x[1])], ['Tata letak juara', LETAK.map(x => x[1])], ['Tabel', TABEL.map(x => x[1])], ['Latar', LATAR.map(x => x[1])], ['Huruf', HURUF.map(x => x[1])]];
   const AWAL = [0, 0, 0, 0, 0, 0];
 
@@ -131,7 +141,7 @@ ${B('garis')}{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(-
 ${B('sorot')}{background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--lb-acc) 34%,var(--c-surface)),var(--c-surface) 65%)}
 ${K('neon')} .lb-pod-kelas,${K('pekat')} .lb-pod-kelas,${K('beludru')} .lb-pod-kelas,${K('zamrud')} .lb-pod-kelas,${K('tirai')} .lb-pod-kelas,${K('onyx')} .lb-pod-kelas{background:#111827!important;border:1px solid rgba(255,255,255,.55)}
 ${K('neon')}::before,${K('pekat')}::before,${K('beludru')}::before,${K('zamrud')}::before,${K('tirai')}::before,${K('onyx')}::before,${K('perisai')}::before,${K('kristal')}::before,${K('panggung')}::before,${K('mutiara')}::before,${K('lengkung')}::before{display:none}
-#guru-portal .lbt .lbt-buka{background:var(--lb-acc,#1f4e79)!important;border-radius:50%!important;width:48px!important;height:48px!important}
+#guru-portal .lbt .lbt-buka{background:var(--lb-acc,#1f4e79)!important;border-radius:50%!important;width:36px!important;height:36px!important}
 #guru-portal .lb-root.lbt-penuh{position:fixed!important;inset:0;z-index:9000;overflow:auto;margin:0;max-width:none;padding:14px 16px;background:var(--c-surface,#fff);transform:none!important;animation:none!important}
 #guru-portal .lb-root.lbt-penuh > :not([id$="-podium"]):not(.panel:has([id$="-tabel"])):not(.lbt-tutup):not(.lbt-kepala){display:none!important}
 #guru-portal .lb-root.lbt-penuh > .panel{margin:8px 0 0}
@@ -162,14 +172,17 @@ ${a}.g1::after{content:'★★★ JUARA 1'} ${a}.g2::after{content:'★★ JUARA
 ${K('zamrud')}.g1::after,${K('zamrud')}.g2::after,${K('zamrud')}.g3::after,${K('tirai')}.g1::after,${K('tirai')}.g2::after,${K('tirai')}.g3::after{color:#f3d77e!important;-webkit-text-fill-color:#f3d77e!important}
 ${K('onyx')}.g1::after,${K('onyx')}.g2::after,${K('onyx')}.g3::after{color:#f3d77e!important;-webkit-text-fill-color:#f3d77e!important}
 #guru-portal .lbt{position:fixed;right:16px;bottom:88px;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-#guru-portal .lbt-buka{padding:0;min-width:0;width:48px;height:48px;border-radius:50%;border:2px solid #fff;background:var(--lb-acc,#1f4e79);color:#fff;font-size:22px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.3)}
-#guru-portal .lbt .lbt-buka.lbt-unduh{width:30px!important;height:30px!important;min-height:0!important;margin:0 9px 0 0!important;border-width:1px!important;box-shadow:0 2px 6px rgba(0,0,0,.2)!important;opacity:.6}
-#guru-portal .lbt .lbt-unduh svg{width:15px;height:15px}
-#guru-portal .lbt .lbt-buka.lbt-unduh:hover,#guru-portal .lbt .lbt-buka.lbt-unduh:focus-visible{opacity:1}
+#guru-portal .lbt-buka{display:grid;place-items:center;padding:0;min-width:0;min-height:0;width:36px;height:36px;border-radius:50%;border:1.5px solid #e6c875;background:var(--lb-acc,#1f4e79);color:#fff;font-size:16px;line-height:1;cursor:pointer}
+#guru-portal .lbt .lbt-buka{margin:0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 2px rgba(255,255,255,.14),0 4px 12px rgba(0,0,0,.3)!important}
+#guru-portal .lbt .lbt-buka svg{width:17px;height:17px}
+#guru-portal .lbt .lbt-buka:hover,#guru-portal .lbt .lbt-buka:focus-visible{filter:brightness(1.15)}
 #guru-portal .lbt-panel{width:min(290px,calc(100vw - 32px));max-height:65vh;overflow:auto;background:#fff;color:#14213d;border:1px solid #cbd5e1;border-radius:16px;padding:12px;box-shadow:0 16px 40px rgba(0,0,0,.25);font-size:14px}
 #guru-portal .lbt-panel[hidden]{display:none}
 #guru-portal .lbt-panel label{display:block;margin-top:8px;font-weight:600}
 #guru-portal .lbt-panel select{width:100%;padding:6px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#14213d}
+#guru-portal .lbt-bunga{margin-top:8px}
+#guru-portal .lbt-bunga summary{cursor:pointer;font-weight:700;padding:8px;border-radius:10px;background:#fde7f0;color:#9d174d}
+#guru-portal .lbt-bunga input{width:100%;box-sizing:border-box;margin:6px 0;padding:7px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#14213d}
 #guru-portal .lbt-aksi{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #guru-portal .lbt-aksi span{padding:8px;border-radius:10px;background:#eef2f7;text-align:center;cursor:pointer;font-weight:600;user-select:none}
 #guru-portal .lbt-aksi span[aria-disabled="true"]{opacity:.4;cursor:default}
@@ -252,7 +265,7 @@ ${K('onyx')}.g1::after,${K('onyx')}.g2::after,${K('onyx')}.g3::after{color:#f3d7
 #guru-portal .lb-root .lbt-kepala.lbt-kaki{margin:12px 0 0;padding:0;border:0;background:none}
 #guru-portal .lb-root .lbt-kepala.lbt-kaki span{font-size:13px;color:#4b5563;background:rgba(255,255,255,.85);padding:2px 12px;border-radius:999px}
 @media print{#guru-portal .lbt{display:none}}`;
-  const cssAlam = ALAM.map(([k]) => {
+  const cssAlam = GAYA.map(([k]) => {
     const a = K(k), isi = `${a} > :not(.lb-pod-medal,.lb-pod-rank,.lb-pod-av)`;
     return `${a}{border-radius:20px;border:2px solid #e6c875;padding-bottom:6rem;color:#fff;box-shadow:inset 0 0 0 4px rgba(255,255,255,.18),0 24px 40px -20px rgba(0,0,0,.75)}
 ${a}::before{display:none}
@@ -265,7 +278,7 @@ ${a}.g1{outline:3px solid #d9ab2e;outline-offset:4px} ${a}.g2{outline:1.5px soli
 
   // v43z556: latar tema juga tampil di belakang podium juara (sebelumnya hanya di panel). Pilihan Latar "Bawaan" tidak berubah.
   const BP = b => `${P}[data-tb="${b}"] .lb-podium`;
-  const cssPodium = LATAR.slice(1).map(l => ALAM.some(a => a[0] === l[0])
+  const cssPodium = LATAR.slice(1).filter(l => !l[0].startsWith('f-')).concat(BUNGA.length ? [['f-']] : []).map(l => GAYA.some(a => a[0] === l[0])
     ? `${BP(l[0])}{background:var(--alamL) center/cover}`
     : css.split('\n').filter(r => r.startsWith(B(l[0]) + '{')).map(r => BP(l[0]) + r.slice(B(l[0]).length)).join('')
   ).join('\n') + `\n${P}[data-tb]:not([data-tb=""]) .lb-podium{padding-bottom:1.2rem}`;
@@ -284,7 +297,7 @@ ${B(k)}{background:${latar}}
 ${P}[data-tb="${k}"] .lb-podium{background:${latar};border-color:color-mix(in srgb,${aksen} 20%,transparent)}`;
   }).join('\n');
 
-  document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css + cssAlam + '\n' + cssPodium + '\n' + cssMinim }));
+  document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css + bersama(cssAlam + '\n' + cssPodium) + '\n' + cssMinim }));
 
   // v43z550: pemandangan alam dilukis di canvas (tidak mengunduh gambar); dibuat hanya saat temanya dipakai.
   function lukis(kunci, w, h, benih, samar, m = 1) {
@@ -564,6 +577,8 @@ ${P}[data-tb="${k}"] .lb-podium{background:${latar};border-color:color-mix(in sr
         for (let i = 0; i < 16; i++) { const bx = R(w), by = i % 2 ? R(h * .3) : R(h, h * .74), q = R(9, 4) * s; x.fillStyle = '#ffe6a3'; x.beginPath(); for (let k = 0; k < 8; k++) { const g = k * T / 8, u = k % 2 ? q * .28 : q; x.lineTo(bx + Math.cos(g) * u, by + Math.sin(g) * u); } x.fill(); }
         for (let i = 0; i < 44; i++) cahaya(R(w), R(h, h * .9), R(62, 26) * s, '190,180,240');
       }
+    } else if (kunci.startsWith('f-')) { // v43z571: koleksi 100 bunga
+      window.TemaBunga.lukis(x, w, h, R, kunci);
     } else {
       latar('#05071a', '#141a44', '#3a2f66', '#6b4a78');
       for (let i = 0; i < 70; i++) cahaya(w * .1 + i / 70 * w * .8 + R(70, -70), h * .65 - i / 70 * h * .55 + R(60, -60), R(55, 14) * s, i % 2 ? '170,140,230' : '110,170,235');
@@ -660,8 +675,15 @@ ${P}[data-tb="${k}"] .lb-podium{background:${latar};border-color:color-mix(in sr
   }
   const simpanan = {};
   const pemandangan = (k, w, h, b, samar) => simpanan[k + w + b + !!samar] || (simpanan[k + w + b + !!samar] = `url(${lukis(k, w, h, b, samar)})`);
+  // v43z573: foto bunga selesai dimuat → buang lukisan sementara lalu pasang fotonya
+  window.addEventListener('foto-bunga', e => {
+    Object.keys(simpanan).filter(k => k.startsWith(e.detail) && /^\d/.test(k.slice(e.detail.length))).forEach(k => delete simpanan[k]);
+    terapkan();
+  });
 
   function terapkan() {
+    // v43z578: tema hanya untuk Portal Guru; selama portal itu tersembunyi tidak ada lukisan atau foto yang dimuat
+    if (document.getElementById('guru-portal')?.classList.contains('hidden')) return;
     const t = riwayat[posisi], w = WARNA[t[0]];
     document.querySelectorAll(P).forEach(s => {
       ['--lb-acc', '--c-primary'].forEach(v => w[1] ? s.style.setProperty(v, w[1]) : s.style.removeProperty(v));
@@ -843,7 +865,8 @@ ${P}[data-tb="${k}"] .lb-podium{background:${latar};border-color:color-mix(in sr
   document.querySelectorAll(P).forEach(s => {
     const el = document.createElement('div');
     el.className = 'lbt';
-    el.innerHTML = `<div class="lbt-panel lbt-gambar" hidden><div class="lbt-aksi"><span role="button" tabindex="0" data-g="2" style="grid-column:1/-1">📸 Persis layar (HD)</span><span role="button" tabindex="0" data-g="1">🖥 Melebar (laptop)</span><span role="button" tabindex="0" data-g="0">📱 Tegak (HP)</span><span role="button" tabindex="0" data-g="3" style="grid-column:1/-1">🟢 Status WA (9:16)</span></div></div><div class="lbt-panel lbt-tema" hidden><div class="lbt-aksi"><span role="button" tabindex="0" data-a="mundur">◀ Sebelumnya</span><span role="button" tabindex="0" data-a="maju">Berikutnya ▶</span><span role="button" tabindex="0" data-a="acak">🎲 Acak</span><span role="button" tabindex="0" data-a="awal">↺ Bawaan</span></div><label>Desain mewah siap pakai</label><div class="lbt-aksi">`
+    el.innerHTML = `<div class="lbt-panel lbt-gambar" hidden><div class="lbt-aksi"><span role="button" tabindex="0" data-g="2" style="grid-column:1/-1">📸 Persis layar (HD)</span><span role="button" tabindex="0" data-g="1">🖥 Melebar (laptop)</span><span role="button" tabindex="0" data-g="0">📱 Tegak (HP)</span><span role="button" tabindex="0" data-g="3" style="grid-column:1/-1">🟢 Status WA (9:16)</span></div></div><div class="lbt-panel lbt-tema" hidden><div class="lbt-aksi"><span role="button" tabindex="0" data-a="mundur">◀ Sebelumnya</span><span role="button" tabindex="0" data-a="maju">Berikutnya ▶</span><span role="button" tabindex="0" data-a="acak">🎲 Acak</span><span role="button" tabindex="0" data-a="awal">↺ Bawaan</span></div><details class="lbt-bunga"><summary>🌸 Koleksi ${BUNGA.length} Bunga (ketuk untuk membuka)</summary><input type="search" class="fs-abaikan" placeholder="Cari bunga, mis. mawar" aria-label="Cari bunga"><div class="lbt-aksi">`
+      + SIAP.slice(AWAL_BUNGA).map((d, i) => `<span role="button" tabindex="0" data-d="${i + AWAL_BUNGA}">${d[0]}</span>`).join('') + `</div></details><label>Desain mewah siap pakai</label><div class="lbt-aksi">`
       + SIAP.slice(0, 8).map((d, i) => `<span role="button" tabindex="0" data-d="${i}">${d[0]}</span>`).join('') + `</div><label>Tema alam</label><div class="lbt-aksi">`
       + SIAP.slice(8, 16).map((d, i) => `<span role="button" tabindex="0" data-d="${i + 8}">${d[0]}</span>`).join('') + `</div><label>Tema istimewa</label><div class="lbt-aksi">`
       + SIAP.slice(16, 24).map((d, i) => `<span role="button" tabindex="0" data-d="${i + 16}">${d[0]}</span>`).join('') + `</div><label>Koleksi premium</label><div class="lbt-aksi">`
@@ -852,7 +875,7 @@ ${P}[data-tb="${k}"] .lb-podium{background:${latar};border-color:color-mix(in sr
       + SIAP.slice(48, 56).map((d, i) => `<span role="button" tabindex="0" data-d="${i + 48}">${d[0]}</span>`).join('') + `</div><label>Minimalis elegan</label><div class="lbt-aksi">`
       + SIAP.slice(AWAL_MINIM, AWAL_MINIM + 8).map((d, i) => `<span role="button" tabindex="0" data-d="${i + AWAL_MINIM}">${d[0]}</span>`).join('') + `</div><label>Angkasa &amp; rimba</label><div class="lbt-aksi">`
       + SIAP.slice(AWAL_BARU, AWAL_PLANET).map((d, i) => `<span role="button" tabindex="0" data-d="${i + AWAL_BARU}">${d[0]}</span>`).join('') + `</div><label>Planet</label><div class="lbt-aksi">`
-      + SIAP.slice(AWAL_PLANET).map((d, i) => `<span role="button" tabindex="0" data-d="${i + AWAL_PLANET}">${d[0]}</span>`).join('') + `</div>`
+      + SIAP.slice(AWAL_PLANET, AWAL_BUNGA).map((d, i) => `<span role="button" tabindex="0" data-d="${i + AWAL_PLANET}">${d[0]}</span>`).join('') + `</div>`
       + BAGIAN.map(([n, o]) => `<label>${n}<select class="fs-abaikan" data-fs="0">${o.map((x, i) => `<option value="${i}">${x}</option>`).join('')}</select></label>`).join('')
       + `</div><button type="button" class="lbt-buka lbt-lihat" title="Lihat papan peringkat (satu layar)" aria-label="Lihat papan peringkat"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg></button><button type="button" class="lbt-buka lbt-unduh" title="Unduh gambar 10 besar (HD), termasuk yang seri" aria-label="Unduh gambar 10 besar"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button><button type="button" class="lbt-buka" title="Ganti tema" aria-label="Ganti tema">🎨</button>`;
     const tema = el.querySelector('.lbt-tema'), gambar = el.querySelector('.lbt-gambar'), unduh = el.querySelector('.lbt-unduh');
@@ -864,8 +887,17 @@ ${P}[data-tb="${k}"] .lb-podium{background:${latar};border-color:color-mix(in sr
       const u = e.target.closest('[data-g]'); if (u) { gambar.hidden = true; potretLayar(s, u.dataset.g === '3' ? 'status' : u.dataset.g === '2' ? '' : u.dataset.g === '1' ? 'lebar' : 'tegak', unduh); } };
     el.addEventListener('click', jalankan);
     el.addEventListener('keydown', e => { if (e.key === 'Enter') jalankan(e); });
-    el.addEventListener('change', () => pilih([...el.querySelectorAll('select')].map(x => Number(x.value))));
+    el.querySelector('.lbt-bunga input').oninput = e => { const k = e.target.value.trim().toLowerCase(); el.querySelectorAll('.lbt-bunga [data-d]').forEach(t => { t.style.display = t.textContent.toLowerCase().includes(k) ? '' : 'none'; }); };
+    el.addEventListener('change', e => e.target.tagName === 'SELECT' && pilih([...el.querySelectorAll('select')].map(x => Number(x.value))));
     s.appendChild(el);
   });
   terapkan();
+  const guru = document.getElementById('guru-portal');
+  if (guru) {
+    let sembunyi = guru.classList.contains('hidden');
+    new MutationObserver(() => {
+      const kini = guru.classList.contains('hidden');
+      if (kini !== sembunyi) { sembunyi = kini; if (!kini) terapkan(); }
+    }).observe(guru, { attributes: true, attributeFilter: ['class'] });
+  }
 })();
