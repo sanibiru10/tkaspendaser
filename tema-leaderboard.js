@@ -351,6 +351,27 @@ ${P}[data-tb="${k}"] .lb-podium{background:${latar};border-color:color-mix(in sr
   const fotoKartu = `${P}[data-foto][data-tk^="f-"] .lb-podium .lb-pod.lb-pod`;
   const cssFoto = [1, 2, 3].map(i => `\n${fotoKartu}.g${i}{background:linear-gradient(180deg,rgba(6,8,16,0),rgba(6,8,16,.24) 34%,rgba(6,8,16,.28) 68%,rgba(6,8,16,0) 86%),var(--alam${i}) center/cover #1b2233}`).join('')
     + `\n${fotoKartu} > :not(.lb-pod-medal,.lb-pod-rank,.lb-pod-av),${fotoKartu} > :not(.lb-pod-medal,.lb-pod-rank,.lb-pod-av) *{text-shadow:0 0 3px rgba(0,0,0,.95),0 1px 8px rgba(0,0,0,.9)}`;
+  // v43z591: tanpa kotak; selubung gelap memudar halus, aksen emas (tampilan v43z589, nama juara 1 dirapikan)
+  const emas = 'rgba(246,220,138,.6)';
+  const cssJelas = [1, 2, 3].map(i => `\n${fotoKartu}.g${i}{background:linear-gradient(180deg,rgba(8,10,20,0) 8%,rgba(8,10,20,.42) 27%,rgba(8,10,20,.66) 48%,rgba(8,10,20,.68) 80%,rgba(8,10,20,.18) 100%),var(--alam${i}) center/cover #1b2233}`).join('') + `
+${fotoKartu} .lb-pod-nama{font-family:'Lora',Georgia,serif!important;font-weight:700!important;letter-spacing:.005em}
+${fotoKartu} .lb-pod-nama,${fotoKartu} .lb-pod-nilai{background:none!important;filter:none!important}
+${fotoKartu} .lb-pod-nama{color:#fffaf0!important;-webkit-text-fill-color:#fffaf0!important}
+${fotoKartu} .lb-pod-nilai{color:#fbe6a6!important;-webkit-text-fill-color:#fbe6a6!important}
+${fotoKartu} .lb-pod-nilai small{color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1;font-size:.72rem}
+${fotoKartu} .lb-pod-kelas{background:transparent!important;border:1px solid ${emas}}
+${fotoKartu} .lb-pod-mini{gap:0;border-top:1px solid ${emas};padding-top:6px}
+${fotoKartu} .lb-pod-mini span{background:transparent;border:0;border-radius:0!important;box-shadow:none!important;font-size:.76rem}
+${fotoKartu} .lb-pod-mini span+span{border-left:1px solid ${emas}}
+${fotoKartu} .lb-pod-mini b{font-size:1.1rem}
+${fotoKartu} .lb-pod-nama{font-size:1.45rem!important;line-height:1.22!important}
+${fotoKartu}[data-p="1"] .lb-pod-nama{font-size:1.4rem!important}
+${fotoKartu} .lb-pod-nilai{font-size:2.6rem}
+${fotoKartu}[data-p="1"] .lb-pod-nilai{font-size:3rem}
+${fotoKartu}::after{font-size:clamp(11px,1.1vw,14px)}
+${fotoKartu} > :not(.lb-pod-medal,.lb-pod-rank,.lb-pod-av),${fotoKartu} > :not(.lb-pod-medal,.lb-pod-rank,.lb-pod-av) *{text-shadow:0 1px 3px rgba(0,0,0,.9)}`;
+  // v43z592: huruf Lora tebal untuk nama di kartu berfoto (dipasang lewat <link> agar ikut di unduhan HD)
+  document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Lora:wght@700&display=swap' }));
   // v43z585: ikon sembunyikan tema dan daftar pemulihannya
   const R = '#guru-portal .lbt .lbt-tema';
   const cssBuang = `
@@ -367,7 +388,7 @@ ${R} .lbt-urung[hidden],${R} .lbt-pulih[hidden]{display:none}
 ${R} .lbt-pulih summary{cursor:pointer;color:#f6dc94;font-weight:700}
 ${R} .lbt-emas{flex:0 0 auto;padding:6px 12px;border:0;border-radius:999px;background:linear-gradient(180deg,#f8e3a3,#cfa84a);color:#1b1530;font:800 12.5px Poppins,sans-serif;cursor:pointer}
 ${R} .lbt-baris{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid rgba(230,200,117,.18);font-size:13px}`;
-  document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css + bersama(cssAlam + '\n' + cssPodium) + '\n' + cssMinim + cssFoto + cssBuang }));
+  document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css + bersama(cssAlam + '\n' + cssPodium) + '\n' + cssMinim + cssFoto + cssJelas + cssBuang }));
 
   // v43z550: pemandangan alam dilukis di canvas (tidak mengunduh gambar); dibuat hanya saat temanya dipakai.
   function lukis(kunci, w, h, benih, samar, m = 1) {
