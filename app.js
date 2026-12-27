@@ -2672,8 +2672,9 @@ function renderMatika(el) {
 // berbentuk "X" / "Tidak X", mis. Valid/Tidak Valid, Layak/Tidak Layak).
 // Kolom dibuat dari nilai UNIK kunci; bila semua pernyataan kuncinya sama, hanya 1 kolom terbentuk dan pasangannya hilang.
 // Fungsi ini melengkapi kolom pasangan di BELAKANG (indeks kolom lama tidak bergeser, kunci tetap sah).
-const KATA_KATEGORI_ = ['benar', 'salah', 'keliru', 'sesuai', 'tepat', 'setuju', 'ya', 'tidak', 'fakta', 'opini', 'hoaks', 'pro', 'kontra', 'positif', 'negatif'];
-const KATA_KATEGORI_NEGATIF_ = ['salah', 'keliru', 'opini', 'hoaks', 'kontra', 'negatif', 'tidak'];
+const KATA_KATEGORI_ = ['benar', 'salah', 'keliru', 'sesuai', 'tepat', 'setuju', 'ya', 'tidak', 'fakta', 'opini', 'hoaks', 'pro', 'kontra', 'positif', 'negatif',
+  'fungsi', 'prima', 'linear', 'genap', 'ganjil', 'rasional', 'irasional', 'naik', 'turun', 'untung', 'rugi']; // v43z599
+const KATA_KATEGORI_NEGATIF_ = ['salah', 'keliru', 'opini', 'hoaks', 'kontra', 'negatif', 'tidak', 'ganjil', 'irasional', 'turun', 'rugi'];
 function lengkapiKolomKategori_(kol) {
   const a = Array.isArray(kol) ? kol.slice() : [];
   if (a.length !== 1) return a;
@@ -2681,10 +2682,11 @@ function lengkapiKolomKategori_(kol) {
   const n = asli.toLowerCase();
   if (!n || n.split(' ').length > 3) return a;
   const kap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-  const tetap = { benar: 'Salah', salah: 'Benar', keliru: 'Benar', ya: 'Tidak', tidak: 'Ya', fakta: 'Opini', opini: 'Fakta', hoaks: 'Fakta', pro: 'Kontra', kontra: 'Pro', positif: 'Negatif', negatif: 'Positif' };
+  const tetap = { benar: 'Salah', salah: 'Benar', keliru: 'Benar', ya: 'Tidak', tidak: 'Ya', fakta: 'Opini', opini: 'Fakta', hoaks: 'Fakta', pro: 'Kontra', kontra: 'Pro', positif: 'Negatif', negatif: 'Positif',
+    fungsi: 'Bukan Fungsi', prima: 'Bukan Prima', linear: 'Bukan Linear', genap: 'Ganjil', ganjil: 'Genap', rasional: 'Irasional', irasional: 'Rasional', naik: 'Turun', turun: 'Naik', untung: 'Rugi', rugi: 'Untung' }; // v43z599
   let lain;
   if (tetap[n]) lain = tetap[n];
-  else if (/^tidak\s+/.test(n)) lain = kap(asli.replace(/^tidak\s+/i, ''));
+  else if (/^(tidak|bukan)\s+/.test(n)) lain = kap(asli.replace(/^(tidak|bukan)\s+/i, '')); // v43z598: juga "Bukan X"
   else lain = 'Tidak ' + asli;
   a.push(lain);
   return a;
@@ -2702,7 +2704,7 @@ function kumpulDasarTidak_(daftarTeks) {
   const dasar = new Set();
   (daftarTeks || []).forEach(t => {
     const e = ekorKategori_(t); if (!e) return;
-    const m = e.ekor.toLowerCase().match(/^tidak\s+(.+)$/); if (m) dasar.add(m[1].trim());
+    const m = e.ekor.toLowerCase().match(/^(?:tidak|bukan)\s+(.+)$/); if (m) dasar.add(m[1].trim());
   });
   return dasar;
 }
@@ -2712,14 +2714,14 @@ function uraiKategori_(teks, dasarTidak) {
   const n = e.ekor.toLowerCase();
   const kata = n.split(' ');
   const dikenal = KATA_KATEGORI_.indexOf(n) !== -1
-    || (kata[0] === 'tidak' && kata.length >= 2 && kata.length <= 3)
+    || ((kata[0] === 'tidak' || kata[0] === 'bukan') && kata.length >= 2 && kata.length <= 3)
     || (dasarTidak && dasarTidak.has(n));
   if (!dikenal) return null;
   return [e.awal, kata.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')]; // "tidak tepat" -> "Tidak Tepat"
 }
 function kolomNegatif_(t) {
   const n = String(t == null ? '' : t).replace(/\s+/g, ' ').trim().toLowerCase();
-  return /^tidak(\s|$)/.test(n) || KATA_KATEGORI_NEGATIF_.indexOf(n) !== -1;
+  return /^(tidak|bukan)(\s|$)/.test(n) || KATA_KATEGORI_NEGATIF_.indexOf(n) !== -1;
 }
 window.lengkapiKolomKategori_ = lengkapiKolomKategori_;
 
@@ -7338,7 +7340,7 @@ const Guru = {
     ];
     const items = [
       { text: 'TEMPLATE IMPORT SOAL — CBT Online', heading: true },
-      { text: 'Isi tabel di bawah, SATU BARIS = SATU SOAL (kolom Pembahasan opsional: penjelasan jawaban yang bisa dilihat siswa bila guru mengaktifkannya di pengaturan ujian). Kolom Tipe: PG (pilihan ganda), PGK (pilihan ganda kompleks/kunci boleh lebih dari 1), BS (benar/salah), Kategori (Benar/Salah per pernyataan, PGK Kategori), Jodohkan, Essay. Untuk Kategori, tiap Opsi ditulis "pernyataan | Benar" atau "pernyataan | Salah" (juga boleh Sesuai/Tidak Sesuai, Tepat/Tidak Tepat, Setuju/Tidak Setuju, Ya/Tidak, Fakta/Opini, Fakta/Hoaks, Pro/Kontra, Positif/Negatif, Benar/Keliru, atau pasangan apa pun berbentuk \"X\" dan \"Tidak X\", mis. Valid/Tidak Valid, Layak/Tidak Layak; bila semua pernyataan jawabannya sama, kolom pasangannya otomatis ditambahkan); kolom Kunci dikosongkan. Pernyataan boleh memuat tanda =, mis. "x - y = 2 | Salah". Kolom Kunci cukup diisi HURUF opsi yang benar (mis. "C"), untuk PGK pisah dgn koma (mis. "A,C"), untuk BS isi "Benar"/"Salah", untuk Essay isi kata kunci penilaian dipisah koma. Kolom Gambar: boleh dikosongkan, boleh diisi link gambar publik, ATAU cukup TEMPEL/SISIPKAN gambarnya langsung di dalam sel itu (Insert > Pictures di Word) -- saat diimpor gambar tersebut otomatis terdeteksi & terunggah sendiri, tanpa perlu file gambar terpisah. Kalau satu soal butuh LEBIH DARI SATU gambar (mis. diagram garis + diagram lingkaran), tempel semuanya di sel Gambar yang sama, urut dari atas ke bawah: semuanya ikut terimpor dan tampil berurutan. Gambar juga boleh ditempel langsung di tengah sel Pertanyaan/Opsi kalau perlu. Kolom yang tidak dipakai (mis. Opsi E utk soal 4 opsi) boleh dikosongkan. Tipe Jodohkan sebaiknya dibuat lewat "Tambah Soal Manual" karena pasangannya lebih mudah diatur lewat formulir. RUMUS: tulis lewat Insert > Equation di Word (pecahan, pangkat, akar, tanda coret, dst) -- otomatis ikut terbaca & tampil sama di aplikasi. Kolom Pembahasan juga mempertahankan baris baru, huruf tebal, pangkat/indeks, dan gambar.' },
+      { text: 'Isi tabel di bawah, SATU BARIS = SATU SOAL (kolom Pembahasan opsional: penjelasan jawaban yang bisa dilihat siswa bila guru mengaktifkannya di pengaturan ujian). Kolom Tipe: PG (pilihan ganda), PGK (pilihan ganda kompleks/kunci boleh lebih dari 1), BS (benar/salah), Kategori (Benar/Salah per pernyataan, PGK Kategori), Jodohkan, Essay. Untuk Kategori, tiap Opsi ditulis "pernyataan | Benar" atau "pernyataan | Salah" (juga boleh Sesuai/Tidak Sesuai, Tepat/Tidak Tepat, Setuju/Tidak Setuju, Ya/Tidak, Fakta/Opini, Fakta/Hoaks, Pro/Kontra, Positif/Negatif, Benar/Keliru, atau pasangan apa pun berbentuk \"X\" dan \"Tidak X\", mis. Valid/Tidak Valid, Layak/Tidak Layak; juga \\\"X\\\" dan \\\"Bukan X\\\", mis. Fungsi/Bukan Fungsi; label maksimal 3 kata; bila semua pernyataan jawabannya sama, kolom pasangannya otomatis ditambahkan); kolom Kunci dikosongkan. Pernyataan boleh memuat tanda =, mis. "x - y = 2 | Salah". Kolom Kunci cukup diisi HURUF opsi yang benar (mis. "C"), untuk PGK pisah dgn koma (mis. "A,C"), untuk BS isi "Benar"/"Salah", untuk Essay isi kata kunci penilaian dipisah koma. Kolom Gambar: boleh dikosongkan, boleh diisi link gambar publik, ATAU cukup TEMPEL/SISIPKAN gambarnya langsung di dalam sel itu (Insert > Pictures di Word) -- saat diimpor gambar tersebut otomatis terdeteksi & terunggah sendiri, tanpa perlu file gambar terpisah. Kalau satu soal butuh LEBIH DARI SATU gambar (mis. diagram garis + diagram lingkaran), tempel semuanya di sel Gambar yang sama, urut dari atas ke bawah: semuanya ikut terimpor dan tampil berurutan. Gambar juga boleh ditempel langsung di tengah sel Pertanyaan/Opsi kalau perlu. Kolom yang tidak dipakai (mis. Opsi E utk soal 4 opsi) boleh dikosongkan. Tipe Jodohkan sebaiknya dibuat lewat "Tambah Soal Manual" karena pasangannya lebih mudah diatur lewat formulir. RUMUS: tulis lewat Insert > Equation di Word (pecahan, pangkat, akar, tanda coret, dst) -- otomatis ikut terbaca & tampil sama di aplikasi. Kolom Pembahasan juga mempertahankan baris baru, huruf tebal, pangkat/indeks, dan gambar.' },
       { table: { headers, rows } }
     ];
     unduhDocx_('Template_Import_Soal_CBT.docx', items);
