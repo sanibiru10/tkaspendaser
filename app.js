@@ -22,7 +22,7 @@ const CONFIG = {
   PING_JEDA_TERSEMBUNYI_MS: 300000, // v43z484: tab tersembunyi > 5 menit (di luar ujian) -> ping dijeda sampai tab terlihat lagi
   REALTIME_POLL_MS: 60000,       // v43z464: bawaan tarik ulang otomatis panel guru tiap 60 detik (dulu 8 detik; boros kuota Supabase)
   REALTIME_POLL_TAB: {           // v43z464: jeda per tab (ms); 0 = tanpa tarik otomatis, gunakan tombol Segarkan
-    'tab-pemantauan': 60000,     // v43z470: pantau ujian berlangsung: 60 dtk (dulu 45); bila tak ada siswa yang sedang mengerjakan, lihat PEMANTAUAN_SEPI_MS
+    'tab-pemantauan': 90000,     // v43z596: pantau ujian berlangsung: 90 dtk (sebelumnya 60); bila tak ada siswa yang sedang mengerjakan, lihat PEMANTAUAN_SEPI_MS
     'tab-pelanggaran': 60000,
     'tab-bank-soal': 0, 'tab-ujian': 0, 'tab-analisis': 0,
     'tab-dashboard': 0, 'tab-siswa': 180000, 'tab-login': 180000      // v43z491: hemat egress
@@ -3025,7 +3025,27 @@ function pengaitPemeliharaan_(action, hasil) {
   return hasil;
 }
 
+// v43z597 — Bank Soal disimpan sementara di perangkat guru (5 menit) agar tidak diunduh ulang setiap kali tab dibuka.
+// Aksi apa pun selain baca (simpan, hapus, impor, login, keluar, dll.) membuang simpanan; tombol Segarkan selalu mengambil dari server.
+const BANK_SOAL_SIMPAN_MS = 300000;
+let bankSoalSimpan_ = null, bankSoalUrutan_ = 0;
+function lupakanBankSoal_(action) {
+  if (/^(get|cek|ping|ambil|unduh)/.test(action)) return;
+  bankSoalSimpan_ = null; bankSoalUrutan_++;
+}
+async function ambilBankSoal_(paksa) {
+  const kunci = String(state.user.id) + '|' + String(state.user.tokenGuru || '');
+  const s = bankSoalSimpan_;
+  if (!paksa && s && s.kunci === kunci && Date.now() - s.t < BANK_SOAL_SIMPAN_MS) return { ok: true, data: JSON.parse(s.teks) };
+  const urutan = bankSoalUrutan_;
+  const res = await api('getBankSoal', { guruId: state.user.id });
+  // ada perubahan selagi mengunduh -> jangan disimpan
+  if (res && res.ok && Array.isArray(res.data) && urutan === bankSoalUrutan_ && modeServerAktif()) bankSoalSimpan_ = { kunci, t: Date.now(), teks: JSON.stringify(res.data) };
+  return res;
+}
+
 async function api(action, payload) {
+  if (typeof lupakanBankSoal_ === 'function') lupakanBankSoal_(action);
   const body = Object.assign({ action }, payload || {});
   const senyap = body._senyap === true || (state && state._pollAktif === true && /^get/.test(action)); delete body._senyap;
   const keepalive = body._keepalive === true; delete body._keepalive;   // v43z445: permintaan yang harus selesai walau halaman ditutup / HP dikunci (batas 64 KB dari peramban) // penarikan otomatis (termasuk polling 8 dtk, v43z310): tanpa garis loading, penanda tidak dikirim ke server
@@ -3081,6 +3101,7 @@ async function api(action, payload) {
     toast('Gagal terhubung ke server: ' + errTerakhir.message, 'error');
     return { ok: false, error: String(errTerakhir) };
   } finally {
+    if (typeof lupakanBankSoal_ === 'function') lupakanBankSoal_(action);
     if (!senyap) selesaiLoading();
   }
 }
@@ -6206,9 +6227,9 @@ const Guru = {
   // ganti-ganti dropdown kategori/sub-kategori terasa instan tanpa round-trip baru,
   // dan dropdown sub-kategori selalu lengkap (pola sama seperti filter Kelas di tab
   // Data Siswa).
-  async muatBankSoal() {
+  async muatBankSoal(paksa) {
     const [res, resUjian] = await Promise.all([
-      api('getBankSoal', { guruId: state.user.id }),
+      ambilBankSoal_(paksa === true),
       api('getDaftarUjian', { guruId: state.user.id }),
       surveiAda_('muatPaket') ? Promise.resolve(Survei.muatPaket(true)).catch(() => null) : null
     ]);
@@ -10043,7 +10064,7 @@ const Guru = {
     const selectUjian = { 'tab-rekap': 'pilih-ujian-rekap', 'tab-analisis': 'pilih-ujian-analisis', 'tab-pelanggaran': 'pilih-ujian-log', 'tab-pemantauan': 'pilih-ujian-pemantauan' }[tabId];
     const pemuat = {
       'tab-dashboard': () => Guru.muatDashboard(),
-      'tab-bank-soal': () => Guru.muatBankSoal(),
+      'tab-bank-soal': () => Guru.muatBankSoal(true),
       'tab-ujian': () => Guru.muatDaftarUjian(),
       'tab-siswa': () => Guru.muatDaftarSiswa(),
       'tab-login': () => Guru.muatStatusLogin(),
