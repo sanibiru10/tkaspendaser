@@ -312,9 +312,16 @@ const PortalSiswa = (function () {
     if (!PS.data) renderView();
     try {
       if (typeof KirimTertunda !== 'undefined') await KirimTertunda.kirim(); // v43z442: jangan tagih survei yang sebenarnya tinggal dikirim
-      const [a, b] = await Promise.all([api('getPortalSiswa', { siswaId: state.user.id }), api('getAnalisisMateri', { siswaId: state.user.id })]);
+      // v43z633: portal tampil begitu data utama tiba; analisis materi menyusul (tidak lagi saling menunggu)
+      const janjiAm = api('getAnalisisMateri', { siswaId: state.user.id }).catch(() => null);
+      const a = await api('getPortalSiswa', { siswaId: state.user.id });
       if (!a || !a.ok) { PS.galat = (a && a.error) || 'Gagal memuat data.'; }
-      else { PS.data = a; PS.am = (b && b.ok) ? b : { ujian: [], sesi: [], tersembunyi: [] }; PS.waktu = Date.now(); turunan(); }
+      else {
+        PS.data = a; PS.am = PS.am || { ujian: [], sesi: [], tersembunyi: [] }; turunan(); renderView();
+        const b = await janjiAm;
+        if (b && b.ok) PS.am = b;
+        PS.waktu = Date.now(); turunan();
+      }
     } catch (e) { PS.galat = 'Gagal memuat data.'; }
     PS.memuat = false;
     renderView();

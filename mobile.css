@@ -703,3 +703,16 @@ body.kunci-aktif #ujian-screen img, body.kunci-aktif #survei-screen img { -webki
   html[data-skin="anbk"] #guru-portal table.ledger th { background: linear-gradient(180deg, var(--c-primary, #2f6fb3), var(--c-primary-dark, #1f4e79)); letter-spacing: .03em; }
   #guru-portal .sidebar { border-radius: 0 24px 24px 0; box-shadow: 18px 0 44px -10px rgba(8,20,50,.45); }
 }
+
+/* v43z627: survei lag & sulit diklik */
+/* 1) animasi hiasan yang berputar terus dihentikan selama survei (seperti halaman soal) */
+#survei-screen .logo-kilau:not(#_)::before { animation: none !important; opacity: .35; }
+#survei-screen .logo-kilau:not(#_)::after,
+#survei-screen .anbk-user-ico:not(#_)::after { animation: none !important; }
+body:has(#survei-screen:not(.hidden)) #top-loading-bar:not(.active)::before { animation: none; }
+/* 2) v43z628: semua lebar layar (HP, HP dimiringkan, tablet, laptop): seluruh kotak pilihan pada tabel bisa diketuk */
+#survei-screen .sv-mx td.sv-mx-c { position: relative; height: 46px; }
+#survei-screen .sv-mx-c label { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; }
+@media (min-width: 641px) and (max-width: 700px) { /* lebar ini menampilkan teks pilihan: tetap rata kiri seperti semula */
+  #survei-screen .sv-mx-c label { justify-content: flex-start; padding-left: 12px; box-sizing: border-box; }
+}

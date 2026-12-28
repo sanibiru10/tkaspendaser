@@ -3077,7 +3077,7 @@ async function api(action, payload) {
     // ("Memeriksa Token... berjalan 64 dtk"). Aksi tulis tidak diberi batas waktu (menghindari tersimpan ganda). Ulangan diberi jeda acak
     // supaya ratusan siswa yang gagal bersamaan tidak menyerbu server di detik yang sama.
     const aksiBaca = /^(get|cek|ping|login|ambil)/.test(action);
-    const batasMs = (action === 'login' || action === 'cekToken') ? 20000 : (aksiBaca ? 35000 : 0);
+    const batasMs = (action === 'login' || action === 'cekToken') ? 20000 : (aksiBaca ? 35000 : (/^(simpanJawaban|simpanDrafSurvei)$/.test(action) ? 25000 : 0));   // v43z630: simpan otomatis yang macet dihentikan lalu dicoba lagi
     const maksCoba = aksiBaca ? 4 : MAKS_PERCOBAAN_API;
     let errTerakhir = null;
     for (let percobaan = 1; percobaan <= maksCoba; percobaan++) {

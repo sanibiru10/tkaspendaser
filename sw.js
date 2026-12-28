@@ -8,18 +8,12 @@
      supaya soal, nilai, dan jawaban ujian selalu langsung dari server.
    Setelah mengganti file aplikasi, naikkan angka VERSI di bawah ini.
    ============================================================================ */
-const VERSI = 'spendaser-v2-hp626';
+const VERSI = 'spendaser-v2-hp633';
 const CACHE_APP = VERSI + '-app';
 const CACHE_CDN = VERSI + '-cdn';
 
 const SHELL = [
-  './', 'index.html', 'manifest.json', 'config.js',
-  'style.css', 'anbk.css', 'tka-tetap.css', 'soal-panel.css', 'bukti-mewah.css', 'soal-panel.js', 'mobile.css', 'tombol.css', 'hasil-mewah.css', 'popup-blokir.css', 'siswa-mewah.css', 'foto-di-ikon.css', 'pesan-dashboard.css', 'saran.css', 'feedback-survei.css', 'siswa-halaman.css', 'pengumuman.css', 'unduh-pembahasan.css', 'unduh-pembahasan-hidup.css', 'unduh-pembahasan-portal.css', 'tombol-aksi-siswa.css', 'tombol-aksi-siswa.js', 'pdf-guru-rapi.css', 'gulir-kanan.css', 'pratinjau-gulir.css', 'pratinjau-gulir.js', 'ujian-modal.css', 'ujian-modal.js', 'pilihan-mewah.css', 'pilihan-mewah.js', 'memuat-mewah.css', 'survei-petunjuk.css', 'proses-mewah.css', 'dialog-mewah.css', 'blokir-mewah.css', 'blokir-bahaya.css', 'modal-mewah.css', 'rekap-hp.css', 'rapikan-hp.css', 'filter-siswa-mewah.css', 'filter-siswa-mewah.js', 'filter-semua-mewah.js', 'tombol-semua-mewah.css', 'tombol-semua-mewah.js', 'info-ikon.css', 'menu-siswa.css', 'dashboard-hp.css', 'bilah-guru.css', 'nama-guru-mewah.css', 'keterangan-mewah.css', 'kunci-perangkat-hp.css', 'alasan-blokir.css', 'naik-kelas.css', 'naik-kelas.js', 'arsip-kelas.css', 'arsip-kelas.js', 'nonaktif-siswa.css', 'nonaktif-siswa.js', 'sampah-siswa.css', 'sampah-siswa.js', 'nonaktif-ujian.css', 'nonaktif-ujian.js', 'materi.css', 'materi.js', 'jejak-materi.css', 'jejak-materi.js', 'pemeliharaan.css', 'pemeliharaan.js', 'hapus-ganda.js', 'migrasi.js', 'notif-mewah.js', 'notif-mewah.css', 'proses-mewah.js', 'info-ikon.js', 'alasan-blokir.js', 'muat-popup.js', 'menu-siswa.js',
-  'app.js', 'anbk.js', 'peringatan-cepat.js', 'survei.js', 'kunci-ujian.js', 'gangguan-berulang.js', 'leaderboard.js', 'lb-kecuali.js', 'lb-kecuali.css', 'lb-kecuali-siswa.js', 'lb-kecuali-siswa.css', 'leaderboard-survei.js',
-  'analisis-materi.js', 'perkembangan.js', 'hasil-tes.js', 'rekap-ikut.js', 'laporan-pdf.js', 'token-siswa.js', 'portal-siswa.js', 'latihan.js', 'latihan-guru.js', 'latihan-akses.js', 'latihan-akses.css', 'sertifikat.js', 'sertifikat-lokal.js', 'sertifikat-gambar.js', 'sertifikat-pdf.js', 'sertifikat-font.js', 'sertifikat.css', 'sertifikat-mewah.css', 'analisis-latihan.js', 'tombol-kembali.js',
-  'foto-profil.js', 'tombol.js', 'hasil-mewah.js', 'popup-blokir.js', 'cepat-keputusan.js', 'tema-muat.js', 'cepat-keputusan.css', 'blokir-manual.js', 'blokir-manual.css', 'siswa-mewah.js', 'foto-di-ikon.js', 'pesan-dashboard.js', 'saran.js', 'feedback-survei.js', 'kirim-tertunda.js', 'kumpul-otomatis.js', 'pengumuman.js', 'pdf-susun.js', 'unduh-pembahasan.js', 'unduh-pembahasan-portal.js', 'pdf-guru-rapi.js', 'filter-pemantauan.js', 'filter-pemantauan.css', 'gulir-kanan.js', 'picker-otomatis.js', 'memuat-mewah.js', 'pwa.js', 'logo-berganti.css', 'favicon-berganti.js', 'mulai-simulasi.js', 'ikut-ujian.js', 'ikut-ujian.css', 'mulai-simulasi.css', 'bank-soal-mewah.css', 'unduh-soal.css', 'unduh-soal.js', 'tema-portal.js',
-  'icons/tutwuri.png', 'icons/smpn2.png', 'icons/favicon.ico',
-  'icons/logo-test-192.png', 'icons/logo-test-512.png', 'icons/apple-touch-icon.png'
+  './', 'index.html', 'manifest.json', 'info-ikon.css', 'info-ikon.js', 'sertifikat-lokal.js', 'icons/tutwuri.png', 'icons/smpn2.png', 'icons/favicon.ico', 'icons/logo-test-192.png', 'icons/logo-test-512.png', 'icons/apple-touch-icon.png', 'gabung-1.css?v=f422c4df', 'gabung-1.js?v=ccd6265d', 'gabung-2.js?v=0ae5af66'
 ];
 
 self.addEventListener('install', (e) => {
@@ -42,13 +36,20 @@ self.addEventListener('activate', (e) => {
 // Host CDN yang boleh di-cache (font, ikon, KaTeX, dll.)
 const CDN_OK = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 
-async function jaringanDulu(req, namaCache) {
+// v43z630: sinyal lemah -- bila jaringan belum menjawab dalam BATAS_JARINGAN dan salinan dengan alamat PERSIS sama ada, salinan dipakai.
+const BATAS_JARINGAN = 4000;
+async function jaringanDulu(req, namaCache, tunda) {
   const cache = await caches.open(namaCache);
+  // cache:'no-cache' = selalu cek ke server (ETag) -- tanpa ini cache HTTP GitHub Pages (~10 menit) bisa menyajikan berkas LAMA.
+  const ambil = fetch(req, req.url.indexOf(self.location.origin) === 0 ? { cache: 'no-cache' } : undefined)
+    .then(async (res) => { if (res && res.ok) await cache.put(req, res.clone()).catch(() => {}); return res; });
+  if (tunda) tunda(ambil.catch(() => {}));   // salinan tetap diperbarui walau sudah dijawab dari cache
   try {
-    // cache:'no-cache' = selalu cek ke server (ETag) -- tanpa ini cache HTTP GitHub Pages (~10 menit) bisa menyajikan berkas LAMA.
-    const res = await fetch(req, req.url.indexOf(self.location.origin) === 0 ? { cache: 'no-cache' } : undefined);
-    if (res && res.ok) cache.put(req, res.clone());
-    return res;
+    let pewaktu;
+    const lambat = new Promise((r) => { pewaktu = setTimeout(async () => r(await cache.match(req)), BATAS_JARINGAN); });
+    const cepat = await Promise.race([ambil, lambat]);
+    clearTimeout(pewaktu);
+    return cepat || (await ambil);
   } catch (err) {
     const hit = (await cache.match(req)) || (await cache.match(req, { ignoreSearch: true }));
     if (hit) return hit;
@@ -86,7 +87,7 @@ self.addEventListener('fetch', (e) => {
 
   if (url.origin === self.location.origin) {
     if (url.pathname.endsWith('/sw.js')) return;          // jangan cache SW itu sendiri
-    e.respondWith(jaringanDulu(req, CACHE_APP));
+    e.respondWith(jaringanDulu(req, CACHE_APP, (p) => e.waitUntil(p)));
     return;
   }
   if (CDN_OK.includes(url.hostname)) {
