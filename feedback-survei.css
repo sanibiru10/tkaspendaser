@@ -75,3 +75,49 @@
 .fb-macet .fb-segar:hover { filter: brightness(1.1); }
 .fb-macet .fb-keluar { margin-top: .35rem; min-height: 40px; padding: 0 .8rem; border: 0; background: none; font-size: .76rem; font-weight: 600; color: #7a6a45; text-decoration: underline; text-underline-offset: 3px; }
 .fb-macet button:focus-visible { outline: 3px solid #e2b44a; outline-offset: 2px; }
+
+/* ============================================================================
+   v43z612 — halaman pembuka & terima kasih muat satu layar; tombol mewah beranimasi
+   ============================================================================ */
+.fb-backdrop .fb-card:is([data-tahap="intro"], [data-tahap="nilai"]) { border: 2px solid #d9b45c; box-shadow: 0 0 0 5px rgba(217, 180, 92, .2), 0 28px 60px -18px rgba(0, 0, 0, .65); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; }
+.fb-backdrop .fb-card:is([data-tahap="intro"], [data-tahap="nilai"]) .fb-head { padding: .65rem .8rem; gap: .7rem; align-items: center; }
+.fb-card:is([data-tahap="intro"], [data-tahap="nilai"]) .fb-head .sr-medali { flex: none; width: 46px; height: 46px; font-size: 1.15rem; }
+.fb-card:is([data-tahap="intro"], [data-tahap="nilai"]) .fb-head .fb-lencana { margin: 0 0 .2rem; padding: .12rem .55rem; font-size: .56rem; }
+.fb-card:is([data-tahap="intro"], [data-tahap="nilai"]) .fb-head h2 { margin: 0; font-size: 1.05rem; line-height: 1.25; }
+.fb-card:is([data-tahap="intro"], [data-tahap="nilai"]) .fb-head p { margin: .1rem 0 0; font-size: .7rem; line-height: 1.4; }
+.fb-card:is([data-tahap="intro"], [data-tahap="nilai"]) .fb-langkah { padding-top: .55rem; }
+.fb-backdrop .fb-card:is([data-tahap="intro"], [data-tahap="nilai"]) .fb-body { padding: .5rem .8rem .9rem; max-height: none; overflow: visible; }
+.fb-card .fb-intro { padding: 0; }
+.fb-card .fb-amplop { width: 56px; height: 56px; margin-top: .35rem; font-size: 1.45rem; }
+.fb-card .fb-intro h3 { margin: .6rem 0 .25rem; font-size: 1rem; text-wrap: balance; }
+.fb-card .fb-intro > p { font-size: .76rem; line-height: 1.5; }
+.fb-card .fb-poin { margin-top: .6rem; gap: 0; border: 1px solid rgba(201, 154, 69, .5); border-radius: 14px; background: linear-gradient(180deg, #fffdf8, #fbf3dd); }
+.fb-card .fb-poin li { align-items: center; padding: .38rem .6rem; font-size: .7rem; line-height: 1.4; background: none; border: 0; border-radius: 0; box-shadow: none; }
+.fb-card .fb-poin li + li { border-top: 1px dashed rgba(201, 154, 69, .45); }
+.fb-card .fb-poin li i { width: 24px; height: 24px; font-size: .68rem; }
+.fb-card .fb-intro .sr-aksi-tengah { margin-top: .85rem; }
+.fb-card[data-tahap="nilai"] .fb-sukses { padding-top: 0; }
+.fb-card[data-tahap="nilai"] .sr-centang { width: 72px; height: 72px; margin-top: .3rem; margin-bottom: .5rem; }
+.fb-card[data-tahap="nilai"] .fb-sukses h3 { margin: 0 0 .3rem; font-size: 1rem; text-wrap: balance; }
+.fb-card[data-tahap="nilai"] .fb-sukses p { margin: 0; font-size: .78rem; line-height: 1.55; }
+
+/* tombol Lanjut Isi Feedback & Lihat Nilai — v43z613: ramping, navy-emas, tidak berbentuk kapsul */
+.fb-backdrop .fb-card .sr-aksi .sr-btn:is(.fb-mulai, .fb-nilai) { display: flex; align-items: center; justify-content: center; gap: .6rem; width: 100%; min-height: 48px; margin: 0; padding: .7rem 1rem; border: 1px solid #c9a24b; border-radius: 10px; font-size: .9rem; font-weight: 600; letter-spacing: .02em; color: #f6e6b4; text-shadow: none; background: linear-gradient(180deg, #1d3566, #122447); box-shadow: inset 0 0 0 3px #122447, inset 0 0 0 4px rgba(201, 162, 75, .45), 0 8px 16px -10px rgba(14, 27, 61, .75); transition: transform .15s ease, box-shadow .15s ease, color .15s ease; }
+.fb-backdrop .fb-card .sr-aksi .sr-btn:is(.fb-mulai, .fb-nilai) i { font-size: .95rem; color: #e8c467; }
+.fb-backdrop .fb-card .sr-aksi .sr-btn:is(.fb-mulai, .fb-nilai):hover { color: #fff; transform: translateY(-1px); }
+.fb-backdrop .fb-card .sr-aksi .sr-btn:is(.fb-mulai, .fb-nilai):active { transform: translateY(1px); box-shadow: inset 0 0 0 3px #122447, inset 0 0 0 4px rgba(201, 162, 75, .8); }
+.fb-backdrop .fb-card .sr-aksi .sr-btn:is(.fb-mulai, .fb-nilai):focus-visible { outline: 2px solid rgba(201, 162, 75, .5); outline-offset: 2px; }
+
+@media (max-height: 600px) { .fb-card .fb-intro > p { font-size: .7rem; line-height: 1.4; } .fb-card .fb-poin li { font-size: .66rem; padding-block: .25rem; } .fb-card .fb-poin li i { width: 20px; height: 20px; } }
+@media (max-height: 680px) { .fb-card .fb-amplop { display: none; } .fb-card[data-tahap="nilai"] .sr-centang { width: 56px; height: 56px; } }
+.fb-card:is([data-tahap="intro"], [data-tahap="nilai"]) .fb-langkah li span { white-space: nowrap; }
+
+/* v43z614: tombol berwarna dengan ikon 3D (tetap ramping, bukan kapsul) */
+.fb-backdrop .fb-card .sr-aksi .sr-btn:is(.fb-mulai, .fb-nilai) { min-height: 54px; gap: .7rem; border: 1px solid #ffe3a1; border-radius: 12px; color: #fff; text-shadow: 0 1px 3px rgba(20, 10, 60, .55);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 55%), linear-gradient(100deg, #0f766e, #1d4ed8 38%, #6d28d9 68%, #be185d);
+  box-shadow: 0 4px 0 #3b1b78, 0 12px 18px -10px rgba(59, 27, 120, .8); margin-bottom: 4px; }
+.fb-backdrop .fb-card .sr-aksi .sr-btn:is(.fb-mulai, .fb-nilai):active { transform: translateY(3px); box-shadow: 0 1px 0 #3b1b78; }
+.fb-backdrop .fb-card .sr-aksi .sr-btn:is(.fb-mulai, .fb-nilai) i { flex: none; width: 34px; height: 34px; }
+.fb-backdrop .fb-card .sr-aksi .sr-btn:is(.fb-mulai, .fb-nilai) i::before { content: ""; display: block; width: 100%; height: 100%; }
+.fb-backdrop .fb-card .sr-aksi .sr-btn.fb-mulai i::before { background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Cellipse%20cx%3D%2223%22%20cy%3D%2244%22%20rx%3D%2217%22%20ry%3D%223%22%20fill%3D%22%23000%22%20opacity%3D%22.25%22/%3E%0A%3Cdefs%3E%3ClinearGradient%20id%3D%22k%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffffff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c9dcff%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22p%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffe566%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23ffb31a%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23d97706%22/%3E%3C/linearGradient%3E%3C/defs%3E%0A%3Cpath%20d%3D%22M7%208h28a3%203%200%20013%203v29a3%203%200%2001-3%203H7z%22%20fill%3D%22%235b7bd5%22/%3E%3Crect%20x%3D%225%22%20y%3D%225%22%20width%3D%2230%22%20height%3D%2235%22%20rx%3D%223%22%20fill%3D%22url%28%23k%29%22/%3E%0A%3Cpath%20d%3D%22M10%2013h18M10%2020h15M10%2027h9%22%20stroke%3D%22%233b82f6%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22/%3E%0A%3Cg%20transform%3D%22rotate%2842%2031%2026%29%22%3E%3Crect%20x%3D%2227%22%20y%3D%225%22%20width%3D%229%22%20height%3D%227%22%20rx%3D%222.5%22%20fill%3D%22%23f43f5e%22/%3E%3Crect%20x%3D%2227%22%20y%3D%2211%22%20width%3D%229%22%20height%3D%224%22%20fill%3D%22%23cbd5e1%22/%3E%3Crect%20x%3D%2227%22%20y%3D%2215%22%20width%3D%229%22%20height%3D%2220%22%20fill%3D%22url%28%23p%29%22/%3E%3Cpath%20d%3D%22M27%2035h9l-4.5%209z%22%20fill%3D%22%23fcd9a8%22/%3E%3Cpath%20d%3D%22M30%2041h3l-1.5%203z%22%20fill%3D%22%231f2937%22/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+.fb-backdrop .fb-card .sr-aksi .sr-btn.fb-nilai i::before { background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff6b0%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23ffc526%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23d98200%22/%3E%3C/linearGradient%3E%3C/defs%3E%0A%3Cpath%20d%3D%22M13%209H5c0%209%204%2014%2011%2015M35%209h8c0%209-4%2014-11%2015%22%20fill%3D%22none%22%20stroke%3D%22url%28%23g%29%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22/%3E%0A%3Cpath%20d%3D%22M12%206h24v11c0%208-5%2014-12%2014S12%2025%2012%2017z%22%20fill%3D%22url%28%23g%29%22%20stroke%3D%22%238a4b00%22%20stroke-width%3D%221.5%22/%3E%0A%3Cpath%20d%3D%22M21%2030h6v6h-6z%22%20fill%3D%22url%28%23g%29%22/%3E%3Cpath%20d%3D%22M15%2036h18l2%208H13z%22%20fill%3D%22%231d2f6f%22%20stroke%3D%22%23ffd45a%22%20stroke-width%3D%221.5%22/%3E%0A%3Cpath%20d%3D%22M24%2010l2.3%204.9%205.2.6-3.9%203.6%201.1%205.2-4.7-2.7-4.7%202.7%201.1-5.2-3.9-3.6%205.2-.6z%22%20fill%3D%22%23e11d48%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221%22/%3E%0A%3Ccircle%20cx%3D%2219%22%20cy%3D%2240%22%20r%3D%221.8%22%20fill%3D%22%2322d3ee%22/%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2240%22%20r%3D%221.8%22%20fill%3D%22%23f43f5e%22/%3E%3Ccircle%20cx%3D%2229%22%20cy%3D%2240%22%20r%3D%221.8%22%20fill%3D%22%2334d399%22/%3E%0A%3Cpath%20d%3D%22M15%209v8%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.75%22/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .35)); }

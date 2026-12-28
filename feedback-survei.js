@@ -180,6 +180,7 @@ const FeedbackSurvei = (function () {
   }
   function setLangkah(t) {
     tahap = t;
+    modal.querySelector('.fb-card').dataset.tahap = t; // v43z612: gaya per tahap
     const urut = ['intro', 'form', 'nilai'], idx = urut.indexOf(t);
     modal.querySelectorAll('.fb-langkah li').forEach((li) => {
       const i = urut.indexOf(li.dataset.t);
@@ -211,7 +212,7 @@ const FeedbackSurvei = (function () {
         <p>Untuk melanjutkan ke <b>nilai</b>, mohon tulis <b>pesan, kesan, keluh kesah, atau saranmu</b> tentang guru, soal, aplikasi, atau hal lainnya.</p>
         <ul class="fb-poin">
           <li><i class="fa-solid fa-pen-nib" aria-hidden="true"></i><span>Cukup beberapa kalimat (minimal ${MIN} karakter).</span></li>
-          <li><i class="fa-solid fa-user-shield" aria-hidden="true"></i><span>Dikirim beserta nama dan kelasmu, hanya dibaca guru &amp; pengembang.</span></li>
+          <li><i class="fa-solid fa-user-shield" aria-hidden="true"></i><span><b>Tidak perlu mengetik nama dan kelas</b>, sudah terisi otomatis. Hanya dibaca guru &amp; pengembang.</span></li>
           <li><i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i><span>Suaramu membantu kami menjadi lebih baik.</span></li>
         </ul>
         <div class="sr-aksi sr-aksi-tengah">
@@ -243,7 +244,7 @@ const FeedbackSurvei = (function () {
       </div>
       <p class="sr-privasi fb-bantuan hidden" role="status"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span><b>Kolom belum bisa diketik?</b> Ketuk salah satu kategori di atas, lalu ketuk kolom tulis lagi. Bila tetap tidak bisa, tekan tombol di bawah setelah hitungannya selesai: laporanmu otomatis dikirim ke guru dan nilaimu tampil. (Atau keluar akun dan sampaikan ke gurumu.)</span></p>
       <div class="sr-aksi sr-aksi-tengah fb-otomatis hidden"><button type="button" class="sr-btn sr-batal fb-lanjut" disabled><i class="fa-solid fa-forward" aria-hidden="true"></i><span>Lanjutkan tanpa mengetik</span></button></div>
-      <p class="sr-privasi"><i class="fa-solid fa-user-shield" aria-hidden="true"></i><span>Feedback ini <b>wajib diisi</b> sebelum nilai ditampilkan. Dikirim <b>beserta nama dan kelasmu</b>; sampaikan dengan sopan dan jujur ya.</span></p>
+      <p class="sr-privasi"><i class="fa-solid fa-user-shield" aria-hidden="true"></i><span>Feedback ini <b>wajib diisi</b> sebelum nilai ditampilkan. <b>Tidak perlu mengetik nama dan kelas</b>, sudah terisi otomatis. Sampaikan dengan sopan dan jujur ya.</span></p>
       <div class="sr-galat hidden" role="alert"></div>
       <div class="sr-aksi">
         <button type="button" class="sr-btn sr-kirim belum fb-kirim"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i><span>Kirim Feedback</span></button>

@@ -46,7 +46,7 @@
 <link rel="stylesheet" href="foto-di-ikon.css?v=1">
 <link rel="stylesheet" href="pesan-dashboard.css?v=1">
 <link rel="stylesheet" href="saran.css?v=2">
-<link rel="stylesheet" href="feedback-survei.css?v=4">
+<link rel="stylesheet" href="feedback-survei.css?v=7">
 <link rel="stylesheet" href="siswa-halaman.css?v=5">
 <link rel="stylesheet" href="pengumuman.css?v=4">
 <link rel="stylesheet" href="unduh-pembahasan.css?v=7">
@@ -104,6 +104,7 @@
 <link rel="stylesheet" href="unduh-soal.css?v=5">
 <link rel="stylesheet" href="tka-tetap.css?v=1">
 <link rel="stylesheet" href="soal-panel.css?v=4">
+<link rel="stylesheet" href="bukti-mewah.css?v=5">
 <!-- Font Awesome: ikon sidebar & tombol (gaya dashboard modern) -->
 <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'">
 <!-- KaTeX: render persamaan matematika (LaTeX) di dalam soal -->
@@ -2433,8 +2434,8 @@
     <p class="bukti-sub" id="bukti-sub"></p>
     <div class="bukti-kunci" id="bukti-kunci" role="status"><i class="fa-solid fa-lock"></i><span id="bukti-kunci-teks"></span></div>
     <div class="bukti-aksi" id="bukti-aksi">
-      <button type="button" class="accent" onclick="BuktiUI.pilihKamera()"><i class="fa-solid fa-camera"></i> Ambil Foto</button>
-      <button type="button" class="secondary" onclick="document.getElementById('bukti-input-galeri').click()"><i class="fa-solid fa-images"></i> Pilih dari Galeri</button>
+      <button type="button" class="accent" onclick="BuktiUI.pilihKamera()"><i class="fa-solid fa-camera"></i><span><b>Unggah Foto</b><small>Ambil dengan kamera</small></span><i class="fa-solid fa-chevron-right bm-panah" aria-hidden="true"></i></button>
+      <button type="button" class="secondary" onclick="document.getElementById('bukti-input-galeri').click()"><i class="fa-solid fa-images"></i><span><b>Unggah dari Galeri</b><small>Pilih foto yang sudah ada</small></span><i class="fa-solid fa-chevron-right bm-panah" aria-hidden="true"></i></button>
     </div>
     <input type="file" id="bukti-input-kamera" class="hidden" accept="image/*" capture="environment" onchange="BuktiUI.dariInput(this)">
     <input type="file" id="bukti-input-galeri" class="hidden" accept="image/*,.heic,.heif,.hif" multiple onchange="BuktiUI.dariInput(this)">
@@ -2560,7 +2561,7 @@
 <script src="siswa-mewah.js?v=2"></script>
 <script src="foto-di-ikon.js?v=1"></script>
 <script src="saran.js?v=4"></script>
-<script src="feedback-survei.js?v=10"></script>
+<script src="feedback-survei.js?v=12"></script>
 <script src="kirim-tertunda.js?v=4"></script>
 <script src="pengumuman.js?v=7"></script>
 <script src="pdf-susun.js?v=12"></script>
