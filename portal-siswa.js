@@ -272,6 +272,11 @@ const PortalSiswa = (function () {
   }
   function badgeStatus(r) {
     if (r.status === 'diblokir') return '<span class="sw-st blokir">Diblokir</span>';
+    if (r.kkmMati) {   // v43z602: KKM nonaktif -> tampilkan kategori, bukan Lulus/Remedial
+      if (r.nilai == null || typeof kategoriNilai_ !== 'function') return '<span class="sw-st netral">Selesai</span>';
+      const k = kategoriNilai_(r.nilai);
+      return `<span class="sw-st" style="background:${k.latar};color:${k.warna}">${labelKategori_(r.nilai)}</span>`;
+    }
     const l = lulusDari(r);
     return l === true ? '<span class="sw-st lulus">Lulus</span>' : (l === false ? '<span class="sw-st remedial">Remedial</span>' : '<span class="sw-st netral">Selesai</span>');
   }

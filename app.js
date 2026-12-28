@@ -2490,6 +2490,12 @@ function fmtNilai_(n) { if (n === '' || n == null || isNaN(Number(n))) return '-
 // Excel: sel angka pada kolom bernama nilai/rata-rata/akhir/literasi/numerasi diberi format 0.00 (tampil 2 desimal)
 function zNilai_(ws) { try { if (!ws || !ws['!ref'] || typeof XLSX === 'undefined') return ws; const rg = XLSX.utils.decode_range(ws['!ref']); for (let c = rg.s.c; c <= rg.e.c; c++) { const h = ws[XLSX.utils.encode_cell({ r: rg.s.r, c })]; if (!h || !/nilai|rata|akhir|literasi|numerasi/i.test(String(h.v))) continue; for (let r = rg.s.r + 1; r <= rg.e.r; r++) { const sel = ws[XLSX.utils.encode_cell({ r, c })]; if (sel && sel.t === 'n') sel.z = '0.00'; } } } catch (e) { /* abaikan */ } return ws; }
 function labelKategori_(nilai) { const l = kategoriNilai_(nilai).label; return l.charAt(0) + l.slice(1).toLowerCase(); }
+// v43z603: KKM nonaktif -> pesan BAWAAN tidak menyebut remedial/KKM. Pesan yang ditulis guru sendiri tidak diubah.
+function pesanTanpaKkm_(teks) {
+  if (!DEFAULT_PESAN_NILAI.some(d => d.pesan === teks)) return teks;
+  return teks.replace('Jika nilai belum mencapai KKM, ikuti remedial dan perbaiki', 'Terus berlatih dan perbaiki')
+    .replace(/bimbingan remedial/g, 'bimbingan').replace(/sesi remedial/g, 'sesi belajar').replace(/remedial/g, 'bimbingan');
+}
 function pesanUntukNilai_(nilai, pesanNilaiRaw) {
   // Pesan khusus nilai TKA (0,00 / 3,33 / 6,67 / ... / 100,00): diutamakan bila nilai siswa persis sama & pesannya terisi.
   const nTka = Math.round((Number(nilai) || 0) * 100) / 100;
@@ -3004,7 +3010,7 @@ function ptSusunRiwayat_(sesiSemua, ujianMap, siswaMap, sayaId) {
     var nl = (s.nilai === '' || s.nilai === null || s.nilai === undefined || isNaN(Number(s.nilai))) ? null : Number(s.nilai);
     out.push({
       id: s.id, u: u.id, judul: u.judul, kategori: u.kategori || '', mulai: s.mulai, selesai: s.selesai, status: s.status,
-      nilai: nl, lulus: s.lulus, kkm: Number(u.nilai_lulus) || 0, pelanggaran: Number(s.pelanggaran) || 0,
+      nilai: nl, ...(String(u.kkm_aktif)==='false'?{lulus:'',kkm:0,kkmMati:true}:{lulus:s.lulus,kkm:Number(u.nilai_lulus)||0}), pelanggaran: Number(s.pelanggaran) || 0,
       detail: String(u.tampil_detail).toLowerCase() !== 'false', rataKelas: rataKelas(u.id), waktuUjian: u.mulai || ''
     });
   });
@@ -4060,7 +4066,7 @@ function fbSelesai_(D, siswaId) {
         const siswaMap = {}; D.siswa.forEach(s => siswaMap[s.id] = s);
         const rekap = sesiList.map(s => {
           const siswa = siswaMap[s.siswa_id] || {};
-          return { sesiId: s.id, siswaId: s.siswa_id, nama: siswa.nama || '(tidak dikenal)', kelas: siswa.kelas || '-', nilai: s.nilai, lulus: s.lulus, pelanggaran: s.pelanggaran, mulai: s.mulai, selesai: s.selesai, status: s.status, cepat: (() => { try { return s.cepat_json ? JSON.parse(s.cepat_json) : null; } catch (e) { return null; } })(), blokirAkun: (() => { const ibR = infoBlokirLokal(siswa); return ibR.aktif ? { a: String(ibR.alasan || '').slice(0, 500), t: ibR.sejak || '', j: siswa.blokir_massal === 'manual' ? 'manual' : (siswa.blokir_massal === 'cepat' ? 'cepat' : '') } : undefined; })(), riwayatBlokir: (() => { let rb = []; try { rb = JSON.parse(siswa.blokir_riwayat || '[]'); } catch (e) { rb = []; } rb = Array.isArray(rb) ? rb.filter(z => z && z.a === 'blokir') : []; return rb.length ? { n: rb.length, t: rb[rb.length - 1].t || '' } : undefined; })() };
+          return { sesiId: s.id, siswaId: s.siswa_id, nama: siswa.nama || '(tidak dikenal)', kelas: siswa.kelas || '-', nilai: s.nilai, ...(u => u && String(u.kkm_aktif) === 'false' ? { lulus: '', kkmMati: true } : { lulus: s.lulus })(D.ujian.find(u => u.id === s.ujian_id)), pelanggaran: s.pelanggaran, mulai: s.mulai, selesai: s.selesai, status: s.status, cepat: (() => { try { return s.cepat_json ? JSON.parse(s.cepat_json) : null; } catch (e) { return null; } })(), blokirAkun: (() => { const ibR = infoBlokirLokal(siswa); return ibR.aktif ? { a: String(ibR.alasan || '').slice(0, 500), t: ibR.sejak || '', j: siswa.blokir_massal === 'manual' ? 'manual' : (siswa.blokir_massal === 'cepat' ? 'cepat' : '') } : undefined; })(), riwayatBlokir: (() => { let rb = []; try { rb = JSON.parse(siswa.blokir_riwayat || '[]'); } catch (e) { rb = []; } rb = Array.isArray(rb) ? rb.filter(z => z && z.a === 'blokir') : []; return rb.length ? { n: rb.length, t: rb[rb.length - 1].t || '' } : undefined; })() };
         });
         rekap.forEach(r => { r.bukti = (D.buktiOrek || []).filter(b => b.sesi_id === r.sesiId).map(fotoBuktiLokal); });
         return { ok: true, data: rekap, buktiMode: modeBuktiLokal(D.ujian.find(u => u.id === data.ujianId)) };
@@ -5021,7 +5027,8 @@ function fbSelesai_(D, siswaId) {
           judulUjian: ujian ? ujian.judul : '-',
           pesanNilai: ujian && ujian.pesan_nilai ? ujian.pesan_nilai : '',
           tampilDetail: !(ujian && String(ujian.tampil_detail) === 'false'),
-          instruksiRemedial: (sesi.lulus === false) ? (ujian && ujian.instruksi_remedial ? ujian.instruksi_remedial : '') : ''
+          kkmMati: !!(ujian && String(ujian.kkm_aktif) === 'false'),
+          instruksiRemedial: (sesi.lulus === false && !(ujian && String(ujian.kkm_aktif) === 'false')) ? (ujian && ujian.instruksi_remedial ? ujian.instruksi_remedial : '') : ''
         };
       }
       default:
@@ -5721,6 +5728,7 @@ const UI = {
     document.getElementById('ujian-durasi').value = ujian ? ujian.durasi_menit : 60;
     document.getElementById('ujian-toleransi').value = ujian ? ujian.toleransi_menit : 10;
     document.getElementById('ujian-kkm').value = ujian ? ujian.nilai_lulus : 75;
+    { const aktif = !(ujian && String(ujian.kkm_aktif) === 'false'); document.getElementById('ujian-kkm-aktif').checked = aktif; document.getElementById('ujian-kkm').disabled = !aktif; }
     document.getElementById('ujian-max-pelanggaran').value = ujian ? ujian.max_pelanggaran : 3;
     document.getElementById('ujian-mulai').value = isoKeInputLokal_(ujian && ujian.mulai);
     document.getElementById('ujian-selesai').value = isoKeInputLokal_(ujian && ujian.selesai);
@@ -7349,6 +7357,29 @@ const Guru = {
 
   // ---------------- UJIAN ----------------
   // v43z534: cari, filter status, dan urutan kartu ujian (hanya tampilan).
+  // v43z604: saklar KKM untuk semua ujian yang sedang tampil (mengikuti cari & filter status).
+  async kkmMassal(aktif) {
+    const list = state.guru.ujianList || [];
+    const tampil = [...document.querySelectorAll('#daftar-ujian .uj-daftar > .uj-kartu')].filter(el => el.style.display !== 'none');
+    // dataset.i dipasang saat menyaring; sebelum itu urutan kartu = urutan daftar
+    const target = tampil.map((el, i) => list[el.dataset.i === undefined ? i : el.dataset.i]).filter(u => u && (String(u.kkm_aktif) !== 'false') !== aktif);
+    if (!target.length) { toast('Tidak ada ujian tampil yang perlu diubah.', 'success'); return; }
+    if (!(await Dialog.konfirmasi({
+      judul: (aktif ? 'Aktifkan' : 'Matikan') + ' KKM?', tipe: 'warning',
+      pesan: `KKM akan ${aktif ? 'diaktifkan' : 'dinonaktifkan'} pada **${target.length} ujian** yang sedang tampil. Nilai dan jawaban siswa tidak diubah.`,
+      teksYa: 'Ya, Lanjutkan'
+    }))) return;
+    let gagal = 0;
+    for (const u of target) {
+      let res = null;
+      try { res = await api('simpanUjian', { ujian: JSON.stringify({ id: u.id, kkm_aktif: aktif }) }); } catch (e) { res = null; }
+      if (!res || !res.ok) gagal++;
+    }
+    await Guru.muatDaftarUjian();
+    if (gagal) toast(`${gagal} dari ${target.length} ujian gagal diubah. Coba lagi.`, 'error');
+    else toast(`KKM ${aktif ? 'diaktifkan' : 'dinonaktifkan'} pada ${target.length} ujian.`, 'success');
+  },
+
   saringUjian_() {
     const wadah = document.querySelector('#daftar-ujian .uj-daftar');
     const info = document.getElementById('info-daftar-ujian');
@@ -7422,6 +7453,7 @@ const Guru = {
               <span class="uj-label">Maks. pelanggaran</span>
               <div class="uj-nilai">${antiOn ? '<span class="uj-angka">' + u.max_pelanggaran + '</span>' : '<span style="color:var(--c-muted)">—</span>'}</div>
               <span class="token-siswa-status ${antiOn ? 'sembunyi' : 'tampil'}" title="${antiOn ? 'Fitur anti curang AKTIF untuk ujian ini' : 'Fitur anti curang NONAKTIF untuk ujian ini'}">${antiOn ? '🛡 Anti curang aktif' : '⚠ Anti curang nonaktif'}</span>
+              ${String(u.kkm_aktif) === 'false' ? '<span class="token-siswa-status tampil" title="Siswa melihat kategori nilai, bukan Lulus / Remedial">KKM nonaktif</span>' : ''}
             </div>
             <div class="uj-sel uj-lebar">
               <span class="uj-label">Jadwal</span>
@@ -7636,6 +7668,7 @@ const Guru = {
         durasi_menit: Number(document.getElementById('ujian-durasi').value),
         toleransi_menit: Number(document.getElementById('ujian-toleransi').value),
         nilai_lulus: Number(document.getElementById('ujian-kkm').value),
+        kkm_aktif: document.getElementById('ujian-kkm-aktif').checked,
         max_pelanggaran: Number(document.getElementById('ujian-max-pelanggaran').value),
         mulai: inputWitaKeIso_(document.getElementById('ujian-mulai').value),
         selesai: inputWitaKeIso_(document.getElementById('ujian-selesai').value),
@@ -7706,7 +7739,9 @@ const Guru = {
   // Data rekap setelah Filter Kelas + kotak cari.
   rekapTersaring_() {
     const saringBlokir = !!document.getElementById('blokir-rekap')?.checked;
-    const hasil = document.getElementById('status-rekap')?.value || ''; // '' | 'lulus' | 'remedial'
+    let hasil = document.getElementById('status-rekap')?.value || ''; // '' | 'lulus' | 'remedial'
+    const kkmMati = (state.guru._rekapAktif || []).some(r => r.kkmMati);
+    if (kkmMati && (hasil === 'lulus' || hasil === 'remedial')) hasil = '';
     const saringCepat = !!document.getElementById('cepat-rekap')?.checked;
     const hari = Number(document.getElementById('waktu-rekap')?.value || 0); // v43z533
     const langgar = document.getElementById('pelanggaran-rekap')?.value || '';
@@ -7811,25 +7846,31 @@ const Guru = {
     hanyaBlokir_('blokir-rekap', semua.filter(r => r.status === 'diblokir').length);
     hanyaBlokir_('cepat-rekap', semua.filter(r => Guru.cepatBermasalah_(r)).length);
     Guru.aturOpsiSurvei_(!!state.guru._rekapSurveiJenis);
+    const kkmMati = semua.some(r => r.kkmMati);
+    const selHasil = document.getElementById('status-rekap');
+    if (selHasil) {
+      Array.from(selHasil.options).forEach(o => { if (o.value === 'lulus' || o.value === 'remedial') o.hidden = o.disabled = kkmMati; });
+      if (kkmMati && (selHasil.value === 'lulus' || selHasil.value === 'remedial')) selHasil.value = '';
+    }
     const data = Guru.rekapTersaring_();
     const angka = data.map(r => Number(r.nilai)).filter(n => !isNaN(n) && n !== null);
     const rata = angka.length ? (angka.reduce((a, b) => a + b, 0) / angka.length) : null;
     const jmlLulus = data.filter(r => String(r.lulus) === 'true').length;
     const hitungKat = { istimewa: 0, baik: 0, memadai: 0, kurang: 0 };
     data.forEach(r => { hitungKat[kategoriNilai_(r.nilai).kode]++; });
-    tampilkanInfoFilter_('kelas-rekap-info', data.length, semua.length, (rata === null ? '' : 'rata-rata nilai ' + fmtNilai_(rata) + ' • ') + jmlLulus + ' lulus, ' + (data.length - jmlLulus) + ' remedial • Istimewa ' + hitungKat.istimewa + ', Baik ' + hitungKat.baik + ', Memadai ' + hitungKat.memadai + ', Kurang ' + hitungKat.kurang);
+    tampilkanInfoFilter_('kelas-rekap-info', data.length, semua.length, (rata === null ? '' : 'rata-rata nilai ' + fmtNilai_(rata) + ' • ') + (kkmMati ? '' : jmlLulus + ' lulus, ' + (data.length - jmlLulus) + ' remedial • ') + 'Istimewa ' + hitungKat.istimewa + ', Baik ' + hitungKat.baik + ', Memadai ' + hitungKat.memadai + ', Kurang ' + hitungKat.kurang);
     if (data.length === 0) { cont.innerHTML = '<p class="subtitle">Tidak ada siswa yang cocok dengan filter yang dipilih.</p>'; return; }
     const adaSurvei = !!state.guru._rekapSurveiJenis;
     const adaKolomBukti = !!state.guru._rekapBuktiMode || semua.some(r => Array.isArray(r.bukti) && r.bukti.length);
     const adaCepat = semua.some(r => r.cepat);
-    cont.innerHTML = `<table class="ledger"><thead><tr><th style="width:2rem"><input type="checkbox" id="rekap-pilih-semua" title="Pilih semua yang tampil" onchange="Guru.pilihSemuaRekap(this.checked)"></th><th>Nama</th><th>Kelas</th><th>Nilai</th><th>Kategori</th>${adaSurvei ? `<th title="Nilai survei 0-100 (jawaban terbaik = skor 4) — klik Detail Jawaban untuk pembahasan">${state.guru._rekapSurveiJenis === 'karakter' ? 'Nilai Survei Karakter' : 'Nilai Sulingjar'}</th>` : ''}${adaKolomBukti ? '<th>Bukti Orak-Orik</th>' : ''}${adaCepat ? '<th title=\"Kecepatan mengerjakan: siswa yang menjawab terlalu cepat ditandai\">Kecepatan</th>' : ''}<th>Status</th><th>Pelanggaran</th><th>Selesai</th><th>Durasi</th><th></th></tr></thead><tbody>` +
+    cont.innerHTML = `<table class="ledger"><thead><tr><th style="width:2rem"><input type="checkbox" id="rekap-pilih-semua" title="Pilih semua yang tampil" onchange="Guru.pilihSemuaRekap(this.checked)"></th><th>Nama</th><th>Kelas</th><th>Nilai</th><th>Kategori</th>${adaSurvei ? `<th title="Nilai survei 0-100 (jawaban terbaik = skor 4) — klik Detail Jawaban untuk pembahasan">${state.guru._rekapSurveiJenis === 'karakter' ? 'Nilai Survei Karakter' : 'Nilai Sulingjar'}</th>` : ''}${adaKolomBukti ? '<th>Bukti Orak-Orik</th>' : ''}${adaCepat ? '<th title=\"Kecepatan mengerjakan: siswa yang menjawab terlalu cepat ditandai\">Kecepatan</th>' : ''}${kkmMati ? '' : '<th>Status</th>'}<th>Pelanggaran</th><th>Selesai</th><th>Durasi</th><th></th></tr></thead><tbody>` +
       data.map(r => `<tr>
         <td><input type="checkbox" class="rekap-cek" value="${escapeHtml_(r.sesiId || '')}" ${r.sesiId ? '' : 'disabled'} ${r.sesiId && tercentang.has(String(r.sesiId)) ? 'checked' : ''}></td>
         <td>${escapeHtml_(r.nama)}</td><td>${escapeHtml_(r.kelas)}</td><td><strong>${fmtNilai_(r.nilai)}</strong></td><td>${badgeKategori_(r.nilai)}</td>
         ${adaSurvei ? `<td>${Survei.selRekap(r)}</td>` : ''}
         ${adaKolomBukti ? `<td>${Guru.selBuktiRekap_(r)}</td>` : ''}
         ${adaCepat ? `<td>${Guru.selCepatRekap_(r)}</td>` : ''}
-        <td><span class="badge ${String(r.lulus) === 'true' ? 'ok' : 'no'}">${String(r.lulus) === 'true' ? 'Lulus' : 'Remedial'}</span></td>
+        ${kkmMati ? '' : `<td><span class="badge ${String(r.lulus) === 'true' ? 'ok' : 'no'}">${String(r.lulus) === 'true' ? 'Lulus' : 'Remedial'}</span></td>`}
         <td>${r.pelanggaran || 0} ${r.status === 'diblokir' ? '<span class="badge warn">Diblokir</span>' : ''}</td>
         <td style="font-size:.8rem">${formatTanggal(r.selesai)}</td>
         <td style="font-size:.8rem;white-space:nowrap">${formatDurasi_(hitungDurasiDetik_(r.mulai, r.selesai))}</td>
@@ -7867,6 +7908,7 @@ const Guru = {
     const st = document.getElementById('dsw-status');
     st.className = 'badge ' + (lulus ? 'ok' : 'no');
     st.textContent = lulus ? 'Lulus' : 'Remedial';
+    st.style.display = rekap.kkmMati ? 'none' : '';
     const stKat = document.getElementById('dsw-kategori');
     if (stKat) { stKat.innerHTML = badgeKategori_(rekap.nilai); }
     document.getElementById('dsw-chips').innerHTML = '';
@@ -7971,7 +8013,7 @@ const Guru = {
       : '<p class="cp-kosong">' + (items.length ? 'Semua jawaban siswa ini benar. Tidak ada soal yang perlu dievaluasi.' : 'Detail jawaban tidak tersedia.') + '</p>';
     // v43z323: opsi.netral (hanya dari Cetak Detail Kelas) -> siswa diblokir terlalu cepat yang belum disahkan tampil "Ditinjau guru"
     const ditinjau = !!(opsi && opsi.netral && rekap.cepat && rekap.cepat.b && rekap.cepat.kp !== 'sah');
-    const status = (ditinjau ? '<span class="cp-status" style="background:#eef1f6;color:#4a5568;border:1px solid #cbd5e0">Ditinjau guru</span>' : `<span class="cp-status ${lulus ? 'cp-lulus' : 'cp-remedial'}">${lulus ? 'Lulus' : 'Remedial'}</span>`) + ` <span class="cp-status cp-kat-${kategoriNilai_(rekap.nilai).kode}">${labelKategori_(rekap.nilai)}</span>`;
+    const status = (ditinjau ? '<span class="cp-status" style="background:#eef1f6;color:#4a5568;border:1px solid #cbd5e0">Ditinjau guru</span>' : (rekap.kkmMati ? '' : `<span class="cp-status ${lulus ? 'cp-lulus' : 'cp-remedial'}">${lulus ? 'Lulus' : 'Remedial'}</span>`)) + ` <span class="cp-status cp-kat-${kategoriNilai_(rekap.nilai).kode}">${labelKategori_(rekap.nilai)}</span>`;
     const ringkas = `<div class="cp-ringkas"><span class="cp-chip"><strong>${items.length}</strong> soal</span>${chip(hitung('benar'), 'benar')}${chip(hitung('sebagian'), 'sebagian benar')}${chip(hitung('salah'), 'salah')}${chip(hitung('kosong'), 'tidak dijawab')}${chip(hitung('manual'), 'perlu dikoreksi')}</div>
       <p class="cp-evaluasi">${nomorBelum.length ? `<strong>Perlu dievaluasi (nomor pada lembar siswa ini):</strong> ${nomorBelum.join(', ')}.` : items.length ? '<strong>Semua jawaban benar.</strong>' : '<strong>Detail jawaban tidak tersedia.</strong>'}</p>
       ${semuaBenar || !items.length ? '' : `<h3 class="cp-sub">${filter === 'semua' ? 'Seluruh Soal' : 'Soal yang Perlu Dievaluasi'} (${tampil.length})</h3>`}
@@ -8100,13 +8142,13 @@ const Guru = {
         // v43z323: siswa diblokir terlalu cepat yang belum/ tidak disahkan guru -> status netral (PDF ini dibagikan ke siswa)
         const ditinjau = !!(x.r.cepat && x.r.cepat.b && x.r.cepat.kp !== 'sah');
         const belum = x.items.filter(it => it.status !== 'benar').length;
-        return `<tr><td class="cp-c">${n + 1}</td><td>${esc(x.r.nama || '-')}</td><td class="cp-c">${esc(x.r.kelas || '-')}</td><td class="cp-c"><strong>${fmtNilai_(x.r.nilai)}</strong></td><td class="cp-c">${ditinjau ? 'Ditinjau guru' : (lulus ? 'Lulus' : 'Remedial')}</td><td class="cp-c">${labelKategori_(x.r.nilai)}</td><td class="cp-c">${belum} / ${x.items.length}</td></tr>`;
+        return `<tr><td class="cp-c">${n + 1}</td><td>${esc(x.r.nama || '-')}</td><td class="cp-c">${esc(x.r.kelas || '-')}</td><td class="cp-c"><strong>${fmtNilai_(x.r.nilai)}</strong></td>${x.r.kkmMati ? '' : `<td class="cp-c">${ditinjau ? 'Ditinjau guru' : (lulus ? 'Lulus' : 'Remedial')}</td>`}<td class="cp-c">${x.r.kkmMati && ditinjau ? 'Ditinjau guru' : labelKategori_(x.r.nilai)}</td><td class="cp-c">${belum} / ${x.items.length}</td></tr>`;
       }).join('');
       const cover = `<section class="cp-cover">${kop}
         <h2 class="cp-judul">Detail Jawaban Siswa — ${esc(labelKelas)}</h2>
         <p class="cp-cover-ujian">${esc(judulUjian)}</p>
         <p class="cp-cover-petunjuk">Cari nama Anda pada daftar di bawah, lalu buka halaman berisi nama tersebut: di sana tertera soal yang dijawab salah, jawaban yang dipilih, kunci jawaban, dan pembahasan. Daftar berurutan sama dengan urutan halaman.</p>
-        <table class="cp-daftar"><thead><tr><th class="cp-c">No</th><th>Nama</th><th class="cp-c">Kelas</th><th class="cp-c">Nilai</th><th class="cp-c">Status</th><th class="cp-c">Kategori</th><th class="cp-c">Soal belum benar</th></tr></thead><tbody>${baris}</tbody></table>
+        <table class="cp-daftar"><thead><tr><th class="cp-c">No</th><th>Nama</th><th class="cp-c">Kelas</th><th class="cp-c">Nilai</th>${berhasil.some(x => x.r.kkmMati) ? '' : '<th class="cp-c">Status</th>'}<th class="cp-c">Kategori</th><th class="cp-c">Soal belum benar</th></tr></thead><tbody>${baris}</tbody></table>
         ${gagal.length ? `<p class="cp-evaluasi"><strong>Detail tidak dapat dimuat:</strong> ${gagal.map(r => esc(r.nama || '-')).join(', ')}. Coba cetak ulang.</p>` : ''}
         <div class="cp-foot"><span>Dicetak dari ${esc(namaSekolah)}</span><span>${esc(waktu)}</span></div></section>`;
       const bagian = berhasil.map(x => {
@@ -8192,7 +8234,7 @@ const Guru = {
           label[it.status] || it.status, it.skor, it.bobot, potong(teksPolos(it.pembahasan || ''))]);
       });
       const lulus = String(r.lulus) === 'true';
-      ringkasan.push([no, r.nama || '', r.kelas || '', Number(r.nilai), lulus ? 'Lulus' : 'Remedial', labelKategori_(r.nilai), items.length,
+      ringkasan.push([no, r.nama || '', r.kelas || '', Number(r.nilai), r.kkmMati ? '-' : (lulus ? 'Lulus' : 'Remedial'), labelKategori_(r.nilai), items.length,
         hitung('benar'), hitung('sebagian'), hitung('salah'), hitung('kosong'), hitung('manual'), nomorBelum.join(', ')]);
     });
     if (!ringkasan.length) { toast('Gagal mengambil detail jawaban. Coba lagi.', 'error'); return; }
@@ -12145,7 +12187,7 @@ const ExamEngine = {
     ExamEngine.detailSesiId = state.sesiId;
     const sesiIdSaatIni = state.sesiId;
     const tokenTampil = (ExamEngine._tokenHasil = (ExamEngine._tokenHasil || 0) + 1);
-    const pakaiDefault = () => { if (ExamEngine._tokenHasil === tokenTampil) elPesan.textContent = pesanUntukNilai_(nilai, ''); };
+    const pakaiDefault = () => { if (ExamEngine._tokenHasil === tokenTampil) elPesan.textContent = pesanTanpaKkm_(pesanUntukNilai_(nilai, '')); };   // status KKM tak diketahui -> pakai kalimat netral
     if (!sesiIdSaatIni) { pakaiDefault(); }
     else {
       elPesan.textContent = 'Memuat pesan dari guru...';
@@ -12156,6 +12198,7 @@ const ExamEngine = {
           if (ExamEngine._tokenHasil !== tokenTampil) return; // layar hasil sudah berganti
           if (res && res.ok) {
             let teks = pesanUntukNilai_(nilai, res.pesanNilai);
+            if (res.kkmMati) teks = pesanTanpaKkm_(teks);
             if (!isLulus && res.instruksiRemedial) teks += '\n\n' + res.instruksiRemedial;
             elPesan.textContent = teks;
             if (btnDetail && res.tampilDetail !== false) btnDetail.style.display = '';

@@ -32,7 +32,7 @@
   /* Tombol unduh / cetak / PDF / ZIP / Excel diberi kelas .btn-unduh (+ jenisnya) agar tampil
      seragam mewah. Hanya menambah kelas; teks & onclick tidak diubah. */
   var POLA_UNDUH = /unduh|cetak|download|\bpdf\b|\bzip\b|\.xlsx|excel/i;
-  var SKIP_UNDUH = '.btn-salin-token, .rt-btn, .soal-grid button, [data-no-ikon], .nav-tab, .btn-segarkan, .tgl';
+  var SKIP_UNDUH = '.btn-salin-token, .rt-btn, .soal-grid button, [data-no-ikon], .nav-tab, .btn-segarkan, .tgl, .fs-tombol, .pm-trigger';
   var POLA_LEMBUT = /^\s*(segarkan|atur tes|muat ulang|pratinjau)\b/i;
   function tandaiUnduh(btn) {
     if (!btn.matches('.tgl, .rt-btn, .btn-salin-token, .nav-tab, .soal-grid button, [data-no-ikon], .danger, .ok, .warn, .accent') && POLA_LEMBUT.test(btn.textContent || '')) btn.classList.add('btn-aksi-lembut');

@@ -36,7 +36,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap">
 <link rel="stylesheet" href="anbk.css?v=74">
 <link rel="stylesheet" href="mobile.css?v=18">
-<link rel="stylesheet" href="tombol.css?v=26">
+<link rel="stylesheet" href="tombol.css?v=27">
 <link rel="stylesheet" href="hasil-mewah.css?v=8">
 <link rel="stylesheet" href="logo-berganti.css?v=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap">
@@ -68,7 +68,7 @@
 <link rel="stylesheet" href="rekap-hp.css?v=1">
 <link rel="stylesheet" href="pratinjau-gulir.css?v=3">
 <link rel="stylesheet" href="rapikan-hp.css?v=5">
-<link rel="stylesheet" href="filter-siswa-mewah.css?v=7">
+<link rel="stylesheet" href="filter-siswa-mewah.css?v=8">
 <link rel="stylesheet" href="tombol-semua-mewah.css?v=6">
 <link rel="stylesheet" href="blokir-manual.css?v=3">
 <link rel="stylesheet" href="menu-siswa.css?v=3">
@@ -713,7 +713,9 @@
       <div class="panel">
         <div class="toolbar">
           <button type="button" class="secondary btn-segarkan" title="Ambil data terbaru tanpa mengubah pilihan ujian &amp; kelas" onclick="Guru.segarkan('tab-ujian', this)"><i class="fa-solid fa-rotate"></i> Segarkan</button><span class="segar-info" id="segar-info-tab-ujian" aria-live="polite"></span>
-          <button class="accent" onclick="UI.bukaModalUjian()">+ Buat Ujian</button>
+          <button type="button" class="accent btn-buat-ujian" data-no-ikon onclick="UI.bukaModalUjian()"><span class="bbu-ik" aria-hidden="true"><i class="fa-solid fa-plus"></i></span><span class="bbu-teks">Buat Ujian</span><span class="bbu-bintang" aria-hidden="true"><i>✦</i><i>✦</i><i>✦</i><i>✦</i></span></button>
+          <button type="button" class="secondary" title="Matikan KKM pada semua ujian yang sedang tampil" onclick="Guru.kkmMassal(false)"><i class="fa-solid fa-toggle-off"></i> Matikan KKM</button>
+          <button type="button" class="secondary" title="Aktifkan KKM pada semua ujian yang sedang tampil" onclick="Guru.kkmMassal(true)"><i class="fa-solid fa-toggle-on"></i> Aktifkan KKM</button>
         </div>
 
         <div class="filter-bar"><input type="search" id="cari-daftar-ujian" placeholder="🔍 Cari judul ujian..." oninput="Guru.saringUjian_()" autocomplete="off"><select id="status-daftar-ujian" onchange="Guru.saringUjian_()" title="Filter status" style="width:auto"><option value="">Semua Status</option><option value="berlangsung">Berlangsung</option><option value="terjadwal">Akan datang</option><option value="selesai">Selesai</option><option value="nonaktif">Nonaktif</option></select><select id="urut-daftar-ujian" onchange="Guru.saringUjian_()" title="Urutkan daftar" style="width:auto"><option value="">Urutan bawaan</option><option value="baru">Jadwal paling baru</option><option value="lama">Jadwal paling lama</option><option value="judul">Judul A → Z</option></select><span class="filter-info" id="info-daftar-ujian"></span></div>
@@ -2081,7 +2083,7 @@
     <div class="row">
       <div class="field"><label>Durasi (menit)</label><input type="number" id="ujian-durasi" value="60"></div>
       <div class="field"><label>Toleransi keterlambatan (menit)</label><input type="number" id="ujian-toleransi" value="10"></div>
-      <div class="field"><label>Nilai minimal lulus (KKM)</label><input type="number" id="ujian-kkm" value="75"></div>
+      <div class="field"><label>Nilai minimal lulus (KKM)</label><input type="number" id="ujian-kkm" value="75"><label style="display:flex;gap:.45rem;align-items:center;margin-top:.45rem;cursor:pointer"><input type="checkbox" id="ujian-kkm-aktif" checked onchange="document.getElementById('ujian-kkm').disabled = !this.checked" style="width:auto;margin:0"> Aktifkan KKM (tampilkan Lulus / Remedial)</label></div>
       <div class="field"><label>Maksimal pelanggaran sebelum diblokir</label><input type="number" id="ujian-max-pelanggaran" value="3"></div>
     </div>
     <div class="field">
@@ -2517,7 +2519,7 @@
 <script src="app.js?v=196-599"></script>
 <script src="filter-pemantauan.js?v=2"></script>
 <script src="filter-siswa-mewah.js?v=5"></script>
-<script src="filter-semua-mewah.js?v=2"></script>
+<script src="filter-semua-mewah.js?v=3"></script>
 <script src="anbk.js?v=79-506"></script>
 <script src="peringatan-cepat.js?v=4"></script>
 <script src="survei.js?v=59-4"></script>
@@ -2549,7 +2551,7 @@
 <script src="analisis-latihan.js?v=5"></script>
 <script src="tombol-kembali.js?v=8"></script>
 <script src="foto-profil.js?v=4"></script>
-<script src="tombol.js?v=5"></script>
+<script src="tombol.js?v=6"></script>
 <script src="tombol-semua-mewah.js?v=4"></script>
 <script src="hasil-mewah.js?v=4"></script>
 <script src="popup-blokir.js?v=11"></script>

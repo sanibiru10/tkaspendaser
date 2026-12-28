@@ -77,7 +77,7 @@
         const kat = { istimewa: 0, baik: 0, memadai: 0, kurang: 0 };
         dihitung.forEach((r) => { kat[kategoriNilai_(r.nilai).kode]++; });
         info.textContent = `Menampilkan ${data.length} dari ${semua.length} siswa • ` + (rata === null ? '' : 'rata-rata nilai ' + fmtNilai_(rata) + ' • ')
-          + `${lulus} lulus, ${dihitung.length - lulus} remedial • Istimewa ${kat.istimewa}, Baik ${kat.baik}, Memadai ${kat.memadai}, Kurang ${kat.kurang}`
+          + `${dihitung.some((r) => r.kkmMati) ? '' : lulus + ' lulus, ' + (dihitung.length - lulus) + ' remedial • '}Istimewa ${kat.istimewa}, Baik ${kat.baik}, Memadai ${kat.memadai}, Kurang ${kat.kurang}`
           + ` • (${dihitung.length} siswa dihitung; ${nTahan} siswa terlalu cepat / diblokir manual tidak dihitung)`;
       }
       const tunggu = semua.filter(menunggu).length;

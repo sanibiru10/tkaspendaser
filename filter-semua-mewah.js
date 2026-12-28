@@ -64,7 +64,7 @@
     ik.className = 'fs-ik fs-ik-' + p[0] + ' fa-solid fa-' + p[1]; ik.setAttribute('aria-hidden', 'true');
     sel.parentNode.insertBefore(wrap, sel);
     wrap.appendChild(ik); wrap.appendChild(sel);
-    if (/ujian/i.test(sel.id)) wrap.classList.add('fs-lebar');
+    if (/ujian/i.test(sel.id) && !/daftar-ujian/.test(sel.id)) wrap.classList.add('fs-lebar'); // v43z600: filter Kelola Ujian tidak ikut dilebarkan
     f.perindah(wrap);
   }
 
@@ -102,7 +102,7 @@
     try {
       if (!api()) return;
       var a, i;
-      a = document.querySelectorAll(PORTAL + ' .filter-bar select, ' + PORTAL + ' #tab-bank-soal .toolbar select[id^="filter-"], ' + PORTAL + ' .toolbar > select[id^="pilih-ujian-"]');
+      a = document.querySelectorAll(PORTAL + ' .filter-bar select, ' + PORTAL + ' #tab-bank-soal .toolbar select[id^="filter-"], ' + PORTAL + ' .toolbar > select[id^="pilih-ujian-"], ' + PORTAL + ' .toolbar > select#ht-ujian');
       for (i = 0; i < a.length; i++) hiasiPilih(a[i]);
       a = document.querySelectorAll(PORTAL + ' .filter-bar input[type="search"]');
       for (i = 0; i < a.length; i++) hiasiCari(a[i]);
