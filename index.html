@@ -45,7 +45,7 @@
 <link rel="stylesheet" href="siswa-mewah.css?v=3">
 <link rel="stylesheet" href="foto-di-ikon.css?v=1">
 <link rel="stylesheet" href="pesan-dashboard.css?v=1">
-<link rel="stylesheet" href="saran.css?v=2">
+<link rel="stylesheet" href="saran.css?v=7">
 <link rel="stylesheet" href="feedback-survei.css?v=7">
 <link rel="stylesheet" href="siswa-halaman.css?v=5">
 <link rel="stylesheet" href="pengumuman.css?v=4">
@@ -104,7 +104,7 @@
 <link rel="stylesheet" href="unduh-soal.css?v=5">
 <link rel="stylesheet" href="tka-tetap.css?v=1">
 <link rel="stylesheet" href="soal-panel.css?v=4">
-<link rel="stylesheet" href="bukti-mewah.css?v=5">
+<link rel="stylesheet" href="bukti-mewah.css?v=9">
 <!-- Font Awesome: ikon sidebar & tombol (gaya dashboard modern) -->
 <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" onload="this.onload=null;this.rel='stylesheet'">
 <!-- KaTeX: render persamaan matematika (LaTeX) di dalam soal -->
@@ -949,7 +949,7 @@
       <header class="menu-hero">
         <div class="menu-hero-teks">
         <h2>Saran &amp; Masukan Siswa</h2>
-        <p class="subtitle">Kumpulan pesan dan saran dari siswa tentang <strong>guru</strong>, <strong>soal</strong>, maupun <strong>aplikasi</strong>. Lihat per kelas atau seluruh siswa, saring menurut waktu, lalu unduh sebagai <strong>PDF</strong>. Pesan bisa dihapus satu per satu atau sekaligus.</p>
+        <p class="subtitle">Kumpulan pesan dan saran dari siswa tentang <strong>guru</strong>, <strong>soal</strong>, maupun <strong>aplikasi</strong>. Saring menurut <strong>angkatan</strong>, kelas, kategori, waktu, <strong>nama ujian</strong>, atau <strong>tahun ajaran</strong>, atau cari nama dan isi pesan, lalu unduh sebagai <strong>PDF</strong>. Pesan bisa dihapus satu per satu, hanya yang tampil, atau semuanya.</p>
         </div>
         <span class="menu-hero-medali" aria-hidden="true"><i class="fa-solid fa-comment-dots"></i></span>
       </header>
@@ -961,16 +961,26 @@
           </div>
           <div class="toolbar-actions">
             <button type="button" class="secondary" id="sr-btn-pdf" onclick="Saran.unduhPdf()" title="Unduh pesan yang sedang tampil sebagai PDF"><i class="fa-solid fa-file-pdf"></i> Unduh PDF</button>
-            <button type="button" class="secondary sr-danger" id="sr-btn-hapus-semua" onclick="Saran.hapusSemua()" title="Hapus seluruh pesan dari semua kelas"><i class="fa-regular fa-trash-can"></i> Hapus Semua</button>
+            <button type="button" class="secondary sr-danger" id="sr-btn-hapus-tampil" onclick="Saran.hapusTampil()" title="Hapus hanya pesan yang sedang tampil"><i class="fa-solid fa-filter"></i> Hapus yang Tampil</button>
+          <button type="button" class="secondary sr-danger" id="sr-btn-hapus-semua" onclick="Saran.hapusSemua()" title="Hapus seluruh pesan dari semua kelas"><i class="fa-regular fa-trash-can"></i> Hapus Semua</button>
           </div>
         </div>
+        <div class="sr-bar-filter" id="sr-bar-filter">
+          <button type="button" class="sr-b-filter" id="sr-btn-filter" onclick="Saran.lipat()" aria-expanded="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Filter</span><em id="sr-jml-filter" hidden></em><i class="fa-solid fa-chevron-down sr-panah" aria-hidden="true"></i></button>
+          <button type="button" class="sr-b-reset" id="sr-btn-reset" onclick="Saran.reset()" hidden><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>Reset filter</span></button>
+          <span class="sr-aktif" id="sr-aktif" aria-live="polite" hidden></span>
+        </div>
+        <div class="am-label">Angkatan</div>
+        <div class="am-chips" id="sr-chips-angkatan"></div>
         <div class="am-label">Kelas</div>
         <div class="am-chips" id="sr-chips-kelas"></div>
         <div class="am-label">Kategori</div>
         <div class="am-chips" id="sr-chips-kat"></div>
-        <div class="am-label">Waktu &amp; Pencarian</div>
+        <div class="am-label">Waktu, Ujian &amp; Pencarian</div>
         <div class="filter-bar" style="margin-bottom:0">
           <select id="sr-waktu" onchange="Saran.pilihWaktu(this.value)" title="Saring pesan menurut waktu"></select>
+          <select id="sr-ujian" onchange="Saran.pilihUjian(this.value)" title="Saring pesan menurut nama ujian"></select>
+          <select id="sr-ajaran" onchange="Saran.pilihAjaran(this.value)" title="Saring pesan menurut tahun ajaran"></select>
           <input type="search" id="sr-cari" placeholder="🔍 Cari nama atau isi pesan..." oninput="Saran.cari(this.value)" autocomplete="off">
         </div>
         <span class="sr-info-hasil" id="sr-info-hasil"></span>
@@ -2560,7 +2570,7 @@
 <script src="blokir-manual.js?v=4"></script>
 <script src="siswa-mewah.js?v=2"></script>
 <script src="foto-di-ikon.js?v=1"></script>
-<script src="saran.js?v=4"></script>
+<script src="saran.js?v=9"></script>
 <script src="feedback-survei.js?v=12"></script>
 <script src="kirim-tertunda.js?v=4"></script>
 <script src="pengumuman.js?v=7"></script>

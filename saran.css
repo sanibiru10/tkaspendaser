@@ -213,3 +213,103 @@
 @keyframes sr-denyut { 0%, 100% { box-shadow: 0 6px 12px -9px rgba(18, 42, 82, .6), 0 0 0 0 rgba(226, 180, 74, 0); } 50% { box-shadow: 0 6px 12px -9px rgba(18, 42, 82, .6), 0 0 0 4px rgba(226, 180, 74, .4); } }
 @keyframes sr-getar { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-7px); } 40%, 60% { transform: translateX(7px); } }
 @media (prefers-reduced-motion: reduce) { .sr-tiles.perlu .sr-tile, .sr-tiles.getar { animation: none !important; } }
+
+/* v43z621: panel filter Saran & Masukan - rapi berbaris: judul di kiri, pilihan di kanan */
+#tab-saran > .panel { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: center; column-gap: 1rem; row-gap: 0; }
+#tab-saran > .panel > .toolbar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin: 0 0 .4rem; padding: 0 0 1.1rem; border-bottom: 1px solid rgba(201,162,75,.45); }
+#tab-saran > .panel > .am-label { grid-column: 1; align-self: stretch; display: flex; align-items: center; margin: 0; padding: .75rem 0; border-bottom: 1px solid rgba(201,162,75,.22); line-height: 1.5; }
+#tab-saran > .panel > .am-chips, #tab-saran > .panel > .filter-bar { grid-column: 2; }
+#tab-saran > .panel > .am-chips { align-self: stretch; align-items: center; margin: 0; padding: .75rem 0; border-bottom: 1px solid rgba(201,162,75,.22); }
+#tab-saran > .panel > .filter-bar { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: .65rem !important; margin: .85rem 0 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+#tab-saran > .panel > .filter-bar > * { grid-column: auto; width: 100% !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; }
+#tab-saran > .panel > .filter-bar > .sw-cari { grid-column: 1 / -1 !important; }
+#tab-saran > .panel > .filter-bar > .sw-cari input { width: 100% !important; max-width: none !important; }
+#tab-saran > .panel > .sr-info-hasil { grid-column: 2; margin-top: .75rem; }
+#tab-saran > .panel .toolbar-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0; }
+#tab-saran > .panel .toolbar-actions > button { min-height: 44px; margin: 0; }
+@media (max-width: 800px) {
+  #tab-saran > .panel { grid-template-columns: minmax(0, 1fr); }
+  #tab-saran > .panel > * { grid-column: 1 !important; }
+  #tab-saran > .panel > .am-label { padding: .8rem 0 0; border: 0; }
+  #tab-saran > .panel > .am-chips { padding: .55rem 0 .8rem; }
+  #tab-saran > .panel > .filter-bar { grid-template-columns: minmax(0, 1fr) !important; margin-top: .55rem !important; }
+}
+
+/* v43z623: judul filter - plakat biru malam berbingkai emas dengan medali ikon, ukuran seragam */
+#tab-saran > .panel { grid-template-columns: 178px minmax(0, 1fr); }
+#tab-saran > .panel > .am-label { align-self: center !important; box-sizing: border-box !important; display: flex !important; align-items: center !important; gap: .6rem !important; width: 100% !important; min-height: 46px !important; margin: 0 !important; padding: .35rem .7rem .35rem .4rem !important; border: 1px solid #d9b65c !important; border-radius: 99px !important; background: linear-gradient(135deg, #24437c, #111f45) !important; color: #ffedb8 !important; font-size: .82rem !important; font-weight: 700 !important; letter-spacing: .01em !important; line-height: 1.25 !important; text-transform: none !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 6px 14px -8px rgba(17,31,69,.7) !important; }
+#tab-saran > .panel > .am-label::before { content: "\f19d" !important; flex: none !important; display: grid !important; place-items: center !important; width: 32px !important; height: 32px !important; border-radius: 50% !important; font-family: "Font Awesome 6 Free" !important; font-weight: 900 !important; font-size: .82rem !important; color: #3b2600 !important; opacity: 1 !important; background: radial-gradient(circle at 32% 26%, #fffbe8, #f3d477 50%, #bb8a25) !important; box-shadow: 0 2px 5px rgba(0,0,0,.35) !important; }
+#tab-saran > .panel > .am-label::after { display: none !important; }
+#tab-saran > .panel > .am-label:has(+ #sr-chips-kelas)::before { content: "\e537" !important; }
+#tab-saran > .panel > .am-label:has(+ #sr-chips-kat)::before { content: "\f02c" !important; }
+#tab-saran > .panel > .am-label:has(+ .filter-bar)::before { content: "\f002" !important; }
+@media (max-width: 800px) {
+  #tab-saran > .panel { grid-template-columns: minmax(0, 1fr); }
+  #tab-saran > .panel > .am-label { justify-self: start !important; width: auto !important; min-height: 42px !important; margin-top: .8rem !important; padding: .3rem 1rem .3rem .35rem !important; border: 1px solid #d9b65c !important; }
+}
+
+/* v43z624: baris Filter + Reset filter. Di layar lebar filter selalu terbuka; di HP dilipat di balik tombol "Filter". */
+#tab-saran > .panel > .sr-bar-filter { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .55rem .7rem; }
+#tab-saran > .panel > .sr-bar-filter:not(.ada) { display: none; }
+#tab-saran > .panel > .sr-bar-filter.ada { padding: .7rem 0; border-bottom: 1px solid rgba(201,162,75,.22); }
+#guru-portal #tab-saran .sr-bar-filter button:not(#_):not(#__) { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: 0 1.05rem; border-radius: 99px; font-family: inherit; font-size: .84rem; font-weight: 700; }
+#guru-portal #tab-saran .sr-bar-filter button[hidden]:not(#_):not(#__), #guru-portal #tab-saran .sr-bar-filter [hidden] { display: none; }
+#guru-portal #tab-saran .sr-bar-filter button:focus-visible:not(#_):not(#__) { outline: 3px solid rgba(226,180,74,.6); outline-offset: 2px; }
+#guru-portal #tab-saran .sr-bar-filter .sr-b-filter:not(#_):not(#__) { display: none; color: #ffedb8; border: 1px solid #d9b65c; background: linear-gradient(135deg, #24437c, #111f45); box-shadow: 0 6px 14px -8px rgba(17,31,69,.7); }
+#guru-portal #tab-saran .sr-b-filter em { font-style: normal; font-size: .72rem; min-width: 22px; padding: .1rem .35rem; box-sizing: border-box; border-radius: 99px; text-align: center; color: #3b2600; background: #f3d477; }
+#guru-portal #tab-saran .sr-b-filter .sr-panah { font-size: .7rem; transition: transform .2s ease; }
+#guru-portal #tab-saran .panel.sr-buka .sr-b-filter .sr-panah { transform: rotate(180deg); }
+#guru-portal #tab-saran .sr-bar-filter .sr-b-reset:not(#_):not(#__) { color: #b42318; border: 1px solid #f2b8b0; background: linear-gradient(180deg, #fff, #fff1ef); }
+#tab-saran .sr-aktif { flex: 1 1 220px; min-width: 0; font-size: .78rem; line-height: 1.45; color: var(--c-muted); overflow-wrap: anywhere; }
+@media (max-width: 800px) {
+  #tab-saran > .panel > .sr-bar-filter, #tab-saran > .panel > .sr-bar-filter:not(.ada) { display: flex; padding: .7rem 0 0; border: 0; }
+  #guru-portal #tab-saran .sr-bar-filter .sr-b-filter:not(#_):not(#__) { display: inline-flex; flex: 1 1 0; }
+  #guru-portal #tab-saran .sr-bar-filter .sr-b-reset:not(#_):not(#__) { flex: 0 0 auto; }
+  #tab-saran .sr-aktif { flex-basis: 100%; }
+  #guru-portal #tab-saran > .panel:not(.sr-buka) > .am-label,
+  #guru-portal #tab-saran > .panel:not(.sr-buka) > .am-chips,
+  #guru-portal #tab-saran > .panel:not(.sr-buka) > .filter-bar { display: none !important; }
+}
+
+/* v43z624: cetak cadangan (bila pembuat PDF gagal dimuat) - susunannya sama dengan PDF */
+@media print {
+  #cetak-area .sr-cp-info th { width: 18%; }
+  #cetak-area .sr-cp-info td:nth-of-type(1) { width: 82%; }
+  #cetak-area .sr-cp-sub { margin: 10px 0 4px; font-size: 10.5pt; color: #14284b; break-after: avoid; }
+  #cetak-area .sr-cp-ringkas { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  #cetak-area .sr-cp-ringkas th { padding: 3px 8px; text-align: left; color: #fff; background: #1d4f8c; }
+  #cetak-area .sr-cp-ringkas td { padding: 2px 8px; }
+  #cetak-area .sr-cp-ringkas tbody tr:nth-child(odd) { background: #f3f7fd; }
+  #cetak-area .sr-cp-ringkas th:last-child, #cetak-area .sr-cp-ringkas td:last-child { text-align: right; }
+  #cetak-area .sr-cp-awal { break-inside: avoid; }
+  #cetak-area .sr-cp-kelas { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 6px; padding: 5px 10px; border-radius: 4px; border-left: 4px solid #e2b44a; background: #14284b; color: #fff; font-size: 10.5pt; }
+  #cetak-area .sr-cp-kelas small { font-weight: 400; font-size: 8.5pt; color: #ffe08a; }
+  #cetak-area .sr-cp-kartu { margin: 0 0 6px; padding: 6px 10px 7px; border: 1px solid #dee2e6; border-left: 4px solid var(--kw); border-radius: 5px; background: #fbfcfe; break-inside: avoid; }
+  #cetak-area .sr-cp-kartu.panjang { break-inside: auto; }
+  #cetak-area .sr-cp-atas { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  #cetak-area .sr-cp-siapa { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; min-width: 0; color: #14284b; overflow-wrap: anywhere; }
+  #cetak-area .sr-cp-asal { padding: 0 6px; border-radius: 4px; font-size: 8pt; color: #1d4f8c; background: #e8eef8; }
+  #cetak-area .sr-cp-kat { flex: none; font-size: 8pt; font-weight: 700; text-transform: uppercase; color: var(--kw); }
+  #cetak-area .sr-cp-meta { margin-top: 1px; font-size: 8pt; color: #6c757d; }
+  #cetak-area .sr-cp-pesan { margin: 4px 0 0; font-size: 9.5pt; white-space: pre-wrap; overflow-wrap: anywhere; color: #1f2a37; }
+}
+
+/* v43z625: kartu statistik ringkas di HP - 3 kolom: ikon + angka di atas, keterangan di bawah */
+@media (max-width: 800px) {
+  #guru-portal #tab-saran .sr-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; margin-bottom: .75rem; }
+  #guru-portal #tab-saran .sr-stat { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; align-items: center; column-gap: .4rem; row-gap: .15rem; min-width: 0; padding: .45rem .3rem; border-radius: 12px; border-top-width: 3px; text-align: center; }
+  #guru-portal #tab-saran .sr-stat > div { display: contents; }
+  #guru-portal #tab-saran .sr-stat i { width: 24px; height: 24px; border-radius: 8px; font-size: .7rem; }
+  #guru-portal #tab-saran .sr-stat b { font-size: 1.1rem; }
+  #guru-portal #tab-saran .sr-stat span { grid-column: 1 / -1; margin: 0; font-size: .66rem; letter-spacing: 0; }
+}
+
+/* v43z626: di HP, pesan lebih cepat terlihat - teks pengantar disembunyikan, tombol disusun dua per baris */
+@media (max-width: 800px) {
+  #guru-portal #tab-saran .menu-hero .subtitle { display: none !important; }
+  #guru-portal #tab-saran > .panel > .toolbar { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; padding-bottom: .7rem; }
+  #guru-portal #tab-saran > .panel > .toolbar > .toolbar-actions { display: contents !important; }
+  #guru-portal #tab-saran > .panel > .toolbar button:not(#_):not(#__) { width: 100% !important; min-width: 0 !important; min-height: 44px !important; height: 100%; margin: 0 !important; padding-left: .5rem !important; padding-right: .5rem !important; }
+  #guru-portal #tab-saran #sr-info { order: 9; grid-column: 1 / -1; justify-self: center; }
+  #guru-portal #tab-saran #sr-info:empty { display: none !important; }
+}

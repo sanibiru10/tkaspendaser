@@ -4,7 +4,7 @@
            Siswa menulis pesan/saran tentang Guru, Soal, Aplikasi, atau hal lain untuk pengembang.
    GURU  : Portal Guru > "Saran & Masukan" -> rekap pesan siswa:
            * Dilihat per kelas atau seluruh siswa (chip kelas), filter kategori, pencarian.
-           * Filter waktu (dropdown): Pesan Terbaru | Hari Ini | Minggu Lalu | Bulan Lalu | Tahun Lalu.
+           * Filter waktu (dropdown): Pesan Terbaru | Hari Ini | 7 Hari Terakhir | 30 Hari Terakhir | 365 Hari Terakhir.
            * Unduh PDF (sesuai pilihan yang tampil), Hapus satu pesan, atau Hapus Semua.
    DATA  : Server  -> sheet "Saran" (aksi kirimSaran, getSaran, hapusSaran, hapusSemuaSaran di Code.gs).
            Lokal   -> localStorage 'cbt_saran_v1' (dipasang sebagai tambahan LocalBackend; app.js tidak diubah).
@@ -23,8 +23,8 @@ const Saran = (function () {
   };
   const URUT_KAT = ['guru', 'soal', 'aplikasi', 'lainnya'];
   const FILTER_WAKTU = [
-    { v: 'terbaru', t: 'Pesan Terbaru' }, { v: 'hari', t: 'Hari Ini' }, { v: 'minggu', t: 'Minggu Lalu' },
-    { v: 'bulan', t: 'Bulan Lalu' }, { v: 'tahun', t: 'Tahun Lalu' }
+    { v: 'terbaru', t: 'Pesan Terbaru' }, { v: 'hari', t: 'Hari Ini' }, { v: 'minggu', t: '7 Hari Terakhir' },
+    { v: 'bulan', t: '30 Hari Terakhir' }, { v: 'tahun', t: '365 Hari Terakhir' }
   ];
   const kat = (k) => KATEGORI[k] || KATEGORI.lainnya;
   const urutKelas = (a, b) => String(a).localeCompare(String(b), 'id', { numeric: true });
@@ -266,7 +266,17 @@ const Saran = (function () {
   // =========================================================================
   // SISI GURU — tab rekap saran
   // =========================================================================
-  const G = { data: [], dimuat: false, memuat: false, waktuMuat: 0, kelas: '', kat: '', waktu: 'terbaru', cari: '' };
+  const G = { data: [], dimuat: false, memuat: false, waktuMuat: 0, kelas: '', kat: '', waktu: 'terbaru', cari: '', angkatan: '', ujian: '', ajaran: '' };
+  // v43z616: tahun ajaran Juli-Juni, supaya "Kelas 9" tahun ini tidak tercampur tahun lalu.
+  const ajaranDari = (ms) => { if (!ms) return ''; const d = new Date(ms), y = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1; return y + '/' + (y + 1); };
+  const cocokAjaran = (r) => !G.ajaran || ajaranDari(r.ms) === G.ajaran;
+  const LAIN = 'lain';   // kelas yang angkatannya tidak dikenali
+  // v43z615: angkatan dibaca dari nama kelas pada pesan (9A, 8 B, VII-C).
+  const angkatanDari = (k) => { const m = /^\s*(?:kelas\s*)?(IX|VIII|VII|9|8|7)(?![0-9IVX])/i.exec(String(k)); return m ? ({ IX: '9', VIII: '8', VII: '7' }[m[1].toUpperCase()] || m[1]) : ''; };
+  const TANPA_UJIAN = '-';   // pesan yang tidak membawa nama ujian
+  const cocokAngkatan = (r) => !G.angkatan || (angkatanDari(r.kelas) || LAIN) === G.angkatan;
+  const cocokUjian = (r) => !G.ujian || (G.ujian === TANPA_UJIAN ? !r.ujian : r.ujian === G.ujian);
+  const labelUjian = () => !G.ujian ? 'Semua ujian' : (G.ujian === TANPA_UJIAN ? 'Tanpa nama ujian' : G.ujian);
 
   function normalisasi(r) {
     const w = Date.parse(r.waktu);
@@ -275,15 +285,15 @@ const Saran = (function () {
   function batasWaktu(v) {
     const sekarang = Date.now(), h0 = awalHari(sekarang), H = 86400000;
     if (v === 'hari') return { dari: h0, label: 'Hari ini, ' + tglPendek(sekarang) };
-    if (v === 'minggu') return { dari: h0 - 6 * H, label: tglPendek(h0 - 6 * H) + ' - ' + tglPendek(sekarang) + ' (7 hari terakhir)' };
-    if (v === 'bulan') return { dari: h0 - 29 * H, label: tglPendek(h0 - 29 * H) + ' - ' + tglPendek(sekarang) + ' (30 hari terakhir)' };
-    if (v === 'tahun') return { dari: h0 - 364 * H, label: tglPendek(h0 - 364 * H) + ' - ' + tglPendek(sekarang) + ' (365 hari terakhir)' };
+    if (v === 'minggu') return { dari: h0 - 6 * H, label: tglPendek(h0 - 6 * H) + ' - ' + tglPendek(sekarang) };
+    if (v === 'bulan') return { dari: h0 - 29 * H, label: tglPendek(h0 - 29 * H) + ' - ' + tglPendek(sekarang) };
+    if (v === 'tahun') return { dari: h0 - 364 * H, label: tglPendek(h0 - 364 * H) + ' - ' + tglPendek(sekarang) };
     return { dari: 0, label: 'Semua pesan, urut dari yang terbaru' };
   }
-  function saring(abaikanKelas) {
+  function saring(abaikanKelas, abaikanAngkatan) {
     const b = batasWaktu(G.waktu), q = G.cari.trim().toLowerCase();
     return G.data.filter((r) =>
-      r.ms >= b.dari && (!G.kat || r.kategori === G.kat) && (abaikanKelas || !G.kelas || r.kelas === G.kelas) &&
+      r.ms >= b.dari && cocokUjian(r) && cocokAjaran(r) && (abaikanAngkatan || cocokAngkatan(r)) && (!G.kat || r.kategori === G.kat) && (abaikanKelas || !G.kelas || r.kelas === G.kelas) &&
       (!q || (r.nama + ' ' + r.pesan + ' ' + r.kelas + ' ' + (r.survei ? 'survei ' + r.ujian : '')).toLowerCase().includes(q))
     ).sort((a, c) => c.ms - a.ms);
   }
@@ -299,7 +309,7 @@ const Saran = (function () {
       if (!res || !res.ok) throw new Error(pesanGalat(res, 'Gagal memuat saran.'));
       G.data = (res.data || []).filter((r) => r && r.id).map(normalisasi);
       G.dimuat = true; G.waktuMuat = Date.now();
-      if (G.kelas && !G.data.some((r) => r.kelas === G.kelas)) G.kelas = '';
+      rapikanFilter();
       if (info) info.textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
     } catch (e) {
       if (info) info.textContent = '';
@@ -309,12 +319,81 @@ const Saran = (function () {
     if (G.dimuat) render();
   }
 
+  // v43z624: daftar filter yang sedang aktif (untuk lencana, ringkasan, dan tombol Reset)
+  function filterAktif() {
+    const a = [];
+    if (G.angkatan) a.push(G.angkatan === LAIN ? 'Kelas lain' : 'Angkatan ' + G.angkatan);
+    if (G.kelas) a.push('Kelas ' + G.kelas);
+    if (G.kat) a.push(kat(G.kat).label);
+    if (G.waktu !== 'terbaru') a.push((FILTER_WAKTU.find((o) => o.v === G.waktu) || {}).t || G.waktu);
+    if (G.ujian) a.push(labelUjian());
+    if (G.ajaran) a.push('TA ' + G.ajaran);
+    if (G.cari.trim()) a.push('Cari "' + G.cari.trim() + '"');
+    return a;
+  }
+  function perbaruiBarFilter() {
+    const a = filterAktif();
+    const jml = $('sr-jml-filter'), rs = $('sr-btn-reset'), ak = $('sr-aktif'), bar = $('sr-bar-filter');
+    if (jml) { jml.textContent = a.length; jml.hidden = !a.length; }
+    if (rs) rs.hidden = !a.length;
+    if (ak) { ak.textContent = a.length ? 'Aktif: ' + a.join(' \u00B7 ') : ''; ak.hidden = !a.length; }
+    if (bar) bar.classList.toggle('ada', !!a.length);
+  }
+  // Dropdown buatan (filter-siswa-mewah.js) tidak tahu bila nilai <select> diubah lewat kode: samakan tulisannya.
+  function samakanPilihan(sel) {
+    const w = sel && sel.closest && sel.closest('.fs-pilih'); if (!w) return;
+    const l = w.querySelector('.fs-label'), o = sel.options[sel.selectedIndex];
+    if (l) l.textContent = o ? o.text : '';
+    w.classList.toggle('fs-aktif', !!sel.value);
+  }
+  // v43z626: sesudah hapus/segarkan, filter yang datanya sudah tidak ada dikembalikan ke "Semua" (waktu & pencarian dibiarkan).
+  function rapikanFilter() {
+    const sebelum = filterAktif().length;
+    if (G.angkatan && !G.data.some(cocokAngkatan)) G.angkatan = '';
+    if (G.kelas && !G.data.some((r) => r.kelas === G.kelas)) G.kelas = '';
+    if (G.ujian && !G.data.some((r) => cocokUjian(r) && cocokAngkatan(r))) G.ujian = '';
+    if (G.ajaran && !G.data.some(cocokAjaran)) G.ajaran = '';
+    if (G.kat && !G.data.some((r) => r.kategori === G.kat)) G.kat = '';
+    return filterAktif().length < sebelum;
+  }
+  const INFO_RAPI = ' Filter yang sudah kosong dikembalikan ke "Semua".';
+  function lipat() {
+    const b = $('sr-btn-filter'), p = b && b.closest('.panel'); if (!p) return;
+    b.setAttribute('aria-expanded', p.classList.toggle('sr-buka') ? 'true' : 'false');
+  }
+  function reset() {
+    Object.assign(G, { kelas: '', kat: '', waktu: 'terbaru', cari: '', angkatan: '', ujian: '', ajaran: '' });
+    const c = $('sr-cari'); if (c) c.value = '';
+    render();
+    // tombol Reset tersembunyi setelah dipakai: fokus dipindah agar tidak hilang (pengguna papan ketik)
+    const b = $('sr-btn-filter'); if (b && b.offsetParent) b.focus({ preventScroll: true });
+  }
+
   function render() {
     if (!$('sr-daftar')) return;
     // --- kontrol ---
     const wsel = $('sr-waktu'); if (wsel && !wsel.options.length) wsel.innerHTML = FILTER_WAKTU.map((o) => `<option value="${o.v}">${o.t}</option>`).join(''); if (wsel) wsel.value = G.waktu;
     const dasar = saring(true);   // tanpa filter kelas -> untuk hitungan chip kelas
-    const daftarKelas = [...new Set(G.data.map((r) => r.kelas))].sort(urutKelas);
+    const daftarKelas = [...new Set(G.data.filter(cocokAngkatan).map((r) => r.kelas))].sort(urutKelas);
+    const usel = $('sr-ujian');
+    if (usel) {
+      const nama = [...new Set(G.data.filter(cocokAngkatan).map((r) => r.ujian).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+      const opsi = '<option value="">Semua Ujian</option>' + nama.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('') + `<option value="${TANPA_UJIAN}">Tanpa nama ujian</option>`;
+      if (usel._opsi !== opsi) { usel.innerHTML = opsi; usel._opsi = opsi; }
+      if (usel.value !== G.ujian) usel.value = G.ujian;
+    }
+    const asel = $('sr-ajaran');
+    if (asel) {
+      const th = [...new Set(G.data.map((r) => ajaranDari(r.ms)).filter(Boolean))].sort().reverse();
+      const opsiA = '<option value="">Semua Tahun Ajaran</option>' + th.map((t) => `<option value="${t}">Tahun Ajaran ${t}</option>`).join('');
+      if (asel._opsi !== opsiA) { asel.innerHTML = opsiA; asel._opsi = opsiA; }
+      if (asel.value !== G.ajaran) asel.value = G.ajaran;
+    }
+    [wsel, usel, asel].forEach(samakanPilihan);
+    perbaruiBarFilter();
+    const semuaAngkatan = saring(true, true);
+    const elA = $('sr-chips-angkatan');
+    if (elA) elA.innerHTML = ['', '9', '8', '7', ...(G.data.some((r) => !angkatanDari(r.kelas)) ? [LAIN] : [])].map((a) => `<button type="button" class="am-chip${G.angkatan === a ? ' on' : ''}" data-angkatan="${a}">${a === LAIN ? 'Kelas Lain' : a ? 'Kelas ' + a : 'Semua Angkatan'}<em>${a ? semuaAngkatan.filter((r) => (angkatanDari(r.kelas) || LAIN) === a).length : semuaAngkatan.length}</em></button>`).join('');
     const hit = {}; dasar.forEach((r) => { hit[r.kelas] = (hit[r.kelas] || 0) + 1; });
     $('sr-chips-kelas').innerHTML =
       `<button type="button" class="am-chip${G.kelas ? '' : ' on'}" data-kelas="">Semua Kelas<em>${dasar.length}</em></button>` +
@@ -336,7 +415,7 @@ const Saran = (function () {
     // --- daftar ---
     const l = $('sr-daftar');
     if (!G.data.length) { l.innerHTML = `<div class="sr-kosong"><i class="fa-regular fa-comments"></i><b>Belum ada pesan masuk</b><span>Saran dan masukan yang dikirim siswa dari menu profil akan muncul di sini.</span></div>`; }
-    else if (!tampil.length) { l.innerHTML = `<div class="sr-kosong"><i class="fa-solid fa-filter-circle-xmark"></i><b>Tidak ada pesan pada pilihan ini</b><span>Ubah filter kelas, kategori, atau waktu.</span></div>`; }
+    else if (!tampil.length) { l.innerHTML = `<div class="sr-kosong"><i class="fa-solid fa-filter-circle-xmark"></i><b>Tidak ada pesan pada pilihan ini</b><span>Ubah filter angkatan, kelas, kategori, ujian, atau waktu.</span></div>`; }
     else {
       l.innerHTML = tampil.map((r, i) => {
         const c = kat(r.kategori);
@@ -356,10 +435,14 @@ const Saran = (function () {
         </article>`;
       }).join('');
     }
+    const tampilBtn = $('sr-btn-hapus-tampil'); if (tampilBtn) tampilBtn.disabled = !tampil.length;
     const semuaBtn = $('sr-btn-hapus-semua'); if (semuaBtn) semuaBtn.disabled = !G.data.length;
     const pdfBtn = $('sr-btn-pdf'); if (pdfBtn) pdfBtn.disabled = !tampil.length;
   }
 
+  function pilihAngkatan(a) { G.angkatan = a || ''; if (G.kelas && G.angkatan && (angkatanDari(G.kelas) || LAIN) !== G.angkatan) G.kelas = ''; if (G.ujian && !G.data.some((r) => cocokUjian(r) && cocokAngkatan(r))) G.ujian = ''; render(); }
+  function pilihAjaran(v) { G.ajaran = v || ''; render(); }
+  function pilihUjian(v) { G.ujian = v || ''; render(); }
   function pilihKelas(k) { G.kelas = k || ''; render(); }
   function pilihKat(k) { G.kat = k || ''; render(); }
   function pilihWaktu(v) { G.waktu = v || 'terbaru'; render(); }
@@ -375,7 +458,23 @@ const Saran = (function () {
     const res = await api('hapusSaran', { guruId: state.user.id, ids: JSON.stringify([r.id]) });
     if (!res || !res.ok) { toast(pesanGalat(res, 'Gagal menghapus pesan.'), 'error'); return; }
     G.data = G.data.filter((x) => x.id !== r.id);
-    toast('Pesan dihapus.', 'success'); render();
+    toast('Pesan dihapus.' + (rapikanFilter() ? INFO_RAPI : ''), 'success'); render();
+  }
+  // v43z616: hanya pesan yang lolos filter saat ini.
+  async function hapusTampil() {
+    const rows = saring(false); if (!rows.length) return;
+    const h = ringkasan(), w = FILTER_WAKTU.find((o) => o.v === G.waktu);
+    const ok = await Dialog.konfirmasi({
+      judul: 'Hapus Pesan yang Tampil?', tipe: 'danger', ikon: 'fa-trash-can',
+      pesan: `**${rows.length} dari ${G.data.length} pesan** akan dihapus permanen dan tidak bisa dikembalikan.\n\nFilter: ${h.kelasLabel}, ${h.katLabel}, ${h.ujianLabel}, ${w.t}${G.ajaran ? ', ' + G.ajaran : ''}${G.cari.trim() ? ', pencarian "' + G.cari.trim() + '"' : ''}.\n\nUnduh PDF terlebih dulu bila masih diperlukan.`,
+      ketik: 'HAPUS', teksYa: 'Hapus yang Tampil'
+    });
+    if (!ok) return;
+    const ids = rows.map((r) => r.id);
+    const res = await api('hapusSaran', { guruId: state.user.id, ids: JSON.stringify(ids) });
+    if (!res || !res.ok) { toast(pesanGalat(res, 'Gagal menghapus pesan.'), 'error'); return; }
+    G.data = G.data.filter((x) => !ids.includes(x.id));
+    toast(ids.length + ' pesan dihapus.' + (rapikanFilter() ? INFO_RAPI : ''), 'success'); render();
   }
   async function hapusSemua() {
     if (!G.data.length) return;
@@ -387,7 +486,7 @@ const Saran = (function () {
     if (!ok) return;
     const res = await api('hapusSemuaSaran', { guruId: state.user.id });
     if (!res || !res.ok) { toast(pesanGalat(res, 'Gagal menghapus semua pesan.'), 'error'); return; }
-    G.data = []; G.kelas = '';
+    G.data = []; rapikanFilter();
     toast('Semua pesan telah dihapus.', 'success'); render();
   }
 
@@ -398,7 +497,7 @@ const Saran = (function () {
     const tampil = saring(false), b = batasWaktu(G.waktu);
     const w = FILTER_WAKTU.find((o) => o.v === G.waktu);
     return {
-      rows: tampil, periode: w.t + ' (' + b.label + ')', kelasLabel: G.kelas ? 'Kelas ' + G.kelas : 'Semua kelas',
+      rows: tampil, periode: w.t + ' (' + b.label + ')' + (G.ajaran ? ', tahun ajaran ' + G.ajaran : ''), kelasLabel: G.kelas ? 'Kelas ' + G.kelas : (G.angkatan ? (G.angkatan === LAIN ? 'Kelas lain' : 'Semua kelas ' + G.angkatan) : 'Semua kelas'), ujianLabel: labelUjian(),
       katLabel: G.kat ? kat(G.kat).label : 'Semua kategori',
       perKelas: [...new Set(tampil.map((r) => r.kelas))].sort(urutKelas).map((k) => ({ kelas: k, n: tampil.filter((r) => r.kelas === k).length }))
     };
@@ -425,7 +524,7 @@ const Saran = (function () {
     doc.setDrawColor(29, 79, 140); doc.setLineWidth(0.6); doc.line(M, y + 12, W - M, y + 12);
     y += 20;
     doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(31, 42, 55); T('Rekap Saran & Masukan Siswa', M, y); y += 6.5;
-    const info = [['Kelas', h.kelasLabel], ['Kategori', h.katLabel], ['Periode', h.periode], ['Jumlah pesan', h.rows.length + ' dari ' + G.data.length + ' pesan'], ['Tanggal cetak', waktuCetak]];
+    const info = [['Kelas', h.kelasLabel], ['Kategori', h.katLabel], ['Ujian', h.ujianLabel], ['Periode', h.periode], ['Jumlah pesan', h.rows.length + ' dari ' + G.data.length + ' pesan'], ['Tanggal cetak', waktuCetak]];
     doc.setFontSize(9);
     info.forEach(([k, v]) => {
       doc.setFont('helvetica', 'bold'); doc.setTextColor(31, 42, 55); T(k, M, y);
@@ -463,7 +562,7 @@ const Saran = (function () {
         no++;
         const c = kat(r.kategori), rgb = hex(c.warna);
         doc.setFont('helvetica', 'normal'); doc.setFontSize(9.2);
-        const baris = doc.splitTextToSize(pdfTeks((r.survei ? '[Dari survei' + (r.ujian ? ': ' + r.ujian : '') + '] ' : '') + r.pesan), ISI - 12);
+        const baris = doc.splitTextToSize(pdfTeks(r.pesan), ISI - 12);
         const tinggiKartu = 6.2 + 5.2 + baris.length * LH + 2.2;
         pastikan(Math.min(tinggiKartu, 60));
         let sisa = baris.slice(), mulai = true;
@@ -476,9 +575,20 @@ const Saran = (function () {
           let yy = y + 4.6;
           if (mulai) {
             doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(20, 40, 75); T(no + '. ' + r.nama, M + 5, yy);
+            // v43z622: asal feedback di samping nama; bila tidak muat, pindah ke baris kelas/tanggal
+            const asal = r.survei ? pdfTeks('Dari survei' + (r.ujian ? ': ' + r.ujian : '')) : '';
+            const xAsal = M + 5 + doc.getTextWidth(pdfTeks(no + '. ' + r.nama)) + 3;
+            doc.setFontSize(8); const lebarKat = doc.getTextWidth(c.label.toUpperCase());
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(7.6);
+            const lebarAsal = asal ? doc.getTextWidth(asal) + 4 : 0;
+            const disamping = asal && xAsal + lebarAsal <= M + ISI - 3 - lebarKat - 3;
+            if (disamping) {
+              doc.setFillColor(232, 238, 248); doc.roundedRect(xAsal, yy - 3.1, lebarAsal, 4.2, 1, 1, 'F');
+              doc.setTextColor(29, 79, 140); doc.text(asal, xAsal + 2, yy - 0.1);
+            }
             doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(rgb[0], rgb[1], rgb[2]); T(c.label.toUpperCase(), M + ISI - 3, yy, { align: 'right' });
             yy += 4.6; doc.setFont('helvetica', 'normal'); doc.setFontSize(7.8); doc.setTextColor(108, 117, 125);
-            T('Kelas ' + r.kelas + '  |  ' + (r.ms ? tglPanjang(r.ms) : '-'), M + 5, yy); yy += 4.2;
+            doc.text(doc.splitTextToSize(pdfTeks('Kelas ' + r.kelas + '  |  ' + (r.ms ? tglPanjang(r.ms) : '-') + (asal && !disamping ? '  |  ' + asal : '')), ISI - 12)[0], M + 5, yy); yy += 4.2;
           } else { yy += 0.6; }
           doc.setFont('helvetica', 'normal'); doc.setFontSize(9.2); doc.setTextColor(31, 42, 55);
           potong.forEach((ln, i) => { doc.text(ln, M + 5, yy + i * LH); });
@@ -494,23 +604,43 @@ const Saran = (function () {
       doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(108, 117, 125);
       T('Dicetak dari ' + namaSekolah + ' - ' + waktuCetak, M, H - 8); T('Halaman ' + i + ' dari ' + hal, W - M, H - 8, { align: 'right' });
     }
-    const nm = ['saran-masukan', G.kelas ? 'kelas-' + bersihNama(G.kelas) : 'semua-kelas', G.kat || 'semua-kategori', G.waktu].join('-');
+    const nm = ['saran-masukan', G.kelas ? 'kelas-' + bersihNama(G.kelas) : (G.angkatan ? 'angkatan-' + G.angkatan : 'semua-kelas'), ...(G.ujian ? [bersihNama(labelUjian())] : []), ...(G.ajaran ? [bersihNama(G.ajaran)] : []), G.kat || 'semua-kategori', G.waktu].join('-');
     doc.save(nm + '.pdf');
     toast('PDF ' + h.rows.length + ' pesan berhasil diunduh.', 'success');
   }
+  // v43z624: tata letak sama dengan PDF - dikelompokkan per kelas, asal feedback di samping nama, isi di bawahnya.
   function cetakCadangan(h) {
     const { namaSekolah, kop } = Guru._identitasSekolah_();
     const waktu = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
-    const isi = h.rows.map((r, i) => `<tr><td>${i + 1}</td><td class="pg-l">${esc(r.ms ? tglPanjang(r.ms) : '-')}</td><td class="pg-l">${esc(r.nama)}</td><td>${esc(r.kelas)}</td><td>${esc(kat(r.kategori).label)}${r.survei ? '<br><small>Survei' + (r.ujian ? ': ' + esc(r.ujian) : '') + '</small>' : ''}</td><td class="pg-l" style="white-space:pre-wrap">${esc(r.pesan)}</td></tr>`).join('');
+    const info = [['Kelas', h.kelasLabel], ['Kategori', h.katLabel], ['Ujian', h.ujianLabel], ['Periode', h.periode], ['Jumlah pesan', h.rows.length + ' dari ' + G.data.length + ' pesan'], ['Tanggal cetak', waktu]]
+      .map(([k, v]) => `<tr><th>${k}</th><td>: ${esc(v)}</td></tr>`).join('');
+    const ringkas = !G.kelas && h.perKelas.length > 1
+      ? `<h3 class="sr-cp-sub">Ringkasan per Kelas</h3><table class="sr-cp-ringkas"><thead><tr><th>Kelas</th><th>Jumlah Pesan</th></tr></thead><tbody>${h.perKelas.map((k) => `<tr><td>Kelas ${esc(k.kelas)}</td><td>${k.n}</td></tr>`).join('')}</tbody></table>` : '';
+    let no = 0;
+    const kartu = (r) => {
+      const c = kat(r.kategori);
+      const asal = r.survei ? `<span class="sr-cp-asal">Dari survei${r.ujian ? ': ' + esc(r.ujian) : ''}</span>` : '';
+      const panjang = r.pesan.length > 900 || r.pesan.split('\n').length > 16;   // pesan sangat panjang boleh terpotong halaman
+      return `<article class="sr-cp-kartu${panjang ? ' panjang' : ''}" style="--kw:${c.warna}">
+        <div class="sr-cp-atas"><div class="sr-cp-siapa"><b>${++no}. ${esc(r.nama)}</b>${asal}</div><span class="sr-cp-kat">${esc(c.label)}</span></div>
+        <div class="sr-cp-meta">Kelas ${esc(r.kelas)} &nbsp;|&nbsp; ${esc(r.ms ? tglPanjang(r.ms) : '-')}</div>
+        <p class="sr-cp-pesan">${esc(r.pesan)}</p></article>`;
+    };
+    const grup = h.perKelas.map((k) => {
+      const [satu, ...lain] = h.rows.filter((r) => r.kelas === k.kelas);
+      // judul kelas diikat dengan pesan pertamanya supaya tidak tertinggal sendirian di bawah halaman
+      return `<section><div class="sr-cp-awal"><h3 class="sr-cp-kelas"><span>Kelas ${esc(k.kelas)}</span><small>${k.n} pesan</small></h3>${kartu(satu)}</div>${lain.map(kartu).join('')}</section>`;
+    }).join('');
     const html = `${kop}<h2 class="cp-judul">Rekap Saran &amp; Masukan Siswa</h2>
-      <table class="cp-info"><tbody><tr><th>Kelas</th><td>: ${esc(h.kelasLabel)}</td><th>Kategori</th><td>: ${esc(h.katLabel)}</td></tr><tr><th>Periode</th><td>: ${esc(h.periode)}</td><th>Jumlah</th><td>: ${h.rows.length} pesan</td></tr></tbody></table>
-      <table class="pg-print"><thead><tr><th>No</th><th>Waktu</th><th>Nama</th><th>Kelas</th><th>Kategori</th><th>Pesan</th></tr></thead><tbody>${isi}</tbody></table>
+      <table class="cp-info sr-cp-info"><tbody>${info}</tbody></table>${ringkas}${grup}
       <footer class="cp-foot"><span>Dicetak dari ${esc(namaSekolah)}</span><span>${esc(waktu)}</span></footer>`;
     Guru._cetakArea_(html, ['Saran dan Masukan', h.kelasLabel].join(' - '));
   }
 
   // ---------------- pemasangan tab guru ----------------
   function pasangGuru() {
+    const ang = $('sr-chips-angkatan');
+    if (ang) ang.addEventListener('click', (e) => { const b = e.target.closest('[data-angkatan]'); if (b) pilihAngkatan(b.dataset.angkatan); });
     const kls = $('sr-chips-kelas'), kt = $('sr-chips-kat'), ls = $('sr-daftar');
     if (kls) kls.addEventListener('click', (e) => { const b = e.target.closest('[data-kelas]'); if (b) pilihKelas(b.dataset.kelas); });
     if (kt) kt.addEventListener('click', (e) => { const b = e.target.closest('[data-kat]'); if (b) pilihKat(b.dataset.kat); });
@@ -524,5 +654,5 @@ const Saran = (function () {
     UI.gantiTabGuru = function (tabId) { _ganti.call(UI, tabId); if (tabId === 'tab-saran') buka(); };
   }
 
-  return { bukaSiswa, tutupModal, buka, muat, render, pilihKelas, pilihKat, pilihWaktu, cari, unduhPdf, hapusSemua, hapusSatu };
+  return { bukaSiswa, tutupModal, buka, muat, render, pilihKelas, pilihAngkatan, pilihUjian, pilihAjaran, hapusTampil, lipat, reset, pilihKat, pilihWaktu, cari, unduhPdf, hapusSemua, hapusSatu };
 })();

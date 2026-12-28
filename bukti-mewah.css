@@ -228,3 +228,57 @@
   50% { transform: translateY(-3px) scale(1.02); box-shadow: 0 10px 0 #4c1d95, 0 24px 32px -8px rgba(29, 78, 216, .7), 0 0 0 11px rgba(245, 158, 11, 0); }
 }
 @media (prefers-reduced-motion: reduce) { #bukti-screen button.bukti-btn-lanjut:enabled { animation: none; box-shadow: 0 7px 0 #4c1d95; } }
+
+/* v43z618: tombol ramping, ikon bulat berwarna manis di samping tulisan */
+#kc-modal .kc-btn[data-kc="ulang"], #kc-modal .kc-btn[data-kc="lagi"] {
+  flex-direction: row; justify-content: center; gap: .45rem; min-height: 50px; padding: .4rem .55rem;
+  border-radius: 99px; border: 1.5px solid; color: #fff; font-size: .8rem; transition: transform .12s ease, filter .2s ease;
+  line-height: 1.2;
+}
+#kc-modal .kc-btn[data-kc="ulang"] { border-color: #ff9fbd; background: linear-gradient(165deg, #6e2b55, #43193a); box-shadow: 0 3px 0 #2a0d23; }
+#kc-modal .kc-btn[data-kc="lagi"] { border-color: #7fe7cf; background: linear-gradient(165deg, #12655f, #0a3f43); box-shadow: 0 3px 0 #04262a; }
+#kc-modal .kc-btn[data-kc="ulang"] i, #kc-modal .kc-btn[data-kc="lagi"] i {
+  display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; font-size: .9rem; color: #fff;
+  text-shadow: 0 1px 2px rgba(0,0,0,.3); box-shadow: inset 0 2px 2px rgba(255,255,255,.55), 0 2px 6px rgba(0,0,0,.35);
+}
+#kc-modal .kc-btn[data-kc="ulang"] i { background: linear-gradient(145deg, #ffb36b, #ff5f9e); }
+#kc-modal .kc-btn[data-kc="lagi"] i { background: linear-gradient(145deg, #5ee6b5, #3aa8f5); }
+#kc-modal .kc-btn[data-kc="ulang"]:hover, #kc-modal .kc-btn[data-kc="lagi"]:hover { color: #fff; filter: brightness(1.15); }
+#kc-modal .kc-btn[data-kc="ulang"]:active, #kc-modal .kc-btn[data-kc="lagi"]:active { transform: translateY(2px); }
+#kc-modal .kc-btn[data-kc="ulang"]:focus-visible, #kc-modal .kc-btn[data-kc="lagi"]:focus-visible { outline: 3px solid #fff0bd; outline-offset: 3px; }
+@media (max-width: 600px) { #kc-modal .kc-aksi:has([data-kc="lagi"]) { grid-template-columns: 2fr 3fr; } }
+@media (prefers-reduced-motion: reduce) { #kc-modal .kc-btn[data-kc="ulang"], #kc-modal .kc-btn[data-kc="lagi"] { transition: none; } }
+
+/* v43z619: Gunakan Foto - emas berkilau, medali centang hijau manis */
+#kc-modal .kc-btn.utama[data-kc="gunakan"] {
+  position: relative; overflow: hidden; isolation: isolate; gap: .6rem; min-height: 54px; font-size: .98rem; color: #3b2600;
+  border: 2px solid #fff1bd; border-radius: 99px;
+  background: linear-gradient(180deg, #fff3c4 0%, #f8d670 45%, #e5ac35 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.75), inset 0 -3px 6px rgba(150,95,0,.3), 0 4px 0 #8a5d0c, 0 10px 24px -6px rgba(255,205,90,.6);
+}
+#kc-modal .kc-btn[data-kc="gunakan"] i {
+  display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; font-size: 1rem; color: #fff;
+  background: linear-gradient(145deg, #6ee7a8, #0e9f6e); border: 2px solid #fffbe8; box-shadow: 0 2px 6px rgba(90,55,0,.45);
+}
+#kc-modal .kc-btn[data-kc="gunakan"]::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -45%; width: 35%; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent, rgba(255,255,255,.85), transparent); animation: kcKilau 3.2s ease-in-out infinite;
+}
+@keyframes kcKilau { 0%, 55% { left: -45%; } 90%, 100% { left: 115%; } }
+#kc-modal .kc-btn[data-kc="gunakan"]:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 1px 0 #8a5d0c; }
+#kc-modal .kc-btn[data-kc="gunakan"]:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { #kc-modal .kc-btn[data-kc="gunakan"]::after { animation: none; display: none; } }
+
+/* v43z620: tombol tutup - cincin emas mengelilingi inti biru malam */
+#kc-modal .kc-tutup {
+  flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 50%; cursor: pointer;
+  color: #ffe9ab; font-size: 1.2rem; border: 2.5px solid transparent;
+  background: radial-gradient(circle at 35% 28%, #33457e, #111c42 72%) padding-box,
+              conic-gradient(from 210deg, #fff3c4, #b98a27, #f6d98a, #8a6318, #fff3c4) border-box;
+  box-shadow: inset 0 0 0 1px rgba(255,233,171,.35), 0 0 0 4px rgba(230,197,111,.14), 0 8px 18px -6px rgba(0,0,0,.7);
+  transition: transform .2s ease, filter .2s ease;
+}
+#kc-modal .kc-tutup:hover { color: #fff; filter: brightness(1.18); }
+#kc-modal .kc-tutup:active { transform: scale(.92) rotate(90deg); }
+#kc-modal .kc-tutup:focus-visible { outline: 3px solid #fff0bd; outline-offset: 5px; }
+@media (prefers-reduced-motion: reduce) { #kc-modal .kc-tutup { transition: none; } #kc-modal .kc-tutup:active { transform: none; } }
