@@ -11609,7 +11609,7 @@ const BuktiKamera = {
     if (st && st.stream) { try { st.stream.getTracks().forEach(t => t.stop()); } catch (e) { /* abaikan */ } st.stream = null; }
   },
 
-  async _nyalakan(deviceId) {
+  async _nyalakan(deviceId, arah) {
     const st = BuktiKamera._s; if (!st) return;
     BuktiKamera._henti();
     BuktiKamera._el('kc-video').classList.remove('hidden');
@@ -11618,7 +11618,7 @@ const BuktiKamera = {
     BuktiKamera._aksi('muat');
     const ukuran = { width: { ideal: 1920 }, height: { ideal: 1080 } };
     const urutan = [
-      { audio: false, video: deviceId ? Object.assign({ deviceId: { exact: deviceId } }, ukuran) : Object.assign({ facingMode: { ideal: 'environment' } }, ukuran) },
+      { audio: false, video: deviceId ? Object.assign({ deviceId: { exact: deviceId } }, ukuran) : Object.assign({ facingMode: arah ? { exact: arah } : { ideal: 'environment' } }, ukuran) },
       { audio: false, video: true } // cadangan bila batasan di atas tidak didukung kamera
     ];
     let stream = null, galat = null;
@@ -11649,6 +11649,10 @@ const BuktiKamera = {
 
   _ganti() {
     const st = BuktiKamera._s; if (!st || st.devs.length < 2) return;
+    // v43z635: di HP langsung tukar depan <-> belakang (daftar kamera bisa berisi beberapa lensa belakang)
+    const vt = st.stream && st.stream.getVideoTracks()[0];
+    const kini = vt && vt.getSettings && vt.getSettings().facingMode;
+    if (kini === 'user' || kini === 'environment') { BuktiKamera._nyalakan(null, kini === 'user' ? 'environment' : 'user'); return; }
     st.idx = (st.idx + 1) % st.devs.length;
     BuktiKamera._nyalakan(st.devs[st.idx].deviceId);
   },

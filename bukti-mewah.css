@@ -282,3 +282,20 @@
 #kc-modal .kc-tutup:active { transform: scale(.92) rotate(90deg); }
 #kc-modal .kc-tutup:focus-visible { outline: 3px solid #fff0bd; outline-offset: 5px; }
 @media (prefers-reduced-motion: reduce) { #kc-modal .kc-tutup { transition: none; } #kc-modal .kc-tutup:active { transform: none; } }
+
+/* v43z636: tombol Selesai & Lihat Nilai lebih meriah (muncul melompat, goyang, hujan konfeti, bintang) */
+@media (prefers-reduced-motion: no-preference) {
+  #bukti-screen button.bukti-btn-lanjut:enabled { isolation: isolate; animation: bm-panggil-warna 1.8s ease-in-out infinite, bm-pelangi 6s linear infinite, bm-muncul .8s cubic-bezier(.2, 1.6, .4, 1) 1, bm-goyang 3.6s ease-in-out .8s infinite; }
+  #bukti-screen button.bukti-btn-lanjut:enabled::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .9;
+    background-image: radial-gradient(circle, #ffe45c 3px, transparent 4px), radial-gradient(circle, #5cf2ff 2.5px, transparent 3.5px), radial-gradient(circle, #ff8ad8 3px, transparent 4px), radial-gradient(circle, #9dff7a 2px, transparent 3px);
+    background-size: 74px 64px, 58px 64px, 92px 64px, 46px 64px;
+    animation: bm-konfeti 1.6s linear infinite;
+  }
+  #bukti-screen button.bukti-btn-lanjut:enabled i.fa-flag-checkered { animation: bm-kibar .9s ease-in-out infinite, bm-lompat 1.2s ease-in-out infinite; }
+  #bukti-screen button.bukti-btn-lanjut:enabled:not(:active)::after { animation-duration: 1.3s; }
+}
+@keyframes bm-muncul { 0% { scale: .7; } 100% { scale: 1; } }
+@keyframes bm-goyang { 0%, 70%, 100% { rotate: 0deg; } 74%, 82% { rotate: -2.2deg; } 78%, 86% { rotate: 2.2deg; } 90% { rotate: 0deg; } }
+@keyframes bm-konfeti { from { background-position: 8px 0, 30px 20px, 50px 40px, 0 10px; } to { background-position: 8px 64px, 30px 84px, 50px 104px, 0 74px; } }
+@keyframes bm-lompat { 0%, 100% { translate: 0 0; scale: 1; } 50% { translate: 0 -5px; scale: 1.15; } }

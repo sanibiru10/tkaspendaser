@@ -465,3 +465,31 @@ const FeedbackSurvei = (function () {
 
   return { wajib, tertunda, tagih, tunda, lupakanTunda, pratinjau, semua, daftarBelum };
 })();
+
+/* v43z637: kembang api saat tombol feedback / Lihat Nilai diklik (hiasan saja, tidak menahan klik) */
+(function () {
+  const WARNA = ['#ffe45c', '#ff5c8a', '#5cf2ff', '#9dff7a', '#c99bff', '#ffa040'];
+  function ledakan(x, y) {
+    for (let i = 0; i < 36; i++) {
+      const p = document.createElement('span');
+      const sudut = (Math.PI * 2 * i) / 36, jauh = 60 + Math.random() * 90, w = WARNA[i % WARNA.length];
+      p.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:2147483647;background:' + w + ';box-shadow:0 0 8px 2px ' + w;
+      document.body.appendChild(p);
+      const dx = Math.cos(sudut) * jauh, dy = Math.sin(sudut) * jauh;
+      p.animate([
+        { transform: 'translate(-50%,-50%) scale(1.2)', opacity: 1 },
+        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(1)', opacity: 1, offset: 0.65 },
+        { transform: 'translate(' + dx + 'px,' + (dy + 45) + 'px) scale(.2)', opacity: 0 }
+      ], { duration: 900 + Math.random() * 300, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' });
+      setTimeout(() => p.remove(), 1300);
+    }
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('.fb-backdrop .sr-btn.fb-mulai, .fb-backdrop .sr-btn.fb-nilai, #sv-btn-lanjut, .fb-backdrop .sr-btn.fb-kirim:not(.belum), .ms-sim.ms-sim-on, #kumpul-btn-ya');
+    if (!b || !b.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    ledakan(x, y);
+    setTimeout(() => ledakan(x - r.width * 0.3, y - 90), 180);
+    setTimeout(() => ledakan(x + r.width * 0.3, y - 130), 360);
+  }, true);
+})();
