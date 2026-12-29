@@ -8,12 +8,12 @@
      supaya soal, nilai, dan jawaban ujian selalu langsung dari server.
    Setelah mengganti file aplikasi, naikkan angka VERSI di bawah ini.
    ============================================================================ */
-const VERSI = 'spendaser-v2-hp644';
+const VERSI = 'spendaser-v2-hp647';
 const CACHE_APP = VERSI + '-app';
 const CACHE_CDN = VERSI + '-cdn';
 
 const SHELL = [
-  './', 'index.html', 'manifest.json', 'info-ikon.css', 'info-ikon.js', 'sertifikat-lokal.js', 'icons/tutwuri.png', 'icons/smpn2.png', 'icons/favicon.ico', 'icons/logo-test-192.png', 'icons/logo-test-512.png', 'icons/apple-touch-icon.png', 'gabung-1.css?v=6ef4f0e8', 'gabung-1.js?v=8a564ee6', 'gabung-2.js?v=5e5d8829'
+  './', 'index.html', 'manifest.json', 'info-ikon.css', 'info-ikon.js', 'sertifikat-lokal.js', 'icons/tutwuri.png', 'icons/smpn2.png', 'icons/favicon.ico', 'icons/logo-test-192.png', 'icons/logo-test-512.png', 'icons/apple-touch-icon.png', 'gabung-1.css?v=b4ef1cbd', 'gabung-1.js?v=8a564ee6', 'gabung-2.js?v=5e5d8829'
 ];
 
 self.addEventListener('install', (e) => {

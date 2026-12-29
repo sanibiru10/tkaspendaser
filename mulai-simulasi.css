@@ -86,3 +86,29 @@
   .ms-sim.ms-sim-on:not(#_):not(#_):not(#_):not(#_)::after, .ms-sim.ms-sim-on:not(#_):not(#_):not(#_):not(#_) > i { animation: none; }
   .ms-sim.ms-sim-on:not(#_):not(#_):not(#_):not(#_)::after { display: none; }
 }
+
+/* v43z647: ajakan "klik aku" (dipindahkan dari feedback-survei.css). Ruang balon hanya ada saat simulasi aktif. */
+.ms-sim.ms-sim-on:not(#_):not(#_):not(#_):not(#_):not(#_) { overflow: visible; margin-top: 42px; margin-bottom: 26px;
+  background-image: linear-gradient(100deg, transparent 38%, rgba(255, 244, 196, .65) 50%, transparent 62%), linear-gradient(180deg, rgba(255, 255, 255, .30) 0%, rgba(255, 255, 255, 0) 48%, rgba(0, 0, 0, .26) 100%);
+  background-size: 250% 100%, 100% 100%; background-position: 150% 0, 0 0; background-repeat: no-repeat; }
+.ms-sim.ms-sim-on:not(#_):not(#_):not(#_):not(#_):not(#_)::before {
+  content: "\2728 Ayo, klik aku! \1F447"; position: absolute; z-index: 3; top: auto; right: auto; bottom: calc(100% + 4px); left: 50%; translate: -50% 0; animation: none;
+  box-sizing: border-box; height: 34px; padding: 0 16px 7px; white-space: nowrap; pointer-events: none; font: 800 .78rem/27px 'Poppins', sans-serif; letter-spacing: .02em;
+  color: #fff; text-shadow: 0 1px 2px rgba(80, 0, 30, .6);
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .9) 50%, transparent 62%) 150% 0 / 250% 100% no-repeat, linear-gradient(180deg, #ff5c8a, #c8104e);
+  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% 18px, calc(100% - 9px) 27px, calc(50% + 8px) 27px, 50% 100%, calc(50% - 8px) 27px, 9px 27px, 0 18px, 0 9px); }
+.ms-sim.ms-sim-on:not(#_):not(#_):not(#_):not(#_):not(#_)::after {
+  content: "\1F446"; display: block; position: absolute; z-index: 3; top: auto; bottom: -26px; left: auto; right: 10px; width: auto; height: auto; transform: none; border-radius: inherit;
+  font-size: 1.8rem; line-height: 1; rotate: -22deg; background: none; text-shadow: none; pointer-events: none; animation: none; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .45)); }
+@media (prefers-reduced-motion: no-preference) {
+  .ms-sim.ms-sim-on:not(#_):not(#_):not(#_):not(#_):not(#_),
+  .ms-sim.ms-sim-on:not(#_):not(#_):not(#_):not(#_):not(#_):hover { animation: ms-warna 16s linear infinite, ms-jeli 2.4s ease-in-out infinite, ms-cincin 1.2s ease-out infinite, fbm-emas 2.4s ease-in-out infinite; }
+  .ms-sim.ms-sim-on:not(#_):not(#_):not(#_):not(#_):not(#_):active { animation: ms-warna 8s linear infinite, ms-tekan .35s ease-out 1; }
+  .ms-sim.ms-sim-on:not(#_):not(#_):not(#_):not(#_):not(#_)::before { animation: fbm-balon .8s ease-in-out infinite, fbm-kedip 1s ease-in-out infinite, fbm-kilaubalon 1.5s ease-in-out infinite; }
+  .ms-sim.ms-sim-on:not(#_):not(#_):not(#_):not(#_):not(#_)::after { animation: fbm-ketuk .8s ease-in-out infinite; }
+}
+@media (max-height: 600px) {
+  .ms-sim.ms-sim-on:not(#_):not(#_):not(#_):not(#_):not(#_) { margin-top: 0; margin-bottom: 8px; }
+  .ms-sim.ms-sim-on:not(#_):not(#_):not(#_):not(#_):not(#_)::before { content: none; }
+  .ms-sim.ms-sim-on:not(#_):not(#_):not(#_):not(#_):not(#_)::after { bottom: -4px; right: 2px; font-size: 1.3rem; }
+}
